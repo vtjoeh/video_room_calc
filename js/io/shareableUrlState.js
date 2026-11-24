@@ -424,7 +424,7 @@
                 }
                 else if (item.e == '2'){
                     room.software = 'zoomRooms';
-                } 
+                }
                 else if (item.e == '3'){
                     room.software = 'google';
                 }

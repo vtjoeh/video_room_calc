@@ -6876,7 +6876,7 @@ let microphones = [
         speakerDeg: 360,
         speakerMount: 'ceiling',
         colors: [{ light: 'Arctic White' }, { dark: 'Carbon Black' }],
-        mounts: [{ normal: 'Ceiling Bracket Mount' }, { recessed: 'Drop Ceiling Grid Mount' }, { suspended: 'Wire Hanging Mount' }], 
+        mounts: [{ normal: 'Ceiling Bracket Mount' }, { recessed: 'Drop Ceiling Grid Mount' }, { suspended: 'Wire Hanging Mount' }],
         newItem: true,
     },
 
@@ -7891,7 +7891,7 @@ let rooms = [
         strokeWidth: 3,
         fill: 'lightblue',
         resizeable: ['width', 'depth', 'vheight']
-    }, 
+    },
     {
         name: 'Room Part with Default Walls',
         id: 'boxRoomPart',
@@ -7905,7 +7905,7 @@ let rooms = [
     },
 
         {
-        name: 'Room Part Irregular Shape', 
+        name: 'Room Part Irregular Shape',
         id: 'polyRoom',
         key: 'ZY',
         frontImage: 'pathShape-menu.png',
@@ -10560,7 +10560,7 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
         } else if (roomObj.software == 'zoomRooms'){
             document.getElementById('drpSoftware').value = 'zoomRooms';
         }
-        else if (roomObj.software == 'google') { 
+        else if (roomObj.software == 'google') {
             document.getElementById('drpSoftware').value = 'google';
         }
         else {
@@ -30284,7 +30284,7 @@ function exportRoomObjToWorkspace() {
     let swapXY = true;
 
     let roomObj2 = structuredClone(roomObj);  /* clone roomObj to make changes to units */
-    
+
     /* Zoomed into a room with its own height: the export's room height (roomShape + wall defaults) inherits the part's value; still in current unit here, convertToMeters scales it. */
     if (isActiveRoomPart && activeRoomPartItem && activeRoomPartItem.data_roomHeight) {
         roomObj2.room.roomHeight = activeRoomPartItem.data_roomHeight;
