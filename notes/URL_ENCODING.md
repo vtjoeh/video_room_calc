@@ -3,10 +3,12 @@
 Canonical reference for the compressed shareable-link URL format used
 by `createShareableLink()` (encode) and `parseShortenedXYUrl()` (decode).
 
-The compact character stream parser lives in `js/io/shareableUrl.js` as
-`window.VRC.io.shareableUrl.parseTokens()`. `parseShortenedXYUrl()` in
-`js/roomcalc.js` maps those token records into room state. Encoding and the
-remaining stateful decode rules are still in `roomcalc.js`.
+The compact character stream parser and per-item token encoder live in
+`js/io/shareableUrl.js` as `window.VRC.io.shareableUrl.parseTokens()` and
+`encodeItem()`. The app passes `encodeItem()` an explicit context containing
+the catalogue, unit, URL reference maps, and conversion helpers.
+`createShareableLink()` assembles the room-level URL and
+`parseShortenedXYUrl()` in `js/roomcalc.js` maps token records into room state.
 
 This file is a **lazy-loaded reference** — it is intentionally NOT in
 the always-applied workspace rules. Open it on demand when working on
@@ -369,7 +371,7 @@ differs (or is new); unchanged fragments are dropped.
 
 | Concern | Location |
 |---------|----------|
-| Encoder | `createShareableLinkItem(item, prevTokens)` — builds ordered `{key, str}` fragments, returns `{str, tokens}`, runs the diff at the end |
+| Encoder | `VRC.io.shareableUrl.encodeItem(item, prevTokens, context)` — builds ordered `{key, str}` fragments, returns `{str, tokens}`, and runs the repeat diff |
 | Encoder loop | `createShareableLink()` — tracks `prevTokens` of the **last actually-emitted** item (off-stage items, which return `''`, do not advance the diff base) |
 | Token parser | `window.VRC.io.shareableUrl.parseTokens()` — `if (char === '_' …)` branch clones the preceding token record and continues overriding |
 
@@ -463,7 +465,7 @@ prefixes.
   unique hex only converts once per session (the URL is regenerated on
   every drag/resize/paste). The decoder runs only on URL load and has
   no cache.
-- Order: `u` and `v` are emitted in `createShareableLinkItem()`
+- Order: `u` and `v` are emitted in `VRC.io.shareableUrl.encodeItem()`
   immediately after the `t{n}` customItem reference and before the
   `~label~` block.
 
@@ -473,7 +475,7 @@ prefixes.
 |---------|----------|
 | Hex → URL RGB (cached) | `hexToUrlRgb()` near `_layerUrlEncodeMap` global |
 | URL RGB → hex (uncached) | `urlRgbToHex()` next to `hexToUrlRgb()` |
-| Encoder | `createShareableLinkItem()` — block immediately after `t{n}` emission |
+| Encoder | `VRC.io.shareableUrl.encodeItem()` — block immediately after `t{n}` emission |
 | Decoder | `parseShortenedXYUrl()` — block immediately after `r` (points) parsing |
 | Tokenizer | `shareableUrl.parseTokens()` uses `/[a-z]/` so `u` and `v` are accepted natively without any regex update |
 
@@ -512,7 +514,7 @@ and vice versa.
 |---------|----------|
 | Default constants | `DEFAULT_CHAIR_SPACING_FEET` / `DEFAULT_CHAIR_SPACING_METERS` near the top of `js/roomcalc.js` |
 | Helper | `getChairSpacing(item, unit)` — central source for "what spacing does this row use right now" |
-| Encoder | `createShareableLinkItem()` — block immediately after the dimensionLine `y`/`z` emission and before the `~label~` block |
+| Encoder | `VRC.io.shareableUrl.encodeItem()` — block immediately after the dimensionLine `y`/`z` emission and before the `~label~` block |
 | Decoder | `parseShortenedXYUrl()` — block immediately after the `y`/`z` dimensionLine decode |
 | Tokenizer | `shareableUrl.parseTokens()` uses `/[a-z]/` so `x` is accepted natively without any regex update |
 
@@ -593,8 +595,8 @@ from the H block (rect renders correctly on frame 1), and `data_layerId
 | Function | Line | Purpose |
 |----------|------|---------|
 | `createShareableLink()` | 5039 | Builds complete URL |
-| `createShareableLinkItem()` | ~5220 | Encodes single item |
-| `createShareableLinkItemShading()` | 5346 | Encodes `B` visibility flags |
+| `VRC.io.shareableUrl.encodeItem()` | — | Encodes one item with an explicit app context |
+| `createShareableLinkItemShading()` | — | Encodes `B` visibility flags |
 | `shareableUrl.parseTokens()` | — | Splits the compact character stream into ordered records |
 | `parseShortenedXYUrl()` | — | Maps token records into roomObj |
 
@@ -605,7 +607,7 @@ When adding new item attributes:
    by path points, `s` is taken by group reference, `ll` is taken by
    layer number
 2. Only encode non-default values to save URL space
-3. Update both `createShareableLinkItem()` and `parseShortenedXYUrl()`
+3. Update `VRC.io.shareableUrl.encodeItem()` and `parseShortenedXYUrl()`
 4. Ensure backwards compatibility (old URLs without new attribute use
    defaults)
 
@@ -669,7 +671,7 @@ Layer encoding is unchanged.
 |---------|----------|
 | Encoder map | `_groupUrlEncodeMap` global next to `_layerUrlEncodeMap` |
 | Encoder room-level | `createShareableLink()` — after `L{n}` block |
-| Encoder item-level + `ll` suppression | `createShareableLinkItem()` — before label tilde |
+| Encoder item-level + `ll` suppression | `VRC.io.shareableUrl.encodeItem()` — before label tilde |
 | Parser room-level | `parseShortenedXYUrl()` — `else if (item.sid === "H")` branch |
 | Parser item-level | `parseShortenedXYUrl()` — `if ('s' in item)` after per-item `ll` |
 | Post-parse member rebuild | `parseShortenedXYUrl()` — before `return output;` |
@@ -757,7 +759,7 @@ H1x140y180w180h200~My+Group~J1x100y100w120h150~My+CustomItem~AB150a200s1t1~Bar~M
 |---------|----------|
 | Encoder map | `_customItemUrlEncodeMap` global next to `_groupUrlEncodeMap` |
 | Encoder room-level | `createShareableLink()` — immediately after the `H{n}` block emission |
-| Encoder item-level + `ll` suppression | `createShareableLinkItem()` — `itemHasCustomItemRef` branch alongside `itemHasGroupRef` |
+| Encoder item-level + `ll` suppression | `VRC.io.shareableUrl.encodeItem()` — `itemHasCustomItemRef` branch alongside `itemHasGroupRef` |
 | Parser room-level | `parseShortenedXYUrl()` — `else if (item.sid === "J")` branch right after the `"H"` branch |
 | Parser item-level | `parseShortenedXYUrl()` — `if ('t' in item)` block right after the `if ('s' in item)` block |
 | Parser bug fix (`t.` sentinel) | `shareableUrl.parseTokens()` → `deleteBlankDotKeys()` — corrected to `outputObj.t === '.'` |

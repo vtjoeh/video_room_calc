@@ -57,7 +57,7 @@ video_room_calculator/
 │   ├── idbStorage.js        # IndexedDB wrapper (undo/redo + bg image library + VRC Custom Item Library)
 │   ├── io/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
-│   │   ├── shareableUrl.js # Compact ?x= token grammar parser (window.VRC.io.shareableUrl)
+│   │   ├── shareableUrl.js # ?x= token parser and per-item encoder (window.VRC.io.shareableUrl)
 │   │   └── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
 │   ├── state/
 │   │   ├── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
@@ -93,9 +93,13 @@ There is no build step. Open `RoomCalculator.html` directly in a browser.
 
 The eager-loaded `<script>` order is `version.js` → `konva.min.js` →
 `constants.js` → `data/workspaceKey.js` → `data/certifiedDisplays.js` →
-`data/menuItemsAndMessages.js` → `util/units.js` →
-`migrations/ceilingKitMounts.js` → `undoApply.js` →
-`idbStorage.js` → `templates.js` → `roomcalc.js`. `version.js` is the
+`data/menuItemsAndMessages.js` → `io/workspaceDesignerImport.js` →
+`io/shareableUrl.js` → `io/workspaceDesignerRoomMetadata.js` →
+`state/customItemLibrary.js` → `state/roomItems.js` →
+`render/customItemThumbnail.js` → `util/units.js` →
+`migrations/ceilingKitMounts.js` → `undoApply.js` → `idbStorage.js` →
+`templates.js` → `roomcalc.js`. The full current list is in
+`notes/MODULE_MAP.md`. `version.js` is the
 single source of truth for `APP_VERSION` (also read by `sw.js` via
 `importScripts()` — see "PWA / Service Worker caching" in
 `notes/DEPENDENCIES_AND_ISSUES.md`); it carries no `VRC` surface and
@@ -230,7 +234,7 @@ the legacy shape:
 |-----------|-------|-----------|
 | `.vrc.json` file import | `importJson()` in `js/roomcalc.js` | Inline shape check; if legacy, lazy-loads `js/migrations/legacyItemsShape.js` via `loadScriptOnce(VRC.constants.SCRIPT_MIGRATE_LEGACY_ITEMS)`, runs the migration, then continues the import. |
 | IndexedDB undo/redo hydration | Boot IIFE in `js/roomcalc.js` (after `idbReady.then(...)`) | Walks `undoArray` + `redoArray`; if any entry has the legacy shape, lazy-loads the helper and runs `window.VRC.migrations.migrateLegacyItemsShape(entry)` across both arrays before `onLoad()`. |
-| Shareable URL parser | `VRC.io.shareableUrl.parseTokens()` + `parseShortenedXYUrl()` | Parses the compact character stream, then maps records into the flat array; no migration needed. |
+| Shareable URL parser and item encoder | `VRC.io.shareableUrl.parseTokens()` / `encodeItem()` plus `parseShortenedXYUrl()` | Parses and encodes compact token records, then maps decoded records into the flat array; no migration needed. |
 
 `js/migrations/legacyItemsShape.js` exposes a single function
 `window.VRC.migrations.migrateLegacyItemsShape(obj)`:
@@ -625,7 +629,7 @@ Same four-place rule as `data_groupId` / `data_color` / `data_layerId`:
 
 ### URL Encoding
 
-Per-item URL letters (in `createShareableLinkItem` and
+Per-item URL letters (in `VRC.io.shareableUrl.encodeItem()` and
 `parseShortenedXYUrl`):
 
 | Letter | Field | Format | Notes |
@@ -967,7 +971,7 @@ All ids are sets; orchestrator iteration order is `removedIds` →
 |----------|------|-------------|
 | `createShareableLink()` | — | Generates shareable URL |
 | `copyLinkToClipboard()` | — | Copies link to clipboard |
-| `createShareableLinkItem()` | — | Encodes single item |
+| `VRC.io.shareableUrl.encodeItem()` | — | Encodes a single item from an explicit context |
 
 ### File Operations
 
@@ -1604,7 +1608,7 @@ index uses a dedicated **2-char code `cd`**, handled like the existing
 consecutive lowercase letters into one key, so `cd<index>` parses
 cleanly as long as the token carries its own number (it always does).
 
-- Encoder (`createShareableLinkItem`): for `certifiedDisplay`, emit
+- Encoder (`VRC.io.shareableUrl.encodeItem`): for `certifiedDisplay`, emit
   `cd<index>` and SKIP the `g` emission.
 - Decoder (`parseShortenedXYUrl`): on `item.cd`, set
   `data_certifiedDisplayIndex` and backfill `data_diagonalInches` from

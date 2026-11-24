@@ -169,7 +169,345 @@
         return output;
     }
 
+function encodeItem(item, prevTokens, context) {
+    if (context.itemsOffStageId.includes(item.id)) {
+        return { str: '', tokens: null };
+    }
+
+    /* Ordered attribute fragments: `value` (x) is the bare-number first fragment, others carry a letter prefix. The `_` repeat diff re-emits only fragments that differ from the previous same-type item. */
+    let frags = [];
+    function add(key, str) { frags.push({ key: key, str: str }); }
+
+    const sid = context.idKeyObj[item.data_deviceid];
+
+    if ('x' in item) {
+        add('value', String(Math.round(item.x * 100)));
+    }
+
+    if ('y' in item) {
+        add('a', 'a' + Math.round(context.round(item.y) * 100));
+    }
+
+    if ('data_zPosition' in item) {
+        if (item.data_zPosition != "") {
+            add('b', 'b' + Math.round(context.round(item.data_zPosition) * 100));
+        }
+    }
+
+    /* wdText/vrcText auto-size from their inner Konva.Text + data_fontSize, so omit stored width/height from the URL (backfilled by canvasToJson on save). */
+    if ('width' in item && item.width && item.data_deviceid != 'pathShape' && item.data_deviceid != 'polyRoom' && !context.isTextItem(item.data_deviceid)) {
+        add('c', 'c' + Math.round(context.round(item.width) * 100));
+    }
+
+    if ('length' in item && item.length && item.data_deviceid != 'pathShape' && item.data_deviceid != 'polyRoom' && !context.isTextItem(item.data_deviceid)) {
+        add('d', 'd' + Math.round(context.round(item.length) * 100));
+    }
+
+    if ('height' in item && item.data_deviceid != 'tblSchoolDesk' && item.height && !context.isTextItem(item.data_deviceid)) { /* tblSchoolDesk has a set length of 0.59m and does not need to be saved in the URL */
+        add('e', 'e' + Math.round(context.round(item.height) * 100));
+    }
+
+    if ('rotation' in item) {
+        let rotation = Math.round(item.rotation);
+        if (rotation != 0) {
+            add('f', 'f' + Math.round(context.round(item.rotation) * 10));
+        }
+    }
+
+    /* certifiedDisplay size is derivable from its catalogue index, so skip the redundant `g` and store the index under the 2-char `cd` code (parsed like the `ll` layer code). */
+    if ('data_diagonalInches' in item && item.data_deviceid !== 'certifiedDisplay') {
+        add('g', 'g' + item.data_diagonalInches);
+    }
+
+    if (item.data_deviceid === 'certifiedDisplay' && item.data_certifiedDisplayIndex != null) {
+        add('cd', 'cd' + item.data_certifiedDisplayIndex);
+    }
+
+    /* displayCustom DISCAS inputs — 2-char codes (parsed like `ll`/`cd`), only non-defaults emitted.
+     * pe = %EH x10, ar = aspect x100, el = eye level x100 (current unit). */
+    if (item.data_deviceid === 'displayCustom') {
+        if (item.data_percentElementHeight != null && Math.abs(item.data_percentElementHeight - context.DISCAS_DEFAULT_PERCENT_EL) > 0.001) {
+            add('pe', 'pe' + Math.round(item.data_percentElementHeight * 10));
+        }
+        if (item.data_aspectRatio != null && Math.abs(item.data_aspectRatio - context.DISCAS_DEFAULT_ASPECT) > 0.001) {
+            add('ar', 'ar' + Math.round(item.data_aspectRatio * 100));
+        }
+        if (item.data_eyeLevel != null && item.data_eyeLevel !== '') {
+            add('el', 'el' + Math.round(item.data_eyeLevel * 100));
+        }
+    }
+
+    /* Speaker Reach inputs — 2-char codes (parsed like `ll`/`cd`), only stored (non-default) values emitted.
+     * sm = calc method (1=cone, 2=spl), sr = radius x100 (current unit), sg = deg x10,
+     * sn = cone angle x10, sh = ear level x100 (current unit), sq = sensitivity x10,
+     * sw = power x10, st = target SPL x10. */
+    {
+        const spkrDev = context.deviceTypes[item.data_deviceid];
+        if (spkrDev && ('speakerRadius' in spkrDev)) {
+            if (item.data_speakerCalc === 'cone') add('sm', 'sm1');
+            else if (item.data_speakerCalc === 'spl') add('sm', 'sm2');
+            if (item.data_speakerRadius != null && item.data_speakerRadius !== '') {
+                add('sr', 'sr' + Math.round(item.data_speakerRadius * 100));
+            }
+            if (item.data_speakerDeg != null && item.data_speakerDeg !== '') {
+                add('sg', 'sg' + Math.round(item.data_speakerDeg * 10));
+            }
+            if (item.data_speakerConeAngle != null) {
+                add('sn', 'sn' + Math.round(item.data_speakerConeAngle * 10));
+            }
+            if (item.data_speakerEarLevel != null && item.data_speakerEarLevel !== '') {
+                add('sh', 'sh' + Math.round(item.data_speakerEarLevel * 100));
+            }
+            if (item.data_speakerSensitivity != null) {
+                add('sq', 'sq' + Math.round(item.data_speakerSensitivity * 10));
+            }
+            if (item.data_speakerPower != null) {
+                add('sw', 'sw' + Math.round(item.data_speakerPower * 10));
+            }
+            if (item.data_speakerTargetSpl != null) {
+                add('st', 'st' + Math.round(item.data_speakerTargetSpl * 10));
+            }
+        }
+    }
+
+    if ('tblRectRadius' in item && item.data_deviceid != 'tblSchoolDesk' && item.data_deviceid != 'tblDesk') { /* tblSchoolDesk tblRectRadius and tblRectRadiusRight are set and don't need to be in the URL */
+        add('h', 'h' + Math.round(context.round(item.tblRectRadius) * 100));
+    }
+
+    if ('tblRectRadiusRight' in item && item.data_deviceid != 'tblSchoolDesk' && item.data_deviceid != 'tblDesk') {
+        add('i', 'i' + Math.round(context.round(item.tblRectRadiusRight) * 100));
+    }
+
+    if ('data_vHeight' in item) {
+        if (item.data_vHeight) {
+            add('j', 'j' + Math.round(context.round(item.data_vHeight) * 100));
+        }
+    }
+
+    if ('data_trapNarrowWidth' in item) {
+        if (item.data_trapNarrowWidth && !isNaN(item.data_trapNarrowWidth)) {
+            add('k', 'k' + Math.round(context.round(item.data_trapNarrowWidth) * 100));
+        }
+    }
+
+    /* don't store non-default data_role index */
+    if ('data_role' in item && item.data_role) {
+        let place = item.data_role.index - 1;
+        if (place > -1) {
+            add('l', 'l' + place);
+        }
+    }
+
+    if ('data_color' in item && item.data_color) {
+        let place = item.data_color.index - 1;
+        if (place > -1) {
+            add('m', 'm' + place);
+        }
+    }
+
+    let hiddenShading = 0;
+    if (item.data_fovHidden) hiddenShading += 1;
+    if (item.data_audioHidden) hiddenShading += 2;
+    if (item.data_dispDistHidden) hiddenShading += 4;
+    if (hiddenShading != 0) {
+        add('n', 'n' + hiddenShading);
+    }
+
+    if ('data_tilt' in item) {
+        let tilt = Math.round(item.data_tilt);
+        if (tilt != 0) {
+            add('o', 'o' + Math.round(context.round(item.data_tilt) * 10));
+        }
+    }
+
+    if ('data_slant' in item) {
+        let slant = Math.round(item.data_slant);
+        if (slant != 0) {
+            add('p', 'p' + Math.round(context.round(item.data_slant) * 10));
+        }
+    }
+
+    if ('data_mount' in item && item.data_mount) {
+        let place = item.data_mount.index - 1;
+        if (place > -1) {
+            add('q', 'q' + place);
+        }
+    }
+
+    if (item.points && item.points.length > 0) {
+
+        const points = item.points.map(point => {
+            return Math.round(context.round(point) * 100)
+        });
+
+        add('r', 'r' + points.join(' '));
+    }
+
+    /* Group/CustomItem members inherit bundle layer — skip per-item ll. */
+    const itemHasGroupRef = item.data_groupId && context.groupUrlEncodeMap[item.data_groupId] != null;
+    const itemHasCustomItemRef = item.data_customItemId && context.customItemUrlEncodeMap[item.data_customItemId] != null;
+
+    /* encode layer reference: ll1 for Ceiling, ll20+ for custom layers; skip Default (ll0 not needed) */
+    if (!itemHasGroupRef && !itemHasCustomItemRef && 'data_layerId' in item && item.data_layerId && item.data_layerId !== '0') {
+        if (item.data_layerId === '1') {
+            add('ll', 'll1');
+        } else if (context.layerUrlEncodeMap[item.data_layerId] != null) {
+            add('ll', 'll' + context.layerUrlEncodeMap[item.data_layerId]);
+        }
+    }
+
+    if (itemHasGroupRef) {
+        add('s', 's' + context.groupUrlEncodeMap[item.data_groupId]);
+    }
+
+    if (itemHasCustomItemRef) {
+        add('t', 't' + context.customItemUrlEncodeMap[item.data_customItemId]);
+    }
+
+    /* u=RGB triple (9 digits); v=opacity×100 (omit at 1.0). */
+    if (item.data_fill) {
+        add('u', 'u' + context.hexToUrlRgb(item.data_fill));
+    }
+    if (item.data_opacity != null && Number(item.data_opacity) !== 1) {
+        const opacityNum = Number(item.data_opacity);
+        if (!isNaN(opacityNum) && opacityNum >= 0 && opacityNum < 1) {
+            add('v', 'v' + Math.round(opacityNum * 100));
+        }
+    }
+
+    /* w = wdText/vrcText/dimensionLine font size; omitted when equal to the device-def default. */
+    if ((context.isTextItem(item.data_deviceid) || context.isDimensionLine(item.data_deviceid)) && item.data_fontSize != null) {
+        const __fsNum = Number(item.data_fontSize);
+        const __deviceDef = context.deviceTypes[item.data_deviceid];
+        const __fsDefault = (__deviceDef && __deviceDef.default_fontSize) || (context.isDimensionLine(item.data_deviceid) ? 10 : 20);
+        if (!isNaN(__fsNum) && __fsNum > 0 && __fsNum !== __fsDefault) {
+            add('w', 'w' + Math.round(__fsNum));
+        }
+    }
+
+    /* y = dimensionLine line width, z = pointer size (unit-agnostic WD pt-like units, 1 ≈ 0.01 m); both omitted when equal to the device-def default (2 / 10). */
+    if (context.isDimensionLine(item.data_deviceid)) {
+        const __deviceDef = context.deviceTypes['dimensionLine'] || {};
+        if (item.data_lineWidth != null) {
+            const __lwNum = Number(item.data_lineWidth);
+            const __lwDefault = __deviceDef.default_lineWidth || 2;
+            if (!isNaN(__lwNum) && __lwNum > 0 && __lwNum !== __lwDefault) {
+                add('y', 'y' + Math.round(__lwNum));
+            }
+        }
+        if (item.data_pointerSize != null) {
+            const __psNum = Number(item.data_pointerSize);
+            const __psDefault = __deviceDef.default_pointerSize || 10;
+            if (!isNaN(__psNum) && __psNum > 0 && __psNum !== __psDefault) {
+                add('z', 'z' + Math.round(__psNum));
+            }
+        }
+    }
+
+    /* x = wallChairs chair-on-center spacing (×100); emitted only when it differs from the unit-mode default (computed inline from DEFAULT_CHAIR_SPACING_*). */
+    if (context.isWallChairs(item.data_deviceid) && item.data_chairSpacing != null) {
+        const __csNum = Number(item.data_chairSpacing);
+        if (isFinite(__csNum) && __csNum > 0) {
+            const __csDefault100 = (context.unit === 'feet')
+                ? Math.round(context.defaultChairSpacingFeet * 100)
+                : Math.round(context.defaultChairSpacingMeters * 100);
+            const __cs100 = Math.round(context.round(__csNum) * 100);
+            if (__cs100 !== __csDefault100) {
+                add('x', 'x' + __cs100);
+            }
+        }
+    }
+
+    if (item.data_deviceid === 'cone' && item.data_radius2 != null) {
+        const __r2Num = Number(item.data_radius2);
+        if (isFinite(__r2Num) && __r2Num >= 0) {
+            add('y', 'y' + Math.round(context.round(__r2Num) * 100));
+        }
+    }
+
+    /* ceilingGrid tile dimensions — 2-char codes gw / gl (×100) plus first-tile fw / fl, gated on deviceid. */
+    if (item.data_deviceid === 'ceilingGrid') {
+        if (item.data_firstGridWidth != null) {
+            const __fgwNum = Number(item.data_firstGridWidth);
+            if (isFinite(__fgwNum) && __fgwNum > 0) {
+                add('fw', 'fw' + Math.round(context.round(__fgwNum) * 100));
+            }
+        }
+        if (item.data_firstGridLength != null) {
+            const __fglNum = Number(item.data_firstGridLength);
+            if (isFinite(__fglNum) && __fglNum > 0) {
+                add('fl', 'fl' + Math.round(context.round(__fglNum) * 100));
+            }
+        }
+        if (item.data_gridWidth != null) {
+            const __gwNum = Number(item.data_gridWidth);
+            if (isFinite(__gwNum) && __gwNum >= 0) {
+                add('gw', 'gw' + Math.round(context.round(__gwNum) * 100));
+            }
+        }
+        if (item.data_gridLength != null) {
+            const __glNum = Number(item.data_gridLength);
+            if (isFinite(__glNum) && __glNum >= 0) {
+                add('gl', 'gl' + Math.round(context.round(__glNum) * 100));
+            }
+        }
+    }
+
+    /* lt = VRC Line Type (1 = solid); dotted is the default and stays implicit. */
+    if (item.data_lineType === 'solid') {
+        add('lt', 'lt1');
+    }
+
+    /* cw = whole data_customWindows array as one tilde-wrapped compact token. */
+    if (item.data_deviceid === 'wallCustomWindow' && Array.isArray(item.data_customWindows) && item.data_customWindows.length > 0) {
+        add('cw', 'cw~' + context.encodeCustomWindowsCompact(item.data_customWindows) + '~');
+    }
+
+    /* rs = boxRoomPart per-room default walls; persists wall types through URL round trips. */
+    if (item.data_deviceid === 'boxRoomPart') {
+        const rsDigits = context.encodeRoomPartWallsDigits(item);
+        if (rsDigits) add('rs', 'rs' + rsDigits);
+
+        /* sw = per-room software (same digit mapping as the room-level e code). */
+        const swIndex = ['webex', 'mtr', 'zoomRooms', 'google'].indexOf(item.data_software);
+        if (swIndex > -1) add('sw', 'sw' + swIndex);
+    }
+
+    /* rh = per-room height ×100 (mirror of the room-level f code), BOTH part types; absent = inherit the floor height. */
+    if (context.isRoomPart(item.data_deviceid) && item.data_roomHeight > 0) {
+        add('rh', 'rh' + Math.round(item.data_roomHeight * 100));
+    }
+
+    if ('data_labelField' in item) {
+        if (item.data_labelField && item.data_labelField.trim() !== '{}') {
+            add('text', '~' + encodeURIComponent(item.data_labelField.replace(/^[\s_]+|[\s_]+$/g, '')).replaceAll('%20', '+') + '~');
+        }
+    }
+
+    const map = {};
+    frags.forEach(f => { map[f.key] = f.str; });
+    const keys = frags.map(f => f.key);
+    const tokens = { sid: sid, map: map, keys: keys };
+    const fullStr = sid + frags.map(f => f.str).join('');
+
+    /* `_` repeat diff vs the previous same-type item: `_` can add/override but not remove attributes, so it's used only when no attribute is dropped — except a lone dropped `f` (rotation), which emits `f0`. */
+    if (prevTokens && prevTokens.sid === sid) {
+        const dropped = prevTokens.keys.filter(k => !(k in map));
+        if (dropped.length === 0 || (dropped.length === 1 && dropped[0] === 'f')) {
+            let diff = '_';
+            frags.forEach(f => {
+                if (prevTokens.map[f.key] !== f.str) diff += f.str;
+            });
+            if (dropped.length === 1) diff += 'f0';
+            return { str: diff, tokens: tokens };
+        }
+    }
+
+    return { str: fullStr, tokens: tokens };
+}
+
     window.VRC.io.shareableUrl = {
         parseTokens: parseTokens,
+        encodeItem: encodeItem,
     };
 })();

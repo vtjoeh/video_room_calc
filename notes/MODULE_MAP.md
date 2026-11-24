@@ -41,14 +41,14 @@ the HTML. The app has no build step and uses classic script tags.
 | Workspace Designer import conversion | `js/io/workspaceDesignerImport.js` | Converts WD JSON into a staged VRC room result. It receives catalogs, geometry helpers, display values, layer helpers, and import-specific adapters through an explicit context. It does not update the live room, read the DOM, or draw the canvas. |
 | Workspace Designer import workflow | `js/roomcalc.js` | `importWorkspaceDesignerFile()` resets and prepares live state, applies returned UI flags and warnings, restores the original unit, then installs and draws the staged room. |
 | Workspace Designer VRC room metadata | `js/io/workspaceDesignerRoomMetadata.js` | Appends VRC-only room records and bundle metadata to `data.vrc` during export. It receives the room snapshot and rounding helper explicitly. |
-| Shareable URL token grammar | `js/io/shareableUrl.js` | Parses the compact `?x=` character stream into ordered token records. `parseShortenedXYUrl()` in the app maps those records into room state. |
+| Shareable URL token grammar and per-item encoding | `js/io/shareableUrl.js` | Parses the compact `?x=` character stream and encodes item token fragments. The app supplies catalogue, unit, URL reference maps, and conversion helpers through an explicit context. Room-level assembly and `parseShortenedXYUrl()` state mapping remain in `js/roomcalc.js`. |
 | Custom Item library record model and membership cache | `js/state/customItemLibrary.js` | Resolves legacy and current names, finds members, normalizes part geometry, serializes records in meters with explicit field allow-lists, and owns the IDB-hydrated membership set. UI, thumbnail rendering, and IDB writes remain app responsibilities. |
 | Flat room item classification and reconciliation | `js/state/roomItems.js` | Buckets `roomObj.items` by catalogue `parentGroup`, provides category reads, and removes duplicate item IDs while preserving first occurrence. Receives room and catalogue explicitly. |
 | Custom Item thumbnail rendering | `js/render/customItemThumbnail.js` | Builds the 100×100 PNG from library parts. The app provides Konva, DOM, device catalogue, image constructor, asset path, and z-order through an explicit context. |
 | Workspace Designer object export | `js/roomcalc.js` | `exportRoomObjToWorkspace()` and its local push helpers still own WD object creation. VRC-only room records are appended by `workspaceDesignerRoomMetadata`. |
 | Unit conversion | `js/util/units.js` | Existing module. Some app state remains shared through classic script scope. |
 | Room persistence and canvas reconciliation | `js/roomcalc.js` | `roomObj` and the Konva graph remain coupled here. Flat item grouping and deduplication are in `js/state/roomItems.js`. See `notes/TECH_NOTES.md` and `notes/TECH_NOTES_KONVA.md`. |
-| Shareable URL state mapping and encoding | `js/roomcalc.js` | Format invariants are in `notes/URL_ENCODING.md`. |
+| Shareable URL state mapping and room-level assembly | `js/roomcalc.js` | Per-item token encoding and token grammar parsing are in `js/io/shareableUrl.js`. Format invariants are in `notes/URL_ENCODING.md`. |
 | Custom Item editing and IndexedDB writes | `js/roomcalc.js`, `js/idbStorage.js` | Record geometry and membership state are in `js/state/customItemLibrary.js`; thumbnail rendering is in `js/render/customItemThumbnail.js`. Feature rules are in `CLAUDE.md`. |
 | Layers, Groups, rendering, input, and boot | `js/roomcalc.js` | Extraction candidates remain under review as part of this refactor. |
 
@@ -85,7 +85,7 @@ user-visible behavior:
 | Planned area | Candidate location | Primary reference |
 |---|---|---|
 | Workspace Designer object mapping and child expansion | `js/io/workspaceDesignerExport.js` | `notes/WORKSPACE_DESIGNER.md` |
-| Remaining shareable URL codec | `js/io/shareableUrl.js` and `js/roomcalc.js` | `notes/URL_ENCODING.md` |
+| Shareable URL room-level assembly and state mapping | `js/roomcalc.js`, with item token encoding in `js/io/shareableUrl.js` | `notes/URL_ENCODING.md` |
 | Custom Item editing, thumbnail rendering and persistence workflow | `js/roomcalc.js`, `js/idbStorage.js` | Custom Item Library in `CLAUDE.md` |
 | Room state and canvas reconciliation | `js/state/roomCanvas.js` | `notes/TECH_NOTES.md`, `notes/TECH_NOTES_KONVA.md` |
 | VRC layers | `js/state/layers.js` | VRC Layer System in `CLAUDE.md` |
