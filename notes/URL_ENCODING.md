@@ -3,10 +3,10 @@
 Canonical reference for the compressed shareable-link URL format used
 by `createShareableLink()` (encode) and `parseShortenedXYUrl()` (decode).
 
-The compact character stream parser, per-item token encoder, and room entity
-block encoder live in `js/io/shareableUrl.js` as
-`window.VRC.io.shareableUrl.parseTokens()`, `encodeItem()`, and
-`encodeRoomEntityBlocks()`. The app passes `encodeItem()` an explicit context
+The compact character stream parser, per-item token encoder, and room surface
+and entity block encoders live in `js/io/shareableUrl.js` as
+`window.VRC.io.shareableUrl.parseTokens()`, `encodeItem()`,
+`encodeRoomSurfaceBlocks()`, and `encodeRoomEntityBlocks()`. The app passes `encodeItem()` an explicit context
 containing the catalogue, unit, URL reference maps, and conversion helpers.
 The room entity encoder returns the `L`, `H`, and `J` blocks plus their
 reference maps. `createShareableLink()` in `js/roomcalc.js` assembles the
@@ -100,6 +100,9 @@ Sub-attributes: `a1`=acoustic treatment, `b0`/`b1`/`b2`=door position
 
 Example: `D1a1b1` = Left wall is glass with acoustic treatment and
 center door
+
+Room surface encoding is owned by
+`VRC.io.shareableUrl.encodeRoomSurfaceBlocks()`.
 
 ## Item Type Prefixes (UPPERCASE)
 

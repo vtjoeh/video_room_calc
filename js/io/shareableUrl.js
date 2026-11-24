@@ -610,9 +610,61 @@ function encodeRoomEntityBlocks(layers, groups, customItems, items, offsetX, off
     };
 }
 
+function encodeRoomSurfaceBlocks(roomSurfaces) {
+    if (!roomSurfaces) return '';
+    let str = '';
+    ['leftwall', 'rightwall', 'videowall', 'backwall'].forEach(wall => {
+        let wallStr = '';
+        if (wall in roomSurfaces) {
+            if ('type' in roomSurfaces[wall]) {
+                if (roomSurfaces[wall].type === 'regular') {
+                    wallStr += '0';
+                } else if (roomSurfaces[wall].type === 'glass') {
+                    wallStr += '1';
+                } else if (roomSurfaces[wall].type === 'window') {
+                    wallStr += '2';
+                } else {
+                    wallStr += '0';
+                }
+            }
+
+            if ('acousticTreatment' in roomSurfaces[wall]) {
+                if (roomSurfaces[wall].acousticTreatment === true) {
+                    wallStr += 'a1';
+                }
+            }
+
+            if ('door' in roomSurfaces[wall] && roomSurfaces[wall] != 'none') {
+                wallStr += 'b';
+                if (roomSurfaces[wall].door === 'left') {
+                    wallStr += '0';
+                } else if (roomSurfaces[wall].door === 'center') {
+                    wallStr += '1';
+                } else if (roomSurfaces[wall].door === 'right') {
+                    wallStr += '2';
+                } else {
+                    wallStr += '1';
+                }
+            }
+
+            if (wallStr !== '0') {
+                const prefix = {
+                    leftwall: 'D',
+                    rightwall: 'E',
+                    videowall: 'F',
+                    backwall: 'G',
+                }[wall];
+                str += prefix + wallStr;
+            }
+        }
+    });
+    return str;
+}
+
     window.VRC.io.shareableUrl = {
         parseTokens: parseTokens,
         encodeItem: encodeItem,
         encodeRoomEntityBlocks: encodeRoomEntityBlocks,
+        encodeRoomSurfaceBlocks: encodeRoomSurfaceBlocks,
     };
 })();

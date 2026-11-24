@@ -12674,68 +12674,7 @@ function createShareableLink() {
 
     strUrlQuery2 += `${roomObj.authorVersion == '' ? '' : 'C~' + encodeURIComponent(roomObj.authorVersion).replaceAll('%20', '+') + '~'}`;
 
-    if (linkSrc.roomSurfaces) {
-
-        ['leftwall', 'rightwall', 'videowall', 'backwall'].forEach(wall => {
-            let strWall = '';
-            if (wall in linkSrc.roomSurfaces) {
-                if ('type' in linkSrc.roomSurfaces[wall]) {
-                    if (linkSrc.roomSurfaces[wall].type === 'regular') {
-                        strWall += '0';
-                    }
-                    else if (linkSrc.roomSurfaces[wall].type === 'glass') {
-                        strWall += '1';
-                    }
-                    else if (linkSrc.roomSurfaces[wall].type === 'window') {
-                        strWall += '2';
-                    } else {
-                        strWall += '0';
-                    }
-                }
-
-                if ('acousticTreatment' in linkSrc.roomSurfaces[wall]) {
-                    if (linkSrc.roomSurfaces[wall].acousticTreatment === true) {
-                        strWall += 'a1';
-                    }
-                }
-
-                if ('door' in linkSrc.roomSurfaces[wall] && linkSrc.roomSurfaces[wall] != 'none') {
-                    strWall += 'b';
-                    if (linkSrc.roomSurfaces[wall].door === 'left') {
-                        strWall += '0';
-                    }
-                    else if (linkSrc.roomSurfaces[wall].door === 'center') {
-                        strWall += '1';
-                    }
-                    else if (linkSrc.roomSurfaces[wall].door === 'right') {
-                        strWall += '2';
-                    }
-                    else {
-                        strWall += '1'; /* default to center of wall for door */
-                    }
-
-                }
-
-                if (strWall != '0') {  /* if it is just a regular wall, don't save anything to the URL */
-                    if (wall === 'leftwall') {
-                        strWall = 'D' + strWall;
-                    }
-                    else if (wall === 'rightwall') {
-                        strWall = 'E' + strWall;
-                    }
-                    else if (wall === 'videowall') {
-                        strWall = 'F' + strWall;
-                    }
-                    else if (wall === 'backwall') {
-                        strWall = 'G' + strWall;
-                    }
-
-                    strUrlQuery2 += strWall;
-                }
-
-            }
-        })
-    }
+    strUrlQuery2 += VRC.io.shareableUrl.encodeRoomSurfaceBlocks(linkSrc.roomSurfaces);
 
     const roomEntityBlocks = VRC.io.shareableUrl.encodeRoomEntityBlocks(
         roomObj.layers,
