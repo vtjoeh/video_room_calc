@@ -32068,246 +32068,28 @@ function exportRoomObjToWorkspace() {
 
 
     function workspaceObjItemPush(newItem) {
-
-        let x, y, attr;
-        let z = 0;
-        let item = structuredClone(newItem);
-
-        /* plants will be converted to christmas trees. Note: scale is different */
-        /*
-        if (item.data_deviceid === 'plant' && roomObj.workspace.theme === 'christmas') {
-            item.data_deviceid = 'tree';
-        }
-         */
-
-        if ((item.data_deviceid in workspaceKey)) {
-            attr = workspaceKey[item.data_deviceid];
-        } else {
-            /* need to write to log and on screen for end user */
-            console.info('Item not in workSpaceKey', item.data_deviceid);
-            attr = workspaceKey.customVRC;
-            attr.model = item.data_deviceid;
-        }
-
-        if (item.data_deviceid.startsWith('roomKitEqx')) {
-
-            let newData_zPosition, deltaY;
-            let leftDisplay = structuredClone(item);
-            let rightDisplay = structuredClone(item);
-            let displayRatio = 0.98;
-
-            /* if the data_zPosition (height) is blank or null, set to 0 */
-            if (!item.data_zPosition) {
-                item.data_zPosition = 0;
-            }
-
-            let deltaX = (item.data_diagonalInches / 12 / 3.804 * displayRatio) / 2; /* convert inches to meters, multiply by ratio and take half */
-
-            let newDisplayHeight = item.data_diagonalInches / diagonalInches * displayHeight_2 / 1000;
-
-            if (item.data_deviceid === 'roomKitEqxFS') {
-                newData_zPosition = 1.76 + Number(item.data_zPosition) - newDisplayHeight;
-                deltaY = -0.07;
-            }
-            else if (item.data_deviceid === 'roomKitEqxWS') {
-                newData_zPosition = 1.76 + Number(item.data_zPosition) - newDisplayHeight;
-                deltaY = -0.12;
-            }
-            else {
-                newData_zPosition = 1.081 + Number(item.data_zPosition) - newDisplayHeight;
-                deltaY = -0.12;
-            }
-
-            let leftDisplayXY = findNewTransformationCoordinate(item, -deltaX, deltaY);
-            let rightDisplayXY = findNewTransformationCoordinate(item, deltaX, deltaY);
-
-            leftDisplay.data_deviceid = 'displaySngl';
-            leftDisplay.id = 'display-KitEQX-L~' + item.data_deviceid + '-' + leftDisplay.id;
-            leftDisplay.x = leftDisplayXY.x;
-            leftDisplay.y = leftDisplayXY.y;
-            leftDisplay.data_zPosition = newData_zPosition;
-            leftDisplay.role = 'secondScreen';
-            workspaceObjDisplayPush(leftDisplay);
-
-            rightDisplay.data_deviceid = 'displaySngl';
-            rightDisplay.id = 'display-KitEQX-R~' + item.data_deviceid + '-' + rightDisplay.id;
-
-            rightDisplay.x = rightDisplayXY.x;
-            rightDisplay.y = rightDisplayXY.y;
-            rightDisplay.data_zPosition = newData_zPosition;
-            rightDisplay.role = 'firstScreen';
-
-            workspaceObjDisplayPush(rightDisplay);
-
-        }
-
-
-        if ('data_zPosition' in item) {
-            if (item.data_zPosition != "") z = item.data_zPosition;
-        }
-
-
-        if ('yOffset' in attr || 'xOffset' in attr || 'data_labelField' in item) {
-            let yOffset = 0;
-            let xOffset = 0;
-
-
-            if ('yOffset' in attr) yOffset = attr.yOffset;
-            if ('xOffset' in attr) xOffset = attr.xOffset;
-
-            if ('data_labelField' in item) {
-                let labelParsed = parseDataLabelFieldJson(item);
-                if (labelParsed) {
-                    xOffset = labelParsed.xOffset || xOffset;
-                    yOffset = labelParsed.yOffset || yOffset;
-                }
-            }
-
-            let newXY = findNewTransformationCoordinate(item, xOffset, yOffset);
-
-            item.y = newXY.y;
-            item.x = newXY.x;
-        }
-
-        x = (item.x - (roomObj2.room.roomWidth) / 2);
-        y = (item.y - (roomObj2.room.roomLength) / 2);
-
-        if ('vertOffset' in attr) {
-            z = z + attr.vertOffset;
-        }
-
-        if (item.data_deviceid === 'cylinder' || item.data_deviceid === 'sphere' || item.data_deviceid === 'cone') {
-            x = x + item.width / 2;
-            y = y + item.width / 2;
-        }
-
-        let workspaceItem = {
-            id: item.id,
-            "position": [
-                (swapXY ? x : y),
-                z,
-                (swapXY ? y : x)
-            ],
-            "rotation": [
-                ((item.data_tilt) * (Math.PI / 180)) || 0,
-                ((item.rotation) * -(Math.PI / 180)),
-                ((item.data_slant) * (Math.PI / 180)) || 0,
-            ]
-        }
-
-        workspaceItem = { ...workspaceItem, ...attr };
-
-        delete workspaceItem.idRegex;
-
-        if (item.data_deviceid === 'sphere') {
-            workspaceItem.radius = item.width / 2;
-        }
-
-        if (item.data_deviceid === 'cylinder' || item.data_deviceid === 'cone') {
-            let zPosition = item.data_zPosition || 0;
-            z = zPosition - (item.width / 2);
-        }
-
-        if ('data_role' in item && item.data_role) {
-            workspaceItem.role = item.data_role.value;
-            if (workspaceItem.role === 'presentertrack2') {
-                workspaceItem.role = 'presentertrack';
-            } else if (workspaceItem.role === 'crossviewPresenterTrack') {
-                workspaceItem.role = 'crossview+presentertrack'
-            }
-        }
-
-        if ('data_ceilingHeight' in item && item.data_ceilingHeight) {
-            workspaceItem.ceilingHeight = item.data_ceilingHeight;
-        }
-
-        if ('data_isItemOnStage' in item) {
-            workspaceItem.ignore = !item.data_isItemOnStage;
-        }
-
-        if ('data_color' in item && item.data_color) {
-            workspaceItem.color = item.data_color.value;
-        }
-
-        if ('data_mount' in item && item.data_mount) {
-            /* items like the PTZ 4K camera may be flipped */
-            if (item.data_mount.value.startsWith('flipped')) {
-                workspaceItem.scale = [1, -1, 1];
-            }
-            else if (item.data_mount.value.startsWith('stdMount')) {
-                workspaceItem.scale = [1, 1, 1];
-            }
-            else {
-                workspaceItem.mount = item.data_mount.value;
-            }
-        }
-
-        if (item.data_deviceid.startsWith('ceilingMount')) {
-            workspaceItem.scale = [1, item.data_vHeight, 1];
-        };
-
-        /* coverage of analog Ceiling Mic shows 180 from above */
-        if (item.data_deviceid === 'ceilingMic') {
-            workspaceItem.sphere = 'quarter';
-        }
-
-        if (item.data_hiddenInDesigner) {
-            workspaceItem.hidden = true;
-        }
-
-        if ('data_vHeight' in item && item.data_vHeight && item.data_deviceid === 'pathShape') {
-            workspaceItem.thickness = item.data_vHeight;
-        }
-
-        if ('data_labelField' in item) {
-            workspaceItem = parseDataLabelFieldJson(item, workspaceItem);
-        }
-
-        if (item.data_deviceid === 'pathShape' && typeof workspaceItem.path === 'string') {
-            workspaceItem.path = normalizeSvgPathWindingForWd(workspaceItem.path);
-        }
-
-        /* Fill/opacity push MUST run after parseDataLabelFieldJson() so Details-picker values beat legacy label-JSON keys; opacity emitted as a STRING per WD convention. */
-        const __deviceDefFurnRT = allDeviceTypes[item.data_deviceid];
-        if (__deviceDefFurnRT && __deviceDefFurnRT.configurableColor && item.data_fill) {
-            workspaceItem.color = item.data_fill;
-        }
-        if (__deviceDefFurnRT && __deviceDefFurnRT.wdOpacity && item.data_opacity != null) {
-            workspaceItem.opacity = String(item.data_opacity);
-        }
-
-        /* WD drops color sent without opacity — whenever color is set, always emit opacity (default "1"); runs last so it sees the final state. */
-        if (__deviceDefFurnRT && __deviceDefFurnRT.configurableColor
-            && workspaceItem.color && !('opacity' in workspaceItem)) {
-            workspaceItem.opacity = "1";
-        }
-
-        /* WD drops pathShape color at opacity exactly 1 — clamp to the "0.999" sentinel, mirrored by the import-side snap-back (see CLAUDE.md "pathShape-only WD opacity sentinel"). */
-        if (item.data_deviceid === 'pathShape'
-            && 'opacity' in workspaceItem
-            && Number(workspaceItem.opacity) === 1) {
-            workspaceItem.opacity = "0.999";
-        }
-
-        if ('vertOffset' in workspaceItem) {
-            delete workspaceItem.vertOffset;
-        }
-
-        if ('yOffset' in workspaceItem) {
-            delete workspaceItem.yOffset;
-        }
-
-        if ('xOffset' in workspaceItem) {
-            delete workspaceItem.xOffset;
-        }
-
-        setLayerOnWorkspaceItem(workspaceItem, item);
-        setGroupOnWorkspaceItem(workspaceItem, item);
-        workspaceObj.customObjects.push(workspaceItem);
+        const workspaceItems = VRC.io.workspaceDesignerExport.encodeFurnitureItem(newItem, {
+            workspaceKey: workspaceKey,
+            diagonalInches: diagonalInches,
+            displayHeight: displayHeight_2,
+            roomWidth: roomObj2.room.roomWidth,
+            roomLength: roomObj2.room.roomLength,
+            swapXY: swapXY,
+            findNewTransformationCoordinate: findNewTransformationCoordinate,
+            parseDataLabelFieldJson: parseDataLabelFieldJson,
+            normalizeSvgPathWindingForWd: normalizeSvgPathWindingForWd,
+            deviceTypes: allDeviceTypes,
+            setLayerOnWorkspaceItem: setLayerOnWorkspaceItem,
+            setGroupOnWorkspaceItem: setGroupOnWorkspaceItem,
+            encodeDisplayItem: function (item) {
+                return VRC.io.workspaceDesignerExport.encodeDisplayItem(item, createWorkspaceDesignerDisplayContext());
+            },
+        });
+        workspaceObj.customObjects.push(...workspaceItems);
     }
 
-    function workspaceObjDisplayPush(item) {
-        const workspaceItem = VRC.io.workspaceDesignerExport.encodeDisplayItem(item, {
+    function createWorkspaceDesignerDisplayContext() {
+        return {
             displayHeight: displayHeight,
             diagonalInches: diagonalInches,
             displayHeight21_9: displayHeight21_9,
@@ -32322,7 +32104,11 @@ function exportRoomObjToWorkspace() {
             validateDisplaySizeAndModel: validateDisplaySizeAndModel,
             setLayerOnWorkspaceItem: setLayerOnWorkspaceItem,
             setGroupOnWorkspaceItem: setGroupOnWorkspaceItem,
-        });
+        };
+    }
+
+    function workspaceObjDisplayPush(item) {
+        const workspaceItem = VRC.io.workspaceDesignerExport.encodeDisplayItem(item, createWorkspaceDesignerDisplayContext());
         workspaceObj.customObjects.push(workspaceItem);
     }
 

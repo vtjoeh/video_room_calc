@@ -59,7 +59,7 @@ video_room_calculator/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
 │   │   ├── shareableUrl.js # ?x= token parser and per-item encoder (window.VRC.io.shareableUrl)
 │   │   ├── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
-│   │   └── workspaceDesignerExport.js # WD text, display, and table object encoding (window.VRC.io.workspaceDesignerExport)
+│   │   └── workspaceDesignerExport.js # WD text, display, table, and furniture object encoding (window.VRC.io.workspaceDesignerExport)
 │   ├── state/
 │   │   ├── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
 │   │   └── roomItems.js # Flat roomObj.items category reads, bucketing and deduplication
@@ -539,7 +539,7 @@ fallback. The same precedence applies on the WD export side (see
 Two pathShape-specific WD quirks the round-trip works around:
 
 1. If `color` is sent without an `opacity`, the WD silently drops the
-   color tint. Mitigated by `workspaceObjItemPush()` always emitting
+   color tint. Mitigated by `VRC.io.workspaceDesignerExport.encodeFurnitureItem()` always emitting
    an `opacity` whenever `workspaceItem.color` is set (defaults to `"1"`
    when no picker override).
 2. For pathShape specifically, an emitted opacity of EXACTLY `1`
@@ -569,7 +569,8 @@ sub-path — "sometimes works great, sometimes fails."
 Fix: `normalizeSvgPathWindingForWd(pathStr)` (next to
 `parsePathShapeLabelFieldJson` in `js/roomcalc.js`) normalizes winding
 by CONTAINMENT, applied at the WD-export boundary only (in the
-furniture push, right after `parseDataLabelFieldJson()` puts `path` on
+`VRC.io.workspaceDesignerExport.encodeFurnitureItem()`, right after
+`parseDataLabelFieldJson()` puts `path` on
 the workspaceItem). Each sub-path's containment depth = how many other
 real sub-paths fully enclose it (anchors-inside-anchors test): even
 depth = solid, odd depth = hole. **The WD's solid direction is
@@ -653,7 +654,7 @@ but each unique hex only converts once per session.
   data_fill` (hex), `workspaceItem.opacity = String(data_opacity)`
   (string to match the existing `wallGlass` / `circulationSpace`
   convention).
-- `workspaceObjItemPush()` (currently `pathShape` only on the
+- `VRC.io.workspaceDesignerExport.encodeFurnitureItem()` (currently `pathShape` only on the
   `configurableColor` path): the `data_fill` / `data_opacity` push runs
   **after** `parseDataLabelFieldJson()` so the Details picker wins over
   a legacy label-JSON `"color"` / `"opacity"`. After that, two
