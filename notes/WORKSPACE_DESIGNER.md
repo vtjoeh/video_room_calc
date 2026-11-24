@@ -15,6 +15,11 @@ state, applies the returned draft and UI flags, restores the previous unit,
 and redraws. WD export still lives in `roomcalc.js`. See
 `notes/MODULE_MAP.md` for the extraction status.
 
+VRC-only room metadata serialization for WD export lives in
+`js/io/workspaceDesignerRoomMetadata.js`. `exportRoomObjToWorkspace()`
+passes its room snapshot and rounding helper to that module. WD object
+creation and feature-specific child expansion remain in `roomcalc.js`.
+
 Companion files:
 - `../CLAUDE.md` — user-facing dev reference (has a short stub linking
   here for the deep dive).
@@ -150,7 +155,7 @@ bundle on a hidden layer has no members left and is dropped on import.
 | Concern | Location |
 |---------|----------|
 | Per-object `groupId` encoder | `setGroupOnWorkspaceItem()` inside `exportRoomObjToWorkspace()`: `data_groupId \|\| data_customItemId`. Called by all the push helpers immediately before `workspaceObj.customObjects.push(workspaceItem)`, parent item children included |
-| `data.vrc.groups[]` / `data.vrc.customItems[]` encoders | `exportRoomObjToWorkspace()`, after the background image block. Read `roomObj.groups` / `roomObj.customItems` directly (`convertToMeters()` drops them from the clone) and scale feet to meters. The customItems block adds `customItemMembers` for nested members |
+| `data.vrc.groups[]` / `data.vrc.customItems[]` encoders | `workspaceDesignerRoomMetadata.append()`. Reads the original room records because `convertToMeters()` drops bundles from the export clone, and scales feet to meters. The customItems block adds `customItemMembers` for nested members |
 | Per-object decoder | `workspaceDesignerImport.convertItem()`, right after the `layer` extraction |
 | Resolve and restore | `workspaceDesignerImport.convertDocument()` restores `data.vrc` groups and CustomItems; `importWorkspaceDesignerFile()` applies the returned room draft |
 | Bundle rects never exported | `canvasToJson()` skips `data_deviceid === 'group'` and `'customItem'`, so the rects never enter `roomObj.items` |
@@ -429,7 +434,7 @@ Each grid-line box in `customObjects[]`:
 | Device def | `boxes` array in `js/roomcalc.js` (`id:'ceilingGrid'`, `key:'WS'`, `configurableColor:true`, `wdOpacity:true`, `default_vHeight:2500`) |
 | Export — dispatch | `wdBuckets.boxes` loop in `exportRoomObjToWorkspace()` — `ceilingGrid` branch calls `pushCeilingGridChildren(item)` instead of `workspaceObjWallPush` |
 | Export — children | `pushCeilingGridChildren(parent)` (nested in `exportRoomObjToWorkspace()`, beside `pushParentItemChildren`) — synthesizes one `box` per line and dispatches through `workspaceObjWallPush` |
-| Export — verbatim record | `data.vrc.ceilingGrids[]` emit block, right after the `data.vrc.dimensionLines` emit |
+| Export — verbatim record | `workspaceDesignerRoomMetadata.append()`, right after the `data.vrc.dimensionLines` emit |
 | Import — drop boxes | `workspaceDesignerImport.convertDocument()` scoring loop — `if (wdItem.id.startsWith('gridLines~')) { delete; continue; }` next to the `vrcParent` drop |
 | Import — restore | block after the `data.vrc.dimensionLines` restore and BEFORE the groups / customItems restore |
 
@@ -476,7 +481,7 @@ push a solid-below piece simply never fires.
 | Segment derivation (shared scene/export) | `computeCustomWindowSegments(runUnit, windows)`, top of `js/roomcalc.js` near `ceilingPoleDerivedHeight` |
 | Export — dispatch | `wdBuckets.tables` loop in `exportRoomObjToWorkspace()` — `wallCustomWindow` branch calls `pushCustomWindowWallChildren(item)`. MUST be checked before the generic `data_deviceid.startsWith('wall')` branch, which `wallCustomWindow` would otherwise also match |
 | Export — children | `pushCustomWindowWallChildren(parent)` (nested in `exportRoomObjToWorkspace()`, beside `pushCeilingGridChildren`) |
-| Export — verbatim record | `data.vrc.customWindowWalls[]` emit block, right after the `data.vrc.ceilingGrids` emit |
+| Export — verbatim record | `workspaceDesignerRoomMetadata.append()`, right after the `data.vrc.ceilingGrids` emit |
 | Import — drop segments | `workspaceDesignerImport.convertDocument()` scoring loop — `if (wdItem.id.startsWith('customWindow~')) { delete; continue; }` next to the `gridLines~` drop |
 | Import — restore | block after the `data.vrc.ceilingGrids` restore and BEFORE the groups / customItems restore |
 

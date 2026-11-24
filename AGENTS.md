@@ -38,7 +38,7 @@ count.
 | Architecture, module locations, persistence, refactor direction | `notes/MODULE_MAP.md`, `notes/TECH_NOTES.md` |
 | Anything Konva | `notes/TECH_NOTES_KONVA.md`, then `notes/KONVA.md` |
 | Shareable links (`?x=`) | `notes/URL_ENCODING.md`, then `notes/MODULE_MAP.md` |
-| Workspace Designer import and export | `notes/WORKSPACE_DESIGNER.md` |
+| Workspace Designer import and export | `notes/WORKSPACE_DESIGNER.md`, then `notes/MODULE_MAP.md` |
 | RoomOS xConfiguration import and export | `notes/XCONFIG.md` |
 | CAD DXF export | `notes/DXF_EXPORT.md` |
 | Room Parts, multi room floor plans | `notes/MULTI_ROOM_FLOOR_PLAN.md` |

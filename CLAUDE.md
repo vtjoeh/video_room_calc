@@ -57,8 +57,9 @@ video_room_calculator/
 │   ├── idbStorage.js        # IndexedDB wrapper (undo/redo + bg image library + VRC Custom Item Library)
 │   ├── io/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
-│   │   └── shareableUrl.js # Compact ?x= token grammar parser (window.VRC.io.shareableUrl)
-│   ├── roomcalc.js          # App entry and remaining application logic (~35,800 lines; modular refactor in progress)
+│   │   ├── shareableUrl.js # Compact ?x= token grammar parser (window.VRC.io.shareableUrl)
+│   │   └── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
+│   ├── roomcalc.js          # App entry and remaining application logic (~35,500 lines; modular refactor in progress)
 │   ├── templates.js         # Pre-built room templates             (eager-loaded so the New Room dialog opens with tiles populated)
 │   ├── qrcode.js            # QR code generation                   (lazy-loaded — first QR render)
 │   ├── drpDownOverride.js   # Dropdown UI for RoomOS               (lazy-loaded — RoomOS only)
@@ -3139,7 +3140,7 @@ Implementation cross-reference:
 | Menu | `wallsMenu` array in `createItemsOnMenu` setup | **NOT included** — cone has no menu surface (see "Menu absence" row in the cone section above). The device-def stays in `allDeviceTypes` for round-trip support; only the menu tile is suppressed |
 | Render | `insertTable()` text branch | Single branch (`isTextItem(insertDevice.id)`) with `isVrcText` boolean choosing tag fill/opacity |
 | WD export — skip | `(wdBuckets.boxes || []).forEach` dispatch | Explicit `else if (item.data_deviceid === 'vrcText') { /* skip */ }` branch sits between wdText and the default wallPush |
-| WD export — emit | After the `data.vrc.customItems` emission block | Iterates `roomObj.items`, picks `vrcText`, converts units, swaps layer UUID for layerName |
+| WD export — emit | `workspaceDesignerRoomMetadata.append()`, after the `data.vrc.customItems` emission block | Iterates `roomObj.items`, picks `vrcText`, converts units, swaps layer UUID for layerName |
 | WD import — restore | Right after the `data.vrc.backgroundImage` block, **before** groups / customItems restore | `resolveImportLayerName` for layer, push verbatim to `roomObj2.items` |
 
 ### Adding a third text-like item
