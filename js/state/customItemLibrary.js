@@ -163,11 +163,57 @@
         };
     }
 
+    let libraryIds = new Set();
+
+    function getLibraryIds() {
+        return libraryIds;
+    }
+
+    function hydrateLibraryIds(idbStore, onChange) {
+        if (!idbStore || typeof idbStore.customItemGetAllIds !== 'function') {
+            return Promise.resolve();
+        }
+        return idbStore.customItemGetAllIds()
+            .then(ids => {
+                libraryIds = new Set(ids || []);
+                console.info('[customItemLibrary] hydrated', libraryIds.size, 'template id(s) from IDB');
+                if (typeof onChange === 'function') onChange();
+            })
+            .catch(e => {
+                console.warn('[customItemLibrary] hydrate failed:', e && e.message);
+            });
+    }
+
+    function isInLibrary(customItemBaseId) {
+        return !!customItemBaseId && libraryIds.has(customItemBaseId);
+    }
+
+    function markInLibrary(customItemBaseId, onChange) {
+        if (!customItemBaseId) return;
+        const before = libraryIds.size;
+        libraryIds.add(customItemBaseId);
+        if (libraryIds.size !== before && typeof onChange === 'function') onChange();
+    }
+
+    function unmarkInLibrary(customItemBaseId, onChange) {
+        if (!customItemBaseId) return false;
+        const before = libraryIds.size;
+        libraryIds.delete(customItemBaseId);
+        const changed = libraryIds.size !== before;
+        if (changed && typeof onChange === 'function') onChange();
+        return changed;
+    }
+
     window.VRC.state.customItemLibrary = {
         partVerbatimFields: CUSTOM_ITEM_PART_VERBATIM_FIELDS,
         partUnitScaledFields: CUSTOM_ITEM_UNIT_SCALED_PART_FIELDS,
         getRecordName: getCustomItemRecordName,
         findRoomItemByUuid: findRoomItemByUuid,
         buildExportRecord: buildExportRecord,
+        getLibraryIds: getLibraryIds,
+        hydrateLibraryIds: hydrateLibraryIds,
+        isInLibrary: isInLibrary,
+        markInLibrary: markInLibrary,
+        unmarkInLibrary: unmarkInLibrary,
     };
 })();

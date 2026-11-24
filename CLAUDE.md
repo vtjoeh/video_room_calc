@@ -3952,7 +3952,11 @@ Constants:
 - `MAX_CUSTOM_ITEMS = 1000` — FIFO eviction by `addedAt` only on insert of a **new** record (updates of existing baseIds preserve `addedAt` and never evict). Raised from 200 after measuring 1000 synthetic records with real thumbnails: 2.4 MB stored, `customItemGetAll` 21 ms, 1000 tiles built in 12 ms and laid out in 24 ms, every thumbnail decoded, 8 MB heap. The cost scales with the tile grid, and both surfaces that render it (`populateCustomItemsMenuContainer()` and the Quick Add palette) build every named record at once, so a much larger cap would want virtualized tiles first
 - DB schema bump: v1 → v2 added the `customItems` store. The `onupgradeneeded` handler uses `if (!db.objectStoreNames.contains(...))` per store, so existing v1 data (undo/redo, bgImages) is untouched on upgrade
 
-### In-memory cache: `customItemLibraryIds`
+### In-memory library membership cache
+
+The membership `Set` and IDB hydration live in
+`VRC.state.customItemLibrary`. `roomcalc.js` supplies the button-state
+callback and owns the sidebar tile removal when a record is deleted.
 
 Module-level `Set<string>` of every `customItemBaseId` present in IDB.
 Hydrated once on boot via `hydrateCustomItemLibraryIds()` (fire-and-forget

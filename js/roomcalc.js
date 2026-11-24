@@ -126,7 +126,6 @@ let _groupUrlEncodeMap = {}; /* maps groupid → URL group number (1+), rebuilt 
 let _customItemUrlEncodeMap = {}; /* maps customitemid → URL customItem number (1+), rebuilt by createShareableLink() */
 
 /* Synchronous mirror of IDB STORE_CUSTOMITEMS baseIds; reconciled on every write. */
-let customItemLibraryIds = new Set();
 
 let lastAction = "load";
 let isBackgroundImageFloorFileLoad = false; /* keep track if the backgroundImageFloor is being loaded as part of a JSON file */
@@ -1158,51 +1157,10 @@ function ensureCustomItemBaseIds(obj) {
     return assigned;
 }
 
-/* Populate customItemLibraryIds Set from IndexedDB at page load. Never rejects. */
-function hydrateCustomItemLibraryIds() {
-    if (!window.idbStore || typeof window.idbStore.customItemGetAllIds !== 'function') {
-        return Promise.resolve();
-    }
-    return window.idbStore.customItemGetAllIds()
-        .then(ids => {
-            customItemLibraryIds = new Set(ids || []);
-            console.info('[customItemLibrary] hydrated', customItemLibraryIds.size, 'template id(s) from IDB');
-            /* Initial state for the Export Custom Items button. */
-            if (typeof updateExportCustomItemsButtonState === 'function') {
-                updateExportCustomItemsButtonState();
-            }
-        })
-        .catch(e => {
-            console.warn('[customItemLibrary] hydrate failed:', e && e.message);
-        });
-}
-
-/* Synchronous predicate. Falsy/unknown baseIds always return false. */
-function isCustomItemInLibrary(customItemBaseId) {
-    if (!customItemBaseId) return false;
-    return customItemLibraryIds.has(customItemBaseId);
-}
-
-/* Record baseId in cache. Call after every successful idbStore.customItemPut(). */
-function markCustomItemInLibrary(customItemBaseId) {
-    if (!customItemBaseId) return;
-    const before = customItemLibraryIds.size;
-    customItemLibraryIds.add(customItemBaseId);
-    if (customItemLibraryIds.size !== before &&
-        typeof updateExportCustomItemsButtonState === 'function') {
-        updateExportCustomItemsButtonState();
-    }
-}
-
-/* Inverse of markCustomItemInLibrary; also removes sidebar tile and surfaces empty-state banner if the grid is now empty. */
+/* Remove the sidebar tile and surface the empty-state banner when the grid becomes empty. */
 function unmarkCustomItemInLibrary(customItemBaseId) {
     if (!customItemBaseId) return;
-    const before = customItemLibraryIds.size;
-    customItemLibraryIds.delete(customItemBaseId);
-    if (customItemLibraryIds.size !== before &&
-        typeof updateExportCustomItemsButtonState === 'function') {
-        updateExportCustomItemsButtonState();
-    }
+    VRC.state.customItemLibrary.unmarkInLibrary(customItemBaseId, updateExportCustomItemsButtonState);
 
     const sidebarTile = document.getElementById('customItem-' + customItemBaseId + '-div');
     if (sidebarTile && sidebarTile.parentNode) {
@@ -1493,7 +1451,7 @@ function persistCustomItemToLibrary(customItem) {
         return window.idbStore.customItemPut(record);
     }).then(function (savedBaseId) {
         if (savedBaseId) {
-            markCustomItemInLibrary(savedBaseId);
+            VRC.state.customItemLibrary.markInLibrary(savedBaseId, updateExportCustomItemsButtonState);
             return savedBaseId;
         }
         return null;
@@ -1535,7 +1493,7 @@ const _CUSTOM_ITEM_AUTO_SAVE_DEBOUNCE_MS = 750;
 /* Debounced auto-save. Only fires for templates already in the library. */
 function maybeAutoSaveCustomItemEdit(customItem) {
     if (!customItem || !customItem.customItemBaseId) return;
-    if (!isCustomItemInLibrary(customItem.customItemBaseId)) return;
+    if (!VRC.state.customItemLibrary.isInLibrary(customItem.customItemBaseId)) return;
 
     const baseId = customItem.customItemBaseId;
     const customitemid = customItem.customitemid;
@@ -1550,7 +1508,7 @@ function maybeAutoSaveCustomItemEdit(customItem) {
             ? getCustomItemById(customitemid)
             : null;
         if (!current) return;
-        if (!isCustomItemInLibrary(current.customItemBaseId)) return;
+        if (!VRC.state.customItemLibrary.isInLibrary(current.customItemBaseId)) return;
         persistCustomItemToLibrary(current).then(function (saved) {
             if (saved) console.info('[customItemLibrary] auto-saved edit to', saved);
         });
@@ -2263,7 +2221,7 @@ function exportCustomItem(customItem) {
         /* Best-effort library upsert by baseId; never blocks the download. */
         if (window.idbStore && typeof window.idbStore.customItemPut === 'function') {
             window.idbStore.customItemPut(record).then(function (savedBaseId) {
-                if (savedBaseId) markCustomItemInLibrary(savedBaseId);
+                if (savedBaseId) VRC.state.customItemLibrary.markInLibrary(savedBaseId, updateExportCustomItemsButtonState);
             });
         }
 
@@ -2314,11 +2272,11 @@ function exportAllCustomItemsFromLibrary() {
     });
 }
 
-/* Enable Export Custom Items button when customItemLibraryIds is non-empty. */
+/* Enable Export Custom Items button when the library membership cache is non-empty. */
 function updateExportCustomItemsButtonState() {
     const btn = document.getElementById('btnExportAllCustomItems');
     if (!btn) return;
-    const count = customItemLibraryIds ? customItemLibraryIds.size : 0;
+    const count = VRC.state.customItemLibrary.getLibraryIds().size;
     btn.disabled = count === 0;
     btn.title = count === 0
         ? 'No Custom Items in the local library yet.'
@@ -2609,7 +2567,7 @@ function importCustomItemsFile(jsonFile) {
     valid.forEach(rec => {
         const cleanName = VRC.state.customItemLibrary.getRecordName(rec).trim();
         const baseId = rec.customItemBaseId;
-        const alreadyExists = isCustomItemInLibrary(baseId) || willSaveBaseIds.has(baseId);
+        const alreadyExists = VRC.state.customItemLibrary.isInLibrary(baseId) || willSaveBaseIds.has(baseId);
 
         if (alreadyExists) {
             alreadyHad.push({ rec: rec, name: cleanName });
@@ -2648,7 +2606,7 @@ function importCustomItemsFile(jsonFile) {
         const saved = [];
         results.forEach(r => {
             if (r.savedBaseId) {
-                markCustomItemInLibrary(r.savedBaseId);
+                VRC.state.customItemLibrary.markInLibrary(r.savedBaseId, updateExportCustomItemsButtonState);
                 saved.push({
                     customItemBaseId: r.savedBaseId,
                     name: r.entry.name,
@@ -10075,9 +10033,7 @@ function resetRoomObj() {
         ? window.idbStore.hydrateUndoRedoFromIdb()
         : Promise.resolve({ undo: [], redo: [], priorHadData: false });
 
-    if (typeof hydrateCustomItemLibraryIds === 'function') {
-        hydrateCustomItemLibraryIds();
-    }
+    VRC.state.customItemLibrary.hydrateLibraryIds(window.idbStore, updateExportCustomItemsButtonState);
 
     idbReady.then(function (state) {
         undoArray = Array.isArray(state.undo) ? state.undo : [];
@@ -34369,11 +34325,11 @@ function toggleItemActionsMenu(event, mode) {
     addItem('Create Custom Item', !canCustomItem, () => openCreateCustomItemDialog());
     addItem('Unjoin Custom Item', !canUncustomItem, () => ungroupSelectedCustomItems());
 
-    /* Export/library actions only for exactly one CustomItem bundle (getActiveCustomItemSelection); Add/Remove From Library are mutually exclusive via the in-memory customItemLibraryIds cache. */
+    /* Export/library actions only for exactly one CustomItem bundle (getActiveCustomItemSelection); Add/Remove From Library are mutually exclusive via the module membership cache. */
     if (activeCustomItemSel && activeCustomItemSel.customItem) {
         const sel = activeCustomItemSel.customItem;
         const baseId = sel.customItemBaseId;
-        const inLibrary = isCustomItemInLibrary(baseId);
+        const inLibrary = VRC.state.customItemLibrary.isInLibrary(baseId);
         addDivider();
         addItem('Export Custom Item', false, () => exportCustomItem(sel));
         if (inLibrary) {
