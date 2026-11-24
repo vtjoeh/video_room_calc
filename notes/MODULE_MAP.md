@@ -19,12 +19,13 @@ The eager scripts in `RoomCalculator.html` load in this order:
 8. `js/io/shareableUrl.js`
 9. `js/io/workspaceDesignerRoomMetadata.js`
 10. `js/state/customItemLibrary.js`
-11. `js/util/units.js`
-12. `js/migrations/ceilingKitMounts.js`
-13. `js/undoApply.js`
-14. `js/idbStorage.js`
-15. `js/templates.js`
-16. `js/roomcalc.js`
+11. `js/state/roomItems.js`
+12. `js/util/units.js`
+13. `js/migrations/ceilingKitMounts.js`
+14. `js/undoApply.js`
+15. `js/idbStorage.js`
+16. `js/templates.js`
+17. `js/roomcalc.js`
 
 The service worker precaches every eager script. Keep its list in sync with
 the HTML. The app has no build step and uses classic script tags.
@@ -41,9 +42,10 @@ the HTML. The app has no build step and uses classic script tags.
 | Workspace Designer VRC room metadata | `js/io/workspaceDesignerRoomMetadata.js` | Appends VRC-only room records and bundle metadata to `data.vrc` during export. It receives the room snapshot and rounding helper explicitly. |
 | Shareable URL token grammar | `js/io/shareableUrl.js` | Parses the compact `?x=` character stream into ordered token records. `parseShortenedXYUrl()` in the app maps those records into room state. |
 | Custom Item library record model | `js/state/customItemLibrary.js` | Resolves legacy and current names, finds members, normalizes part geometry, and serializes records in meters with explicit field allow-lists. |
+| Flat room item classification and reconciliation | `js/state/roomItems.js` | Buckets `roomObj.items` by catalogue `parentGroup`, provides category reads, and removes duplicate item IDs while preserving first occurrence. Receives room and catalogue explicitly. |
 | Workspace Designer object export | `js/roomcalc.js` | `exportRoomObjToWorkspace()` and its local push helpers still own WD object creation. VRC-only room records are appended by `workspaceDesignerRoomMetadata`. |
 | Unit conversion | `js/util/units.js` | Existing module. Some app state remains shared through classic script scope. |
-| Room persistence and canvas reconciliation | `js/roomcalc.js` | `roomObj` and the Konva graph remain coupled here. See `notes/TECH_NOTES.md` and `notes/TECH_NOTES_KONVA.md`. |
+| Room persistence and canvas reconciliation | `js/roomcalc.js` | `roomObj` and the Konva graph remain coupled here. Flat item grouping and deduplication are in `js/state/roomItems.js`. See `notes/TECH_NOTES.md` and `notes/TECH_NOTES_KONVA.md`. |
 | Shareable URL state mapping and encoding | `js/roomcalc.js` | Format invariants are in `notes/URL_ENCODING.md`. |
 | Custom Item editing, thumbnail rendering, and IndexedDB workflow | `js/roomcalc.js`, `js/idbStorage.js` | Record geometry and serialization are in `js/state/customItemLibrary.js`. Feature rules are in `CLAUDE.md`. |
 | Layers, Groups, rendering, input, and boot | `js/roomcalc.js` | Extraction candidates remain under review as part of this refactor. |

@@ -382,7 +382,7 @@ insertion/z-order — so interleaved same-type items break the chain.
 `reorderItemsForSharing()` reorders `roomObj.items` **in place** to
 maximize `_` chaining. It runs at two times:
 
-1. **On every load** — right after `dedupeRoomItems()` and before the
+1. **On every load** — right after `VRC.state.roomItems.dedupe(roomObj)` and before the
    first draw, on all four load paths: URL page load (`getQueryString`),
    template-string loader (`loadTemplate`), `.vrc.json` import
    (`finishVrcImport`), and WD `.json` import
@@ -438,7 +438,7 @@ auto-synced link in the session stays compact.
 |---------|----------|
 | Reorder helper | `reorderItemsForSharing(items)` — just above `createShareableLink()` |
 | Button trigger | `copyLinkToClipboard()` — `roomObj.items = reorderItemsForSharing(roomObj.items)` before `createShareableLink()` |
-| Load triggers | after `dedupeRoomItems()` in `getQueryString` (URL), `loadTemplate` (templates/default), `finishVrcImport` (.vrc.json), and the WD-import block (`importWorkspaceDesignerFile`) |
+| Load triggers | after `VRC.state.roomItems.dedupe(roomObj)` in `getQueryString` (URL), `loadTemplate` (templates/default), `finishVrcImport` (.vrc.json), and the WD-import block (`importWorkspaceDesignerFile`) |
 
 ## ConfigurableColor URL Encoding (`u` / `v`)
 

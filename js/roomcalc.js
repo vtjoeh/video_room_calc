@@ -501,61 +501,6 @@ function getCompositeHighlightRect(node) {
     return null;
 }
 
-/* roomObj.items parentGroup helpers. PERF RULE: any reader of 2+ categories MUST call bucketItemsByParentGroup() once instead of N filter() calls. */
-function getItemsByParentGroup(parentGroup, obj) {
-    const room = obj || roomObj;
-    if (!room || !Array.isArray(room.items)) return [];
-    return room.items.filter(it =>
-        allDeviceTypes[it.data_deviceid] &&
-        allDeviceTypes[it.data_deviceid].parentGroup === parentGroup
-    );
-}
-
-function firstItemOfParentGroup(parentGroup, obj) {
-    const room = obj || roomObj;
-    if (!room || !Array.isArray(room.items)) return undefined;
-    return room.items.find(it =>
-        allDeviceTypes[it.data_deviceid] &&
-        allDeviceTypes[it.data_deviceid].parentGroup === parentGroup
-    );
-}
-
-function bucketItemsByParentGroup(obj) {
-    const room = obj || roomObj;
-    const buckets = Object.create(null);
-    if (!room || !Array.isArray(room.items)) return buckets;
-    for (let i = 0; i < room.items.length; i++) {
-        const it = room.items[i];
-        const dt = allDeviceTypes[it.data_deviceid];
-        if (!dt || !dt.parentGroup) continue;
-        const pg = dt.parentGroup;
-        if (!buckets[pg]) buckets[pg] = [];
-        buckets[pg].push(it);
-    }
-    return buckets;
-}
-
-/* De-dupe obj.items by id (keep first occurrence). Guards against phantom items from legacy files/URLs/undo snapshots with duplicate ids. Idempotent. See notes/COMMENT_NOTES.md. */
-function dedupeRoomItems(obj) {
-    const room = obj || roomObj;
-    if (!room || !Array.isArray(room.items)) return 0;
-    const seen = new Set();
-    const out = [];
-    let dropped = 0;
-    for (let i = 0; i < room.items.length; i++) {
-        const it = room.items[i];
-        if (!it || !it.id) { out.push(it); continue; }
-        if (seen.has(it.id)) { dropped++; continue; }
-        seen.add(it.id);
-        out.push(it);
-    }
-    if (dropped) {
-        room.items = out;
-        try { console.info('[VRC] dedupeRoomItems removed ' + dropped + ' duplicate item(s) from roomObj.items'); } catch (e) { }
-    }
-    return dropped;
-}
-
 /* Snapshot of sibling + rect start positions for member-direct drag follow. */
 let _groupDragSnapshot = null;
 
@@ -8812,7 +8757,7 @@ function shareLinkDisplayName() {
     if (parts.length) return parts.join(' - ');
 
     let fallback = 'Video Room Calculator';
-    const firstVideoDevice = firstItemOfParentGroup('videoDevices');
+    const firstVideoDevice = VRC.state.roomItems.firstItemOfParentGroup('videoDevices', roomObj, allDeviceTypes);
     if (firstVideoDevice) fallback = fallback + ' - ' + firstVideoDevice.name;
     return fallback;
 }
@@ -9052,7 +8997,7 @@ function getQueryString() {
         keepDefaultUnit();
 
         migrateLegacyCeilingKitMounts(roomObj);
-        dedupeRoomItems(roomObj);
+        VRC.state.roomItems.dedupe(roomObj);
         roomObj.items = reorderItemsForSharing(roomObj.items); /* pre-optimize URL order on load, same as the template-link click */
         drawRoom(true, true, false);
 
@@ -10161,8 +10106,8 @@ function resetRoomObj() {
 
         /* Defensive: older poisoned snapshots can carry duplicate item ids; strip them once at hydrate time. */
         const dedupeAllSnapshots = () => {
-            undoArray.forEach(dedupeRoomItems);
-            redoArray.forEach(dedupeRoomItems);
+            undoArray.forEach(obj => VRC.state.roomItems.dedupe(obj));
+            redoArray.forEach(obj => VRC.state.roomItems.dedupe(obj));
         };
 
         const finishBoot = () => {
@@ -13975,7 +13920,7 @@ async function postHeartbeat() {
 
         let path = location.origin + "/heartbeat";
         let primaryDevice = 'none';
-        const firstVideoDevice = firstItemOfParentGroup('videoDevices');
+        const firstVideoDevice = VRC.state.roomItems.firstItemOfParentGroup('videoDevices', roomObj, allDeviceTypes);
         if (firstVideoDevice) {
             primaryDevice = firstVideoDevice.data_deviceid;
         }
@@ -14728,7 +14673,7 @@ function restoreSnapshotToCanvas(prev, next) {
     /* Backfill missing overlaysVisible before any reader touches it. */
     ensureOverlaysVisibleDefaulted(roomObj);
     /* Defensive: strip duplicate item ids from a poisoned snapshot BEFORE materialising Konva nodes, else they survive as phantoms in canvasNodesMap / roomObjItemsMap. */
-    dedupeRoomItems(roomObj);
+    VRC.state.roomItems.dedupe(roomObj);
     unit = roomObj.unit;
 
     if (fallback) {
@@ -18302,7 +18247,7 @@ function deepCopyNode(node) {
 /* The wallChairs object needs to be resized by deleting and reinserting or the background image does not size correctly */
 function updatWallChairsOnResize() {
     let redoTrNodes = false;
-    getItemsByParentGroup('tables').forEach((item) => {
+    VRC.state.roomItems.getItemsByParentGroup('tables', roomObj, allDeviceTypes).forEach((item) => {
         if (isWallChairs(item.data_deviceid)) {
             let node = groupTables.findOne('#' + item.id);
             redoTrNodes = true;
@@ -26214,7 +26159,7 @@ function checkForMultipleCodecsOnDragEnd(droppedItem) {
             /* count up all the videoDevices (parentGroup) that are not cameras only. */
             let videoDeviceCount = 0;
 
-            getItemsByParentGroup('videoDevices').forEach((item) => {
+            VRC.state.roomItems.getItemsByParentGroup('videoDevices', roomObj, allDeviceTypes).forEach((item) => {
 
                 if ('data_deviceid' in item) {
                     if (!(allDeviceTypes[item.data_deviceid].cameraOnly)) {
@@ -26361,7 +26306,7 @@ function checkForMultipleCodecsOnPaste(pasteItems) {
         }
     });
 
-    getItemsByParentGroup('videoDevices').forEach((item) => {
+    VRC.state.roomItems.getItemsByParentGroup('videoDevices', roomObj, allDeviceTypes).forEach((item) => {
         if (!(allDeviceTypes[item.data_deviceid].cameraOnly)) {
             videoDeviceCanvasCount++;
         }
@@ -27432,7 +27377,7 @@ function loadTemplate(x) {
 
     roomObj.roomId = createRoomId();
 
-    dedupeRoomItems(roomObj);
+    VRC.state.roomItems.dedupe(roomObj);
     roomObj.items = reorderItemsForSharing(roomObj.items); /* pre-optimize URL order on load, same as the template-link click */
     drawRoom(true, true);
     document.getElementById("defaultOpenTab").click();
@@ -29687,7 +29632,7 @@ function importJson(jsonFile) {
                 document.getElementById('removeDefaultWallsCheckBox3').checked = roomObj.workspace.removeDefaultWalls || false;
                 document.getElementById('addCeilingCheckBox').checked = roomObj.workspace.addCeiling || false;
                 migrateLegacyCeilingKitMounts(roomObj);
-                dedupeRoomItems(roomObj);
+                VRC.state.roomItems.dedupe(roomObj);
                 roomObj.items = reorderItemsForSharing(roomObj.items); /* pre-optimize URL order on load, same as the template-link click */
                 drawRoom(true, false, false);
             };
@@ -30194,7 +30139,7 @@ function importXConfigFile(text, fileName) {
         document.getElementById('removeDefaultWallsCheckBox3').checked = roomObj.workspace.removeDefaultWalls || false;
         document.getElementById('addCeilingCheckBox').checked = roomObj.workspace.addCeiling || false;
 
-        dedupeRoomItems(roomObj);
+        VRC.state.roomItems.dedupe(roomObj);
         drawRoom(true, false, false);
 
         setTimeout(() => {
@@ -30247,7 +30192,7 @@ function exportXConfigFile() {
     canvasToJson();
 
     /* PERF: bucket once for the three parentGroups read here (videoDevices / microphones / tables). */
-    const xConfigBuckets = bucketItemsByParentGroup();
+    const xConfigBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj, allDeviceTypes);
     const videoDevices = xConfigBuckets.videoDevices || [];
     const microphones = xConfigBuckets.microphones || [];
 
@@ -30856,7 +30801,7 @@ async function exportDxfFile() {
     }
 
     /* --- Walk every item category ---------------------------------- */
-    const buckets = bucketItemsByParentGroup(roomObj);
+    const buckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj, allDeviceTypes);
     const groups = ['videoDevices', 'microphones', 'chairs', 'tables', 'displays', 'stageFloors', 'boxes', 'rooms'];
 
     for (const group of groups) {
@@ -31477,7 +31422,7 @@ function importWorkspaceDesignerFile(workspaceObj) {
             isBackgroundImageFloorFileLoad = false;
         }
 
-        dedupeRoomItems(roomObj);
+        VRC.state.roomItems.dedupe(roomObj);
         roomObj.items = reorderItemsForSharing(roomObj.items);
         drawRoom(true, false, false);
 
@@ -31541,7 +31486,7 @@ function createWorkspaceDesignerImportContext() {
 function deletePossibleRoomKitEqxDisplays(roomObj) {
 
     /* PERF: bucket once for the 2 parentGroups read below. displays/videoDevices are filtered views; matches are removed from the canonical roomObj.items by id. */
-    const dpBuckets = bucketItemsByParentGroup(roomObj);
+    const dpBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj, allDeviceTypes);
     let displays = dpBuckets.displays || [];
     let videoDevices = dpBuckets.videoDevices || [];
     const idsToRemove = new Set();
@@ -32386,7 +32331,7 @@ function exportRoomObjToWorkspace() {
     /* PERF RULE: bucket roomObj2.items once by parentGroup so the
      * per-category iterations below are O(n) total instead of N filter
      * passes (N=7). See plan flatten-roomobj-items-array. */
-    const wdBuckets = bucketItemsByParentGroup(roomObj2);
+    const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes);
 
     /* Parent Items: a single VRC item with workspaceKey[id].parentItem===true is emitted as multiple WD primitives (one per childItemParts) plus a data.vrc.parentItems[] record. Each child carries vrcParent / vrcParentDeviceId so the importer drops them before scoring. This pre-pass pulls flagged items from every bucket before the per-bucket push. See CLAUDE.md "Parent Items". */
     const exportedParentItems = [];

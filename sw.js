@@ -47,6 +47,7 @@ const PRECACHE_ASSETS = [
   './js/io/shareableUrl.js',
   './js/io/workspaceDesignerRoomMetadata.js',
   './js/state/customItemLibrary.js',
+  './js/state/roomItems.js',
   './assets/momentum-icons.css',
   './assets/Inter-VariableFont.ttf',
   './assets/MomentumFontIcon.woff2',

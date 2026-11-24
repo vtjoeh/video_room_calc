@@ -60,7 +60,8 @@ video_room_calculator/
 │   │   ├── shareableUrl.js # Compact ?x= token grammar parser (window.VRC.io.shareableUrl)
 │   │   └── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
 │   ├── state/
-│   │   └── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
+│   │   ├── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
+│   │   └── roomItems.js # Flat roomObj.items category reads, bucketing and deduplication
 │   ├── roomcalc.js          # App entry and remaining application logic (~35,300 lines; modular refactor in progress)
 │   ├── templates.js         # Pre-built room templates             (eager-loaded so the New Room dialog opens with tiles populated)
 │   ├── qrcode.js            # QR code generation                   (lazy-loaded — first QR render)
@@ -239,21 +240,20 @@ the legacy shape:
 - Logs `[VRC] Migrating legacy items shape …` once per session via a
   module-local sentinel.
 
-Helpers for working with the flat shape:
+`js/state/roomItems.js` owns the flat item helpers. Each method receives
+the room and device catalogue explicitly:
 
-- `getItemsByParentGroup('videoDevices')` — filter (O(n)).
-- `firstItemOfParentGroup('videoDevices')` — first match (O(n) until
-  hit).
-- `bucketItemsByParentGroup(obj?)` — one O(n) pass that returns
-  `{ videoDevices: [], chairs: [], ... }` for callers that need
-  multiple buckets at once (WD export, xConfig export, etc.).
+- `VRC.state.roomItems.getItemsByParentGroup('videoDevices', roomObj, allDeviceTypes)` — filter (O(n)).
+- `VRC.state.roomItems.firstItemOfParentGroup('videoDevices', roomObj, allDeviceTypes)` — first match (O(n) until hit).
+- `VRC.state.roomItems.bucketItemsByParentGroup(roomObj, allDeviceTypes)` — one O(n) pass returning the category buckets used by WD, xConfig, and other exporters.
+- `VRC.state.roomItems.dedupe(roomObj)` — removes later duplicate IDs and preserves the first item.
 
 **Performance rules (locked in by the flatten refactor):**
 
 1. **Multi-category reads MUST bucket once.** Any function that
-   reads 2+ parentGroups calls `bucketItemsByParentGroup()` once at
+   reads 2+ parentGroups calls `VRC.state.roomItems.bucketItemsByParentGroup()` once at
    the top — O(n) total — rather than calling
-   `getItemsByParentGroup()` N times (which would be O(N×n)).
+   `VRC.state.roomItems.getItemsByParentGroup()` N times (which would be O(N×n)).
 2. **`updateRoomObjFromTrNode()` push branch MUST NOT linear-scan.**
    The function uses `roomObjItemsMap.get(node.id())` at the top; if
    the map says "not found", it just pushes to `roomObj.items` and
@@ -1379,7 +1379,7 @@ Two numeric normalizations run before serialization:
 | Concern | Location |
 |---------|----------|
 | `workspaceKey` definition (new schema fields) | `parentItem: true` + `childItemParts: [...]` in `js/data/workspaceKey.js` |
-| Export — pre-pass | `exportRoomObjToWorkspace()` in `js/roomcalc.js`, immediately after `const wdBuckets = bucketItemsByParentGroup(roomObj2)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
+| Export — pre-pass | `exportRoomObjToWorkspace()` in `js/roomcalc.js`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
 | Export — children dispatcher | `pushParentItemChildren(parent, wsKey)` (function declaration nested in `exportRoomObjToWorkspace()` so it hoists above the call site). Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) → `workspaceObjDisplayPush()` (panel sized from `data_diagonalInches`, defaulted to the device-def `diagonalInches`, width/height ignored; carries `data_role` / `data_color` / `data_mount`); **wall-class children** (cylinder / cylinderPole / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) → `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
 | Export — parent metadata builder | `buildParentItemExportRecord(item)` (also nested in `exportRoomObjToWorkspace()`). Mirrors the `data.vrc.customItems[]` builder pattern; emits meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields (`data_tilt`, `data_slant`, `data_vHeight`, `data_fill`, `data_opacity`, `data_color`, `data_role`, `data_mount`, `data_hiddenInDesigner`, `data_labelField`) when present |
 | Import — drop children | `workspaceDesignerImport.convertDocument()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |
