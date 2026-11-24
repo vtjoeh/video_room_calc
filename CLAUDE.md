@@ -57,6 +57,7 @@ video_room_calculator/
 │   ├── idbStorage.js        # IndexedDB wrapper (undo/redo + bg image library + VRC Custom Item Library)
 │   ├── io/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
+│   │   ├── shareableUrlValues.js # ?x= point, room-part wall, RGB, and custom-window value codecs (window.VRC.io.shareableUrlValues)
 │   │   ├── shareableUrl.js # ?x= token parser, room header, item, room surface, and L/H/J block encoders (window.VRC.io.shareableUrl)
 │   │   ├── shareableUrlState.js # ?x= room and per-item mapping plus Group and Custom Item membership reconciliation (window.VRC.io.shareableUrlState)
 │   │   ├── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
@@ -98,7 +99,7 @@ There is no build step. Open `RoomCalculator.html` directly in a browser.
 The eager-loaded `<script>` order is `version.js` → `konva.min.js` →
 `constants.js` → `data/workspaceKey.js` → `data/certifiedDisplays.js` →
 `data/menuItemsAndMessages.js` → `io/workspaceDesignerImport.js` →
-`io/shareableUrl.js` → `io/shareableUrlState.js` →
+`io/shareableUrlValues.js` → `io/shareableUrl.js` → `io/shareableUrlState.js` →
 `io/workspaceDesignerRoomMetadata.js` →
 `io/workspaceDesignerExport.js` → `state/customItemLibrary.js` →
 `state/roomItems.js` → `state/layers.js` → `render/customItemThumbnail.js` →
@@ -240,7 +241,7 @@ the legacy shape:
 |-----------|-------|-----------|
 | `.vrc.json` file import | `importJson()` in `js/roomcalc.js` | Inline shape check; if legacy, lazy-loads `js/migrations/legacyItemsShape.js` via `loadScriptOnce(VRC.constants.SCRIPT_MIGRATE_LEGACY_ITEMS)`, runs the migration, then continues the import. |
 | IndexedDB undo/redo hydration | Boot IIFE in `js/roomcalc.js` (after `idbReady.then(...)`) | Walks `undoArray` + `redoArray`; if any entry has the legacy shape, lazy-loads the helper and runs `window.VRC.migrations.migrateLegacyItemsShape(entry)` across both arrays before `onLoad()`. |
-| Shareable URL parser and item encoder | `VRC.io.shareableUrl.parseTokens()` / `encodeItem()` plus `parseShortenedXYUrl()` | Parses and encodes compact token records, then maps decoded records into the flat array; no migration needed. |
+| Shareable URL parser and item encoder | `VRC.io.shareableUrl.parseTokens()` / `encodeItem()` and `VRC.io.shareableUrlState.applyItemToken()` | Parses and encodes compact token records, then maps decoded records into the flat array; no migration needed. |
 
 `js/migrations/legacyItemsShape.js` exposes a single function
 `window.VRC.migrations.migrateLegacyItemsShape(obj)`:
@@ -637,7 +638,7 @@ Same four-place rule as `data_groupId` / `data_color` / `data_layerId`:
 ### URL Encoding
 
 Per-item URL letters (in `VRC.io.shareableUrl.encodeItem()` and
-`parseShortenedXYUrl`):
+`VRC.io.shareableUrlState.applyItemToken()`):
 
 | Letter | Field | Format | Notes |
 |--------|-------|--------|-------|
@@ -1611,13 +1612,13 @@ default to Single Screen).
 All single lowercase letters are taken, and `g` (`data_diagonalInches`)
 is redundant for `certifiedDisplay` (derivable from the index). The
 index uses a dedicated **2-char code `cd`**, handled like the existing
-`ll` layer code — the `parseShortenedXYUrl` state machine accumulates
-consecutive lowercase letters into one key, so `cd<index>` parses
+`ll` layer code. `shareableUrl.parseTokens()` accumulates consecutive
+lowercase letters into one key, so `cd<index>` parses
 cleanly as long as the token carries its own number (it always does).
 
 - Encoder (`VRC.io.shareableUrl.encodeItem`): for `certifiedDisplay`, emit
   `cd<index>` and SKIP the `g` emission.
-- Decoder (`parseShortenedXYUrl`): on `item.cd`, set
+- Decoder (`VRC.io.shareableUrlState.applyItemToken()`): on `item.cd`, set
   `data_certifiedDisplayIndex` and backfill `data_diagonalInches` from
   `certifiedDisplays[index].size`.
 
@@ -1801,10 +1802,10 @@ the app (a shared link, a saved file), not a live-editing behavior.
 Unlike every other per-item field, the whole array travels as **one
 token**: `cw~<compact tokens>~`, gated on `data_deviceid ===
 'wallCustomWindow'`. This reuses the same free-form tilde mechanism
-`data_labelField`'s bare `~text~` uses (the `parseShortenedXYUrl`
+`data_labelField`'s bare `~text~` uses (the `shareableUrl.parseTokens()`
 tokenizer's `OpenLowLetterTilde` state accumulates ANY lowercase-letter
-key immediately followed by `~...~` into `newItem[thatKey]` as a raw
-string — not `text`-specific), just keyed under `cw` instead of the
+key immediately followed by `~...~` into the token record as a raw
+string, not `text`-specific, just keyed under `cw` instead of the
 reserved bare tilde slot. This was the right call over inventing
 per-sub-field letters (`r`'s space-separated-number scheme can't carry
 JSON's `{`, `"`, `:`, `,`) or a room-level `H{n}`-style array (that
@@ -3892,7 +3893,7 @@ ensure `customItemBaseId` is present.
 | Manual create | `createCustomItem()` | Stamps a fresh `crypto.randomUUID()` — this is the new template's family id |
 | Copy / paste | `copyToCanvasClipBoard()` / `pasteItems()` | **PRESERVES** the original `customItemBaseId` from the source bundle. Two pasted copies of the same source bundle share one `customItemBaseId` (strict family model). Only `customitemid` (the instance id) is regenerated on paste |
 | Workspace Designer round-trip | WD export (`exportedCustomItem.customItemBaseId`) / WD import (read into `roomObj.customItems[].customItemBaseId`) | Round-trips through `workspaceObj.data.vrc.customItems[]` so a customItem created in VRC, exported to WD JSON, and re-imported retains its library identity |
-| Boot / load backfill | `ensureCustomItemBaseIds(obj)` | Defensive: stamps a fresh id on any customItem that lacks one. Called from `canvasToJson()`, the WD import post-processing step, the VRC `.vrc.json` import path, and the shortened-URL `parseShortenedXYUrl()` |
+| Boot / load backfill | `ensureCustomItemBaseIds(obj)` | Defensive: stamps a fresh id on any customItem that lacks one. Called from `canvasToJson()`, the WD import post-processing step, the VRC `.vrc.json` import path, and the shortened-URL `VRC.io.shareableUrlState.finishRoomFromTokens()` |
 
 ---
 

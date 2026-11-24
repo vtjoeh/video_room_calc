@@ -16,21 +16,22 @@ The eager scripts in `RoomCalculator.html` load in this order:
 5. `js/data/certifiedDisplays.js`
 6. `js/data/menuItemsAndMessages.js`
 7. `js/io/workspaceDesignerImport.js`
-8. `js/io/shareableUrl.js`
-9. `js/io/shareableUrlState.js`
-10. `js/io/workspaceDesignerRoomMetadata.js`
-11. `js/io/workspaceDesignerExport.js`
-12. `js/state/customItemLibrary.js`
-13. `js/state/roomItems.js`
-14. `js/state/layers.js`
-15. `js/render/customItemThumbnail.js`
-16. `js/render/customItemMenu.js`
-17. `js/util/units.js`
-18. `js/migrations/ceilingKitMounts.js`
-19. `js/undoApply.js`
-20. `js/idbStorage.js`
-21. `js/templates.js`
-22. `js/roomcalc.js`
+8. `js/io/shareableUrlValues.js`
+9. `js/io/shareableUrl.js`
+10. `js/io/shareableUrlState.js`
+11. `js/io/workspaceDesignerRoomMetadata.js`
+12. `js/io/workspaceDesignerExport.js`
+13. `js/state/customItemLibrary.js`
+14. `js/state/roomItems.js`
+15. `js/state/layers.js`
+16. `js/render/customItemThumbnail.js`
+17. `js/render/customItemMenu.js`
+18. `js/util/units.js`
+19. `js/migrations/ceilingKitMounts.js`
+20. `js/undoApply.js`
+21. `js/idbStorage.js`
+22. `js/templates.js`
+23. `js/roomcalc.js`
 
 The service worker precaches every eager script. Keep its list in sync with
 the HTML. The app has no build step and uses classic script tags.
@@ -46,8 +47,9 @@ the HTML. The app has no build step and uses classic script tags.
 | Workspace Designer import workflow | `js/roomcalc.js` | `importWorkspaceDesignerFile()` resets and prepares live state, applies returned UI flags and warnings, restores the original unit, then installs and draws the staged room. |
 | Workspace Designer VRC room metadata | `js/io/workspaceDesignerRoomMetadata.js` | Appends VRC-only room records and bundle metadata to `data.vrc` during export. It receives the room snapshot and rounding helper explicitly. |
 | Workspace Designer text, display, table, furniture, and wall object encoding | `js/io/workspaceDesignerExport.js` | Converts `wdText`, display, table, general furniture, and wall items into Workspace Designer object shapes. The app supplies room dimensions, display constants, catalogue data, center and transform helpers, validation, SVG normalization, display child encoding, and layer/group attachment helpers. Room-level orchestration and feature-specific child expansion remain in `js/roomcalc.js`. |
-| Shareable URL token grammar and encoding | `js/io/shareableUrl.js` | Parses the compact `?x=` character stream and encodes room header tokens, item fragments, `D`/`E`/`F`/`G` room surfaces, and ordered layer, Group, and Custom Item blocks. `encodeRoomEntityBlocks()` returns the blocks and reference maps. The app supplies catalogue, unit, URL reference maps, and conversion helpers through explicit contexts. |
-| Shareable URL room entity state mapping | `js/io/shareableUrlState.js` | Applies parsed room header, visibility, wall, layer, Group, Custom Item, and per-item tokens to the supplied room object, then rebuilds Group and Custom Item membership. DOM sanitization, catalogue access, URL decoders, UUID generation, and room initialization helpers arrive through an explicit context. |
+| Shareable URL value codecs | `js/io/shareableUrlValues.js` | Owns point scaling, room-part wall digit encoding, URL RGB conversion, and compact custom-window encoding. Compact-window decoding receives UUID generation explicitly. |
+| Shareable URL token grammar and encoding | `js/io/shareableUrl.js` | Parses the compact `?x=` character stream and encodes room header tokens, item fragments, `D`/`E`/`F`/`G` room surfaces, and ordered layer, Group, and Custom Item blocks. `encodeRoomEntityBlocks()` returns the blocks and reference maps. The app supplies catalogue, unit, URL reference maps, and conversion helpers through explicit contexts. URL value codecs live in `js/io/shareableUrlValues.js`. |
+| Shareable URL room entity state mapping | `js/io/shareableUrlState.js` | Applies parsed room header, visibility, wall, layer, Group, Custom Item, and per-item tokens to the supplied room object, then rebuilds Group and Custom Item membership. DOM sanitization, catalogue access, value decoders from `shareableUrlValues`, UUID generation, and room initialization helpers arrive through an explicit context. |
 | Custom Item library record model and membership cache | `js/state/customItemLibrary.js` | Resolves legacy and current names, initializes room membership state, backfills template IDs, finds members, normalizes part geometry, serializes records in meters with explicit field allow-lists, and owns the IDB-hydrated membership set. UI, thumbnail rendering, and IDB writes remain app responsibilities. |
 | Flat room item classification and reconciliation | `js/state/roomItems.js` | Buckets `roomObj.items` by catalogue `parentGroup`, provides category reads, and removes duplicate item IDs while preserving first occurrence. Receives room and catalogue explicitly. |
 | VRC layer model rules | `js/state/layers.js` | Owns reserved layer defaults, layer lookup, hidden and locked membership queries, hidden layer filtering for export, and shareable URL number allocation. The app supplies the live layer array explicitly; canvas effects and UI remain in `js/roomcalc.js`. |
