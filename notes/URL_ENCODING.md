@@ -12,9 +12,11 @@ per-item token encoder, and entity block encoder live in
 containing the catalogue, unit, URL reference maps, and conversion helpers.
 The room entity encoder returns the `L`, `H`, and `J` blocks plus their
 reference maps. `VRC.io.shareableUrlState.applyRoomEntityToken()` maps room
-header, visibility, wall, layer, Group, and Custom Item records into the
-room object. `createShareableLink()` and per-item state mapping remain in
-`js/roomcalc.js`.
+header, visibility, wall, layer, Group, and Custom Item records.
+`applyItemToken()` maps item
+records, and `finishRoomFromTokens()` rebuilds Group and Custom Item
+membership. `js/roomcalc.js` coordinates decode and retains share-link creation
+policy.
 
 This file is a **lazy-loaded reference** — it is intentionally NOT in
 the always-applied workspace rules. Open it on demand when working on

@@ -58,7 +58,7 @@ video_room_calculator/
 │   ├── io/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
 │   │   ├── shareableUrl.js # ?x= token parser, room header, item, room surface, and L/H/J block encoders (window.VRC.io.shareableUrl)
-│   │   ├── shareableUrlState.js # ?x= room header, wall, layer, Group, and Custom Item token mapping (window.VRC.io.shareableUrlState)
+│   │   ├── shareableUrlState.js # ?x= room and per-item mapping plus Group and Custom Item membership reconciliation (window.VRC.io.shareableUrlState)
 │   │   ├── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
 │   │   └── workspaceDesignerExport.js # WD text, display, table, furniture, and wall object encoding (window.VRC.io.workspaceDesignerExport)
 │   ├── state/
@@ -727,7 +727,7 @@ white" is satisfied by simply clearing the override.
 |----------|------|-------------|
 | `onLoad()` | — | Main entry point, parses URL, initializes canvas |
 | `getQueryString()` | — | Parses URL parameters into roomObj |
-| `VRC.io.shareableUrl.parseTokens()` / `VRC.io.shareableUrlState.applyRoomEntityToken()` | — | Parses compressed URL tokens and maps room header, wall, layer, Group, and Custom Item tokens. `parseShortenedXYUrl()` maps individual items and rebuilds member lists |
+| `VRC.io.shareableUrl.parseTokens()` / `VRC.io.shareableUrlState` | — | Parses compressed URL tokens and maps room and item state, then rebuilds Group and Custom Item member lists. `parseShortenedXYUrl()` supplies app dependencies and coordinates decode |
 | `loadTemplate()` | - | Loads a template by URL string |
 
 ### Drawing & Rendering
