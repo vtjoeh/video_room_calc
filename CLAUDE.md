@@ -56,7 +56,8 @@ video_room_calculator/
 │   ├── undoApply.js         # VRC.undoApply diff helpers for incremental undo/redo restore (Konva-free; see "Incremental undo/redo restore" below)
 │   ├── idbStorage.js        # IndexedDB wrapper (undo/redo + bg image library + VRC Custom Item Library)
 │   ├── io/
-│   │   └── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
+│   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
+│   │   └── shareableUrl.js # Compact ?x= token grammar parser (window.VRC.io.shareableUrl)
 │   ├── roomcalc.js          # App entry and remaining application logic (~35,800 lines; modular refactor in progress)
 │   ├── templates.js         # Pre-built room templates             (eager-loaded so the New Room dialog opens with tiles populated)
 │   ├── qrcode.js            # QR code generation                   (lazy-loaded — first QR render)
@@ -223,7 +224,7 @@ the legacy shape:
 |-----------|-------|-----------|
 | `.vrc.json` file import | `importJson()` in `js/roomcalc.js` | Inline shape check; if legacy, lazy-loads `js/migrations/legacyItemsShape.js` via `loadScriptOnce(VRC.constants.SCRIPT_MIGRATE_LEGACY_ITEMS)`, runs the migration, then continues the import. |
 | IndexedDB undo/redo hydration | Boot IIFE in `js/roomcalc.js` (after `idbReady.then(...)`) | Walks `undoArray` + `redoArray`; if any entry has the legacy shape, lazy-loads the helper and runs `window.VRC.migrations.migrateLegacyItemsShape(entry)` across both arrays before `onLoad()`. |
-| Shareable URL parser | `parseShortenedXYUrl()` | Builds the flat array directly; no migration needed. |
+| Shareable URL parser | `VRC.io.shareableUrl.parseTokens()` + `parseShortenedXYUrl()` | Parses the compact character stream, then maps records into the flat array; no migration needed. |
 
 `js/migrations/legacyItemsShape.js` exposes a single function
 `window.VRC.migrations.migrateLegacyItemsShape(obj)`:
@@ -710,7 +711,7 @@ white" is satisfied by simply clearing the override.
 |----------|------|-------------|
 | `onLoad()` | — | Main entry point, parses URL, initializes canvas |
 | `getQueryString()` | — | Parses URL parameters into roomObj |
-| `parseShortenedXYUrl()` | — | Decodes compressed URL format |
+| `VRC.io.shareableUrl.parseTokens()` / `parseShortenedXYUrl()` | — | Parses compressed URL tokens, then applies them to room state |
 | `loadTemplate()` | - | Loads a template by URL string |
 
 ### Drawing & Rendering
@@ -2269,7 +2270,7 @@ other caller's behavior is untouched):
 **Footgun (found and fixed) — the shareable-link `_` (repeat-item)
 shorthand didn't exclude the `cw~<JSON>~` blob's own parsing state,
 so the JSON's own field names corrupted the parse.** In
-`parseShortenedXYUrl()`, `char === '_'` is special-cased to mean
+`VRC.io.shareableUrl.parseTokens()`, `char === '_'` is special-cased to mean
 "clone the previous item" (the shorthand that lets `B100100000_` etc.
 repeat a device without retyping its whole prefix) and was guarded
 against firing on `!= charType.BetweenTilde` (the bare `~text~` label
@@ -2279,7 +2280,7 @@ token uses, added for `cw`). `data_customWindows`'s field names
 `data_fill` and `data_opacity` both contain a literal underscore,
 which `encodeURIComponent` does NOT escape (it's in the unreserved
 set along with `-`/`.`/`~`/`!`/`*`/`'`/`(`/`)`), so every underscore
-inside the encoded blob reached the tokenizer as a literal `_` and
+inside the encoded blob reached the token parser as a literal `_` and
 triggered "clone the previous item" MID-BLOB — confirmed live: a room
 with one `wallCustomWindow` (two window records, each carrying
 `data_fill`/`data_opacity`) round-tripped through
@@ -2288,7 +2289,7 @@ items plus a phantom `stageFloor` item, with the JSON blob shredded
 across ~27 bogus parsed objects. Fixed with a one-line guard addition
 (`&& lastCharType != charType.BetweenLowLetterTilde`) — confirmed live
 post-fix: the same link now restores exactly 1 item with both window
-records fully intact. This was a latent bug in the shared tokenizer,
+records fully intact. This was a latent bug in the shared token parser,
 not something specific to `cw`'s encoding scheme — any future
 lowercase-key `~...~` blob whose content can contain a literal
 underscore would have hit the same corruption. (The `H{n}`-style

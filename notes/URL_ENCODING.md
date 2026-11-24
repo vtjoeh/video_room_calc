@@ -3,6 +3,11 @@
 Canonical reference for the compressed shareable-link URL format used
 by `createShareableLink()` (encode) and `parseShortenedXYUrl()` (decode).
 
+The compact character stream parser lives in `js/io/shareableUrl.js` as
+`window.VRC.io.shareableUrl.parseTokens()`. `parseShortenedXYUrl()` in
+`js/roomcalc.js` maps those token records into room state. Encoding and the
+remaining stateful decode rules are still in `roomcalc.js`.
+
 This file is a **lazy-loaded reference** — it is intentionally NOT in
 the always-applied workspace rules. Open it on demand when working on
 URL encoding/decoding, adding a new item attribute, or debugging a
@@ -366,7 +371,7 @@ differs (or is new); unchanged fragments are dropped.
 |---------|----------|
 | Encoder | `createShareableLinkItem(item, prevTokens)` — builds ordered `{key, str}` fragments, returns `{str, tokens}`, runs the diff at the end |
 | Encoder loop | `createShareableLink()` — tracks `prevTokens` of the **last actually-emitted** item (off-stage items, which return `''`, do not advance the diff base) |
-| Decoder | `parseShortenedXYUrl()` — `if (char === '_' …)` branch clones `output[objCount]` and continues overriding |
+| Token parser | `window.VRC.io.shareableUrl.parseTokens()` — `if (char === '_' …)` branch clones the preceding token record and continues overriding |
 
 ## Item Ordering Optimization
 
@@ -470,7 +475,7 @@ prefixes.
 | URL RGB → hex (uncached) | `urlRgbToHex()` next to `hexToUrlRgb()` |
 | Encoder | `createShareableLinkItem()` — block immediately after `t{n}` emission |
 | Decoder | `parseShortenedXYUrl()` — block immediately after `r` (points) parsing |
-| Tokenizer | `parseShortenedXYUrl()` uses `/[a-z]/` so `u` and `v` are accepted natively without any regex update |
+| Tokenizer | `shareableUrl.parseTokens()` uses `/[a-z]/` so `u` and `v` are accepted natively without any regex update |
 
 ## wallChairs Spacing URL Encoding (`x`)
 
@@ -509,7 +514,7 @@ and vice versa.
 | Helper | `getChairSpacing(item, unit)` — central source for "what spacing does this row use right now" |
 | Encoder | `createShareableLinkItem()` — block immediately after the dimensionLine `y`/`z` emission and before the `~label~` block |
 | Decoder | `parseShortenedXYUrl()` — block immediately after the `y`/`z` dimensionLine decode |
-| Tokenizer | `parseShortenedXYUrl()` uses `/[a-z]/` so `x` is accepted natively without any regex update |
+| Tokenizer | `shareableUrl.parseTokens()` uses `/[a-z]/` so `x` is accepted natively without any regex update |
 
 ## Layer URL Encoding
 
@@ -590,7 +595,8 @@ from the H block (rect renders correctly on frame 1), and `data_layerId
 | `createShareableLink()` | 5039 | Builds complete URL |
 | `createShareableLinkItem()` | ~5220 | Encodes single item |
 | `createShareableLinkItemShading()` | 5346 | Encodes `B` visibility flags |
-| `parseShortenedXYUrl()` | 2734 | Decodes URL back to roomObj |
+| `shareableUrl.parseTokens()` | — | Splits the compact character stream into ordered records |
+| `parseShortenedXYUrl()` | — | Maps token records into roomObj |
 
 ## Adding New Attributes
 
@@ -708,7 +714,7 @@ design). The encoder/decoder treats the two refs as independent.
 
 `t` was chosen because it's the next free single letter alphabetically
 after `s`. In May 2026 a long-standing bug was fixed in
-`deleteBlankDotKeys()` inside `parseShortenedXYUrl()` — the old `if
+`deleteBlankDotKeys()` inside `shareableUrl.parseTokens()` — the old `if
 (outputObj.t = '.')` was an assignment instead of a comparison, which
 unconditionally stripped any `t` (and the associated `text`) from the
 last object in the URL and from any object preceding a `_` repeat
@@ -754,6 +760,6 @@ H1x140y180w180h200~My+Group~J1x100y100w120h150~My+CustomItem~AB150a200s1t1~Bar~M
 | Encoder item-level + `ll` suppression | `createShareableLinkItem()` — `itemHasCustomItemRef` branch alongside `itemHasGroupRef` |
 | Parser room-level | `parseShortenedXYUrl()` — `else if (item.sid === "J")` branch right after the `"H"` branch |
 | Parser item-level | `parseShortenedXYUrl()` — `if ('t' in item)` block right after the `if ('s' in item)` block |
-| Parser bug fix (`t.` sentinel) | `parseShortenedXYUrl()` → `deleteBlankDotKeys()` — corrected to `outputObj.t === '.'` |
+| Parser bug fix (`t.` sentinel) | `shareableUrl.parseTokens()` → `deleteBlankDotKeys()` — corrected to `outputObj.t === '.'` |
 | Post-parse member rebuild | `parseShortenedXYUrl()` — same loop that rebuilds `groupMembers`, walking `data_customItemId` instead |
 | Defensive bounds rebuild | `roomObjToCanvas()` — `updateCustomItemBounds()` guarded by `if (!c.width \|\| !c.height)` |

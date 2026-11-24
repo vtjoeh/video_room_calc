@@ -16,12 +16,13 @@ The eager scripts in `RoomCalculator.html` load in this order:
 5. `js/data/certifiedDisplays.js`
 6. `js/data/menuItemsAndMessages.js`
 7. `js/io/workspaceDesignerImport.js`
-8. `js/util/units.js`
-9. `js/migrations/ceilingKitMounts.js`
-10. `js/undoApply.js`
-11. `js/idbStorage.js`
-12. `js/templates.js`
-13. `js/roomcalc.js`
+8. `js/io/shareableUrl.js`
+9. `js/util/units.js`
+10. `js/migrations/ceilingKitMounts.js`
+11. `js/undoApply.js`
+12. `js/idbStorage.js`
+13. `js/templates.js`
+14. `js/roomcalc.js`
 
 The service worker precaches every eager script. Keep its list in sync with
 the HTML. The app has no build step and uses classic script tags.
@@ -35,10 +36,11 @@ the HTML. The app has no build step and uses classic script tags.
 | Certified display catalogue | `js/data/certifiedDisplays.js` | Append only because saved URLs use indexes. |
 | Workspace Designer import conversion | `js/io/workspaceDesignerImport.js` | Converts WD JSON into a staged VRC room result. It receives catalogs, geometry helpers, display values, layer helpers, and import-specific adapters through an explicit context. It does not update the live room, read the DOM, or draw the canvas. |
 | Workspace Designer import workflow | `js/roomcalc.js` | `importWorkspaceDesignerFile()` resets and prepares live state, applies returned UI flags and warnings, restores the original unit, then installs and draws the staged room. |
+| Shareable URL token grammar | `js/io/shareableUrl.js` | Parses the compact `?x=` character stream into ordered token records. `parseShortenedXYUrl()` in the app maps those records into room state. |
 | Workspace Designer export | `js/roomcalc.js` | `exportRoomObjToWorkspace()` and its local push helpers still own WD document creation. |
 | Unit conversion | `js/util/units.js` | Existing module. Some app state remains shared through classic script scope. |
 | Room persistence and canvas reconciliation | `js/roomcalc.js` | `roomObj` and the Konva graph remain coupled here. See `notes/TECH_NOTES.md` and `notes/TECH_NOTES_KONVA.md`. |
-| Shareable URL encoding | `js/roomcalc.js` | Format invariants are in `notes/URL_ENCODING.md`. |
+| Shareable URL state mapping and encoding | `js/roomcalc.js` | Format invariants are in `notes/URL_ENCODING.md`. |
 | Custom Item editing and library | `js/roomcalc.js`, `js/idbStorage.js` | Feature rules are in the Custom Item sections of `CLAUDE.md`. |
 | Layers, Groups, rendering, input, and boot | `js/roomcalc.js` | Extraction candidates remain under review as part of this refactor. |
 
@@ -75,7 +77,7 @@ user-visible behavior:
 | Planned area | Candidate location | Primary reference |
 |---|---|---|
 | Workspace Designer export | `js/io/workspaceDesignerExport.js` | `notes/WORKSPACE_DESIGNER.md` |
-| Shareable URL codec | `js/io/shareableUrl.js` | `notes/URL_ENCODING.md` |
+| Remaining shareable URL codec | `js/io/shareableUrl.js` and `js/roomcalc.js` | `notes/URL_ENCODING.md` |
 | Custom Item library records and persistence | `js/state/customItemLibrary.js` | Custom Item Library in `CLAUDE.md` |
 | Room state and canvas reconciliation | `js/state/roomCanvas.js` | `notes/TECH_NOTES.md`, `notes/TECH_NOTES_KONVA.md` |
 | VRC layers | `js/state/layers.js` | VRC Layer System in `CLAUDE.md` |
