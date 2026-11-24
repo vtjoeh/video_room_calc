@@ -12643,36 +12643,16 @@ function createShareableLink() {
     listItemsOffStage();
     const linkSrc = buildRoomModeLinkSource();
     linkSrc.items = pruneOrphanedCustomWindowsForExport(linkSrc.items);
-    let strUrlQuery2;
-    strUrlQuery2 = `A${roomObj.unit == 'feet' ? '1' : '0'}`;
-    strUrlQuery2 += `b${expand(linkSrc.roomWidth)}c${expand(linkSrc.roomLength)}`;
-
-    if (linkSrc.software === 'webex') {
-        strUrlQuery2 += `e0`;
-    }
-    else if (linkSrc.software === 'mtr') {
-        strUrlQuery2 += 'e1';
-    }
-    else if (linkSrc.software === 'zoomRooms'){
-        strUrlQuery2 += 'e2';
-    } else if (linkSrc.software === 'google') {
-        strUrlQuery2 += 'e3';
-    } 
-
-
-    /* Zoomed into a room, the standalone room link carries the room's effective height (activeRoomHeight falls back to the floor's). */
-    const linkRoomHeight = activeRoomHeight();
-    if (!(linkRoomHeight == 0 || linkRoomHeight == '' || linkRoomHeight == null)) {
-        strUrlQuery2 += 'f' + Math.round(linkRoomHeight * 100);
-    }
-
-    const linkName = linkSrc.name || '';
-    strUrlQuery2 += `${linkName == '' ? '' : '~' + encodeURIComponent(linkName.replace(/^[\s_]+|[\s_]+$/g, '')).replaceAll('%20', '+') + '~'}`;
-
-
-    strUrlQuery2 += createShareableLinkItemShading(linkSrc.removeDefaultWalls);
-
-    strUrlQuery2 += `${roomObj.authorVersion == '' ? '' : 'C~' + encodeURIComponent(roomObj.authorVersion).replaceAll('%20', '+') + '~'}`;
+    let strUrlQuery2 = VRC.io.shareableUrl.encodeRoomHeader({
+        unit: roomObj.unit,
+        roomWidth: linkSrc.roomWidth,
+        roomLength: linkSrc.roomLength,
+        software: linkSrc.software,
+        roomHeight: activeRoomHeight(),
+        name: linkSrc.name,
+        shading: createShareableLinkItemShading(linkSrc.removeDefaultWalls),
+        authorVersion: roomObj.authorVersion,
+    });
 
     strUrlQuery2 += VRC.io.shareableUrl.encodeRoomSurfaceBlocks(linkSrc.roomSurfaces);
 
@@ -12763,10 +12743,6 @@ function createShareableLink() {
 
     }
 
-}
-
-function expand(num) {
-    return Math.round(num * 100);
 }
 
 /* rs code = per-room walls: sentinel '1' + [type, acoustic] x (left, video, right, back) + removeDefaultWalls; '' when equal to the seeded defaults. */

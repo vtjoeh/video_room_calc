@@ -57,7 +57,7 @@ video_room_calculator/
 │   ├── idbStorage.js        # IndexedDB wrapper (undo/redo + bg image library + VRC Custom Item Library)
 │   ├── io/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
-│   │   ├── shareableUrl.js # ?x= token parser, item encoder, room surface, and L/H/J entity blocks (window.VRC.io.shareableUrl)
+│   │   ├── shareableUrl.js # ?x= token parser, room header, item, room surface, and L/H/J block encoders (window.VRC.io.shareableUrl)
 │   │   ├── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
 │   │   └── workspaceDesignerExport.js # WD text, display, table, furniture, and wall object encoding (window.VRC.io.workspaceDesignerExport)
 │   ├── state/
@@ -3190,8 +3190,8 @@ attributes (x is implicit, `a`=y, `b`=z, `c`=width, `d`=length,
 `cd`=certified-display index, `~text~`=label).
 Room-level prefixes: `A` (unit/version), `B` (visibility flags),
 `C~ver~` (author version), `D`/`E`/`F`/`G` (walls), `L{n}` (layers),
-`H{n}` (groups), and `J{n}` (Custom Items). The `D`/`E`/`F`/`G` room surface,
-`L`/`H`/`J` entity block, and item token encoders live in
+`H{n}` (groups), and `J{n}` (Custom Items). The room header, `D`/`E`/`F`/`G`
+room surface, `L`/`H`/`J` entity block, and item token encoders live in
 `js/io/shareableUrl.js`; remaining room URL composition and decode state
 mapping remain in `js/roomcalc.js`.
 

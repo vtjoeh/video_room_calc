@@ -661,10 +661,36 @@ function encodeRoomSurfaceBlocks(roomSurfaces) {
     return str;
 }
 
+function encodeRoomHeader(room) {
+    let str = `A${room.unit == 'feet' ? '1' : '0'}`;
+    str += `b${Math.round(room.roomWidth * 100)}c${Math.round(room.roomLength * 100)}`;
+
+    if (room.software === 'webex') {
+        str += 'e0';
+    } else if (room.software === 'mtr') {
+        str += 'e1';
+    } else if (room.software === 'zoomRooms') {
+        str += 'e2';
+    } else if (room.software === 'google') {
+        str += 'e3';
+    }
+
+    if (!(room.roomHeight == 0 || room.roomHeight == '' || room.roomHeight == null)) {
+        str += 'f' + Math.round(room.roomHeight * 100);
+    }
+
+    const roomName = room.name || '';
+    str += `${roomName == '' ? '' : '~' + encodeURIComponent(roomName.replace(/^[\s_]+|[\s_]+$/g, '')).replaceAll('%20', '+') + '~'}`;
+    str += room.shading;
+    str += `${room.authorVersion == '' ? '' : 'C~' + encodeURIComponent(room.authorVersion).replaceAll('%20', '+') + '~'}`;
+    return str;
+}
+
     window.VRC.io.shareableUrl = {
         parseTokens: parseTokens,
         encodeItem: encodeItem,
         encodeRoomEntityBlocks: encodeRoomEntityBlocks,
         encodeRoomSurfaceBlocks: encodeRoomSurfaceBlocks,
+        encodeRoomHeader: encodeRoomHeader,
     };
 })();

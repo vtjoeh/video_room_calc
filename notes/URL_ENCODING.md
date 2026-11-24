@@ -3,10 +3,12 @@
 Canonical reference for the compressed shareable-link URL format used
 by `createShareableLink()` (encode) and `parseShortenedXYUrl()` (decode).
 
-The compact character stream parser, per-item token encoder, and room surface
-and entity block encoders live in `js/io/shareableUrl.js` as
+The compact character stream parser, room header and surface encoders,
+per-item token encoder, and entity block encoder live in
+`js/io/shareableUrl.js` as
 `window.VRC.io.shareableUrl.parseTokens()`, `encodeItem()`,
-`encodeRoomSurfaceBlocks()`, and `encodeRoomEntityBlocks()`. The app passes `encodeItem()` an explicit context
+`encodeRoomHeader()`, `encodeRoomSurfaceBlocks()`, and
+`encodeRoomEntityBlocks()`. The app passes `encodeItem()` an explicit context
 containing the catalogue, unit, URL reference maps, and conversion helpers.
 The room entity encoder returns the `L`, `H`, and `J` blocks plus their
 reference maps. `createShareableLink()` in `js/roomcalc.js` assembles the
