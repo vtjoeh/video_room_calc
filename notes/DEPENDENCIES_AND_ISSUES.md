@@ -31,7 +31,8 @@ build step — every JS file under `js/` is loaded directly from disk.
 The eager-loaded `<script>` order is `version.js` → `konva.min.js` →
 `constants.js` → `data/workspaceKey.js` → `data/certifiedDisplays.js` →
 `data/menuItemsAndMessages.js` → `io/workspaceDesignerImport.js` →
-`util/units.js` →
+`io/shareableUrl.js` → `io/workspaceDesignerRoomMetadata.js` →
+`state/customItemLibrary.js` → `util/units.js` →
 `migrations/ceilingKitMounts.js` → `undoApply.js` →
 `idbStorage.js` → `templates.js` → `roomcalc.js`. Lazy-loaded modules
 (`qrcode.js`, `drpDownOverride.js`, `dxfWriter.js`, `dxfBlockLibrary.js`,

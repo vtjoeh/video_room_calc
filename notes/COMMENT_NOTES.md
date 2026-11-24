@@ -1,9 +1,9 @@
 # Comment Notes
 
-Extended explanations moved out of inline `roomCalc.js` comments to keep the
+Extended explanations moved out of inline `roomcalc.js` comments to keep the
 source terse. Referenced from the code as `See notes/COMMENT_NOTES.md`.
 
-## getPartRenderRect() — local-frame geometry
+## `customItemLibrary` local-frame geometry
 
 Computes a customItem member's geometry in the customItem's normalized local
 frame (upper-left at 0,0, customItem rotation removed). With
@@ -15,7 +15,9 @@ localY  = -sin(θ)*dx + cos(θ)*dy
 localRotation = part.rotation - θ   (wrapped into (-180, 180])
 ```
 
-Fixed-size devices resolve w/h from the device library (mm): device `.height`
+The private `getPartRenderRect()` helper in
+`js/state/customItemLibrary.js` performs this calculation. Fixed-size devices
+resolve w/h from the device library (mm): device `.height`
 is the 3D vHeight, so `.depth` is used for the floor-plan height. Feet rooms
 re-scale the mm→meter output to feet for parity with `item.x/y`.
 

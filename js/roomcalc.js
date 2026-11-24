@@ -1270,167 +1270,6 @@ function unmarkCustomItemInLibrary(customItemBaseId) {
     }
 }
 
-/* Compute a customItem member's geometry in the customItem's normalized local frame (UL at 0,0, rotation removed); null on invalid. See notes/COMMENT_NOTES.md for the math. */
-function getPartRenderRect(item, customItem) {
-    if (!item || !customItem) return null;
-    if (!item.data_deviceid) return null;
-
-    /* Resolve w/h. Fixed-size devices pull from device library (mm); device .height is 3D vHeight, use .depth for floor-plan height. */
-    let w = Number(item.width);
-    let h = Number(item.height);
-    if (!w || !h) {
-        const dt = allDeviceTypes && allDeviceTypes[item.data_deviceid];
-        if (dt) {
-            if (!w && typeof dt.width === 'number') w = dt.width / 1000;
-            if (!h && typeof dt.depth === 'number') h = dt.depth / 1000;
-        }
-        /* Feet rooms: re-scale mm→meters output to feet for parity with item.x/y. */
-        if (roomObj && roomObj.unit === 'feet') {
-            if (!Number(item.width) && w) w = w * 3.28084;
-            if (!Number(item.height) && h) h = h * 3.28084;
-        }
-    }
-    w = w || 0;
-    h = h || 0;
-
-    const partX = Number(item.x) || 0;
-    const partY = Number(item.y) || 0;
-    const partRotation = Number(item.rotation) || 0;
-    const ciX = Number(customItem.x) || 0;
-    const ciY = Number(customItem.y) || 0;
-    const ciRotation = Number(customItem.rotation) || 0;
-
-    const dx = partX - ciX;
-    const dy = partY - ciY;
-
-    const theta = ciRotation * Math.PI / 180;
-    const cosT = Math.cos(theta);
-    const sinT = Math.sin(theta);
-    const localX = cosT * dx + sinT * dy;
-    const localY = -sinT * dx + cosT * dy;
-
-    let localRotation = partRotation - ciRotation;
-    /* Wrap into (-180, 180] — stable across export/import round-trips. */
-    while (localRotation > 180) localRotation -= 360;
-    while (localRotation <= -180) localRotation += 360;
-
-    return {
-        data_deviceid: item.data_deviceid,
-        localX: localX,
-        localY: localY,
-        width: w,
-        height: h,
-        localRotation: localRotation,
-    };
-}
-
-/* Look up a roomObj item entry by uuid (O(n) scan); for Konva nodes use roomObjItemsMap (O(1)) instead. */
-function findRoomItemByUuid(uuid) {
-    if (!uuid || !roomObj || !Array.isArray(roomObj.items)) return null;
-    return roomObj.items.find(i => i && i.id === uuid) || null;
-}
-
-/* Per-part data_* fields that round-trip through .vrcCustomItems export; fields not listed are dropped intentionally. */
-const CUSTOM_ITEM_PART_VERBATIM_FIELDS = [
-    'data_color',
-    'data_fill',
-    'data_opacity',
-    'data_labelField',
-    'data_role',
-    'data_mount',
-    'data_tilt',
-    'data_slant',
-    'data_diagonalInches',
-    'data_fovHidden',
-    'data_audioHidden',
-];
-
-/* Per-part fields stored in roomObj.unit; scaled to meters on export. */
-const CUSTOM_ITEM_UNIT_SCALED_PART_FIELDS = [
-    'data_zPosition',
-    'data_vHeight',
-    'data_trapNarrowWidth',
-    'tblRectRadius',
-    'tblRectRadiusRight',
-];
-
-/* Read top-level customItem name; falls back to legacy data_labelField. */
-function getCustomItemRecordName(rec) {
-    if (!rec) return '';
-    return String(rec.customItemName || rec.data_labelField || '');
-}
-
-/* Build serializable export record for a customItem (METERS, menuImage empty); null on missing baseId or empty members. */
-function buildCustomItemExportRecord(customItem) {
-    if (!customItem || !customItem.customItemBaseId) return null;
-    if (!Array.isArray(customItem.customItemMembers) || !customItem.customItemMembers.length) return null;
-
-    const unitToMeters = (roomObj && roomObj.unit === 'feet') ? (1 / 3.28084) : 1;
-
-    const parts = [];
-    customItem.customItemMembers.forEach(uuid => {
-        const item = findRoomItemByUuid(uuid);
-        if (!item) return;
-        const rect = getPartRenderRect(item, customItem);
-        if (!rect) return;
-
-        const part = {
-            data_deviceid: rect.data_deviceid,
-            x: rect.localX * unitToMeters,
-            y: rect.localY * unitToMeters,
-            width: rect.width * unitToMeters,
-            height: rect.height * unitToMeters,
-            rotation: rect.localRotation,
-        };
-
-        CUSTOM_ITEM_PART_VERBATIM_FIELDS.forEach(field => {
-            if (item[field] !== undefined && item[field] !== null) {
-                /* Deep-clone objects so canvas edits don't mutate IDB record. */
-                if (typeof item[field] === 'object') {
-                    try { part[field] = JSON.parse(JSON.stringify(item[field])); }
-                    catch (e) { part[field] = item[field]; }
-                } else {
-                    part[field] = item[field];
-                }
-            }
-        });
-
-        CUSTOM_ITEM_UNIT_SCALED_PART_FIELDS.forEach(field => {
-            const v = item[field];
-            if (typeof v === 'number') part[field] = v * unitToMeters;
-        });
-
-        /* cornerRadius is number or 4-element array (Konva per-corner). */
-        if (typeof item.cornerRadius === 'number') {
-            part.cornerRadius = item.cornerRadius * unitToMeters;
-        } else if (Array.isArray(item.cornerRadius)) {
-            part.cornerRadius = item.cornerRadius.map(v => (typeof v === 'number' ? v * unitToMeters : v));
-        }
-
-        /* `points` is flat [x0, y0, x1, y1, ...] — uniformly scale. */
-        if (Array.isArray(item.points)) {
-            part.points = item.points.map(v => (typeof v === 'number' ? v * unitToMeters : v));
-        }
-
-        parts.push(part);
-    });
-
-    if (!parts.length) return null;
-
-    /* `version` is a string (forward-compat); UI writes "1" currently. */
-    return {
-        customItemBaseId: customItem.customItemBaseId,
-        customItemName: String(customItem.name || ''),
-        author: String(customItem.author || ''),
-        description: String(customItem.description || ''),
-        version: String(customItem.version || '1'),
-        width: (Number(customItem.width) || 0) * unitToMeters,
-        height: (Number(customItem.height) || 0) * unitToMeters,
-        customItemParts: parts,
-        menuImage: '', /* populated by createCustomItemMenuImage() */
-    };
-}
-
 /* Render a 100×100 PNG thumbnail in normalized pose (rotation=0, UL origin); parts fit a centered 90×90 box. Returns Promise<dataURL|''>. */
 function createCustomItemMenuImage(record) {
     const FULL = 100;          /* total thumbnail size, px */
@@ -1701,7 +1540,7 @@ function persistCustomItemToLibrary(customItem) {
     const cleanName = (customItem.name == null) ? '' : String(customItem.name).trim();
     if (!cleanName) return Promise.resolve(null);
 
-    const record = buildCustomItemExportRecord(customItem);
+    const record = VRC.state.customItemLibrary.buildExportRecord(customItem, roomObj, allDeviceTypes);
     if (!record) return Promise.resolve(null);
 
     return createCustomItemMenuImage(record).then(function (dataUrl) {
@@ -1847,7 +1686,7 @@ function openEditCustomItemDialog(baseId) {
         /* Older HTML: fall back to delete dialog. */
         const cached = (_customItemQuickAddRecordsCache || [])
             .find(r => r && r.customItemBaseId === baseId);
-        const fallbackName = getCustomItemRecordName(cached);
+        const fallbackName = VRC.state.customItemLibrary.getRecordName(cached);
         openDeleteCustomItemFromLibraryDialog(baseId, fallbackName);
         return;
     }
@@ -1858,7 +1697,7 @@ function openEditCustomItemDialog(baseId) {
 
     const fillFromRecord = (rec) => {
         _customItemEditDialogBaseId = baseId;
-        nameInput.value = getCustomItemRecordName(rec);
+        nameInput.value = VRC.state.customItemLibrary.getRecordName(rec);
         const authorInput = document.getElementById('customItemEditAuthorInput');
         const descInput = document.getElementById('customItemEditDescriptionInput');
         if (authorInput) authorInput.value = rec ? String(rec.author || '') : '';
@@ -1869,7 +1708,7 @@ function openEditCustomItemDialog(baseId) {
         const removeBtn = document.getElementById('customItemEditRemoveBtn');
         const deleteBtn = document.getElementById('customItemEditDeleteBtn');
         const copyAsParentBtn = document.getElementById('customItemEditCopyAsParentBtn');
-        const displayNameRaw = getCustomItemRecordName(rec).trim();
+        const displayNameRaw = VRC.state.customItemLibrary.getRecordName(rec).trim();
         const displayName = displayNameRaw || '(unnamed)';
 
         if (exportBtn) {
@@ -1950,14 +1789,14 @@ function copyCustomItemAsParentTemplate(baseId) {
         });
 
         /* Slugify the customItem name into a camelCase JS-identifier device id. */
-        const safeName = (getCustomItemRecordName(rec) || 'newDevice')
+        const safeName = (VRC.state.customItemLibrary.getRecordName(rec) || 'newDevice')
             .replace(/[^A-Za-z0-9]+/g, '');
         const deviceId = (safeName.charAt(0).toLowerCase() + safeName.slice(1)) || 'newDevice';
 
         const partsJson = JSON.stringify(parts, null, 4)
             .replace(/\n/g, '\n    '); /* indent the array body one level deeper */
         const snippet =
-            '/* Generated from Custom Item "' + (getCustomItemRecordName(rec) || '') + '" — paste into js/data/workspaceKey.js. */\n' +
+            '/* Generated from Custom Item "' + (VRC.state.customItemLibrary.getRecordName(rec) || '') + '" — paste into js/data/workspaceKey.js. */\n' +
             'workspaceKey.' + deviceId + ' = {\n' +
             '    parentItem: true,\n' +
             '    childItemParts: ' + partsJson + ',\n' +
@@ -2430,7 +2269,7 @@ function exportCustomItemRecordFromLibrary(baseId) {
             showToast('Custom Item no longer in library');
             return;
         }
-        const name = getCustomItemRecordName(rec).trim();
+        const name = VRC.state.customItemLibrary.getRecordName(rec).trim();
         if (!name) {
             /* Defensive — canvas-only invariant should prevent this. */
             alertDialog('Custom Item Name Required',
@@ -2464,7 +2303,7 @@ function exportCustomItem(customItem) {
         return;
     }
 
-    const record = buildCustomItemExportRecord(customItem);
+    const record = VRC.state.customItemLibrary.buildExportRecord(customItem, roomObj, allDeviceTypes);
     if (!record) {
         alertDialog(
             'Export Failed',
@@ -2623,8 +2462,8 @@ function insertCustomItemAtPosition(record, worldX, worldY) {
     const pendingInserts = [];
 
     /* Restore allow-list matches export field set. */
-    const RESTORE_VERBATIM = CUSTOM_ITEM_PART_VERBATIM_FIELDS;
-    const RESTORE_UNIT_SCALED = CUSTOM_ITEM_UNIT_SCALED_PART_FIELDS;
+    const RESTORE_VERBATIM = VRC.state.customItemLibrary.partVerbatimFields;
+    const RESTORE_UNIT_SCALED = VRC.state.customItemLibrary.partUnitScaledFields;
 
     record.customItemParts.forEach(part => {
         const dt = allDeviceTypes[part.data_deviceid];
@@ -2687,7 +2526,7 @@ function insertCustomItemAtPosition(record, worldX, worldY) {
     /* Lowest member zPosition (same as createCustomItem). */
     let minZ = Infinity;
     newMembers.forEach(uuid => {
-        const it = findRoomItemByUuid(uuid);
+        const it = VRC.state.customItemLibrary.findRoomItemByUuid(uuid, roomObj);
         if (it) {
             const z = Number(it.data_zPosition) || 0;
             if (z < minZ) minZ = z;
@@ -2698,7 +2537,7 @@ function insertCustomItemAtPosition(record, worldX, worldY) {
     const newCustomItem = {
         customitemid: customitemid,
         customItemBaseId: record.customItemBaseId,
-        name: getCustomItemRecordName(record),
+        name: VRC.state.customItemLibrary.getRecordName(record),
         author: String(record.author || ''),
         description: String(record.description || ''),
         version: String(record.version || '1'),
@@ -2802,7 +2641,7 @@ function importCustomItemsFile(jsonFile) {
             valid.push(rec);
         } else {
             failures.push({
-                name: getCustomItemRecordName(rec) || ('Entry ' + (idx + 1)),
+                name: VRC.state.customItemLibrary.getRecordName(rec) || ('Entry ' + (idx + 1)),
                 reason: v.error,
             });
         }
@@ -2823,7 +2662,7 @@ function importCustomItemsFile(jsonFile) {
     const skippedNoName = [];
 
     valid.forEach(rec => {
-        const cleanName = getCustomItemRecordName(rec).trim();
+        const cleanName = VRC.state.customItemLibrary.getRecordName(rec).trim();
         const baseId = rec.customItemBaseId;
         const alreadyExists = isCustomItemInLibrary(baseId) || willSaveBaseIds.has(baseId);
 
@@ -14532,9 +14371,7 @@ function setEquipmentSearchNoResults(show) {
 /* Shared customItem tile builder for sidebar drag and Quick Add modal. */
 function buildCustomItemTile(record, opts) {
     opts = opts || {};
-    const name = (typeof getCustomItemRecordName === 'function'
-        ? getCustomItemRecordName(record)
-        : (record.customItemName || record.data_labelField || '')) || '';
+    const name = VRC.state.customItemLibrary.getRecordName(record) || '';
     const baseId = record.customItemBaseId;
 
     const btnItem = document.createElement('button');
@@ -14693,9 +14530,7 @@ function populateCustomItemsMenuContainer() {
         const list = Array.isArray(records) ? records : [];
         /* Canvas-only unnamed bundles — skip library grid. */
         const named = list.filter(function (rec) {
-            const n = (typeof getCustomItemRecordName === 'function'
-                ? getCustomItemRecordName(rec)
-                : (rec && (rec.customItemName || rec.data_labelField) || ''));
+            const n = VRC.state.customItemLibrary.getRecordName(rec);
             return rec && String(n).trim().length > 0;
         });
         /* Newest-first by updatedAt (ISO 8601). */
@@ -28261,10 +28096,10 @@ function onQuickAddChange(e) {
 
     /* Transform library customItem records into the { id, name, _isCustomItem, _record } shape searchQuickItem + the tile renderer expect (id = customItemBaseId; name via helper for legacy rows; _-prefixed markers signal internal). Empty-name records are filtered out defensively. */
     const libraryEntries = (_customItemQuickAddRecordsCache || [])
-        .filter(rec => rec && getCustomItemRecordName(rec).trim())
+        .filter(rec => rec && VRC.state.customItemLibrary.getRecordName(rec).trim())
         .map(rec => ({
             id: rec.customItemBaseId,
-            name: getCustomItemRecordName(rec),
+            name: VRC.state.customItemLibrary.getRecordName(rec),
             _isCustomItem: true,
             _record: rec,
         }));

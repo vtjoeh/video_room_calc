@@ -59,7 +59,9 @@ video_room_calculator/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
 │   │   ├── shareableUrl.js # Compact ?x= token grammar parser (window.VRC.io.shareableUrl)
 │   │   └── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
-│   ├── roomcalc.js          # App entry and remaining application logic (~35,500 lines; modular refactor in progress)
+│   ├── state/
+│   │   └── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
+│   ├── roomcalc.js          # App entry and remaining application logic (~35,300 lines; modular refactor in progress)
 │   ├── templates.js         # Pre-built room templates             (eager-loaded so the New Room dialog opens with tiles populated)
 │   ├── qrcode.js            # QR code generation                   (lazy-loaded — first QR render)
 │   ├── drpDownOverride.js   # Dropdown UI for RoomOS               (lazy-loaded — RoomOS only)
@@ -3854,11 +3856,11 @@ Same four-place rule as `data_groupId` and `data_layerId`:
 | `addCustomItemToLibrary(customItem)` | Explicit "Add to Custom Library" menu handler. Thin wrapper over `persistCustomItemToLibrary` + toast |
 | `removeCustomItemFromLibrary(customItem)` | Explicit "Remove from Library" handler. `idbStore.customItemDelete` + `unmarkCustomItemInLibrary` + toast |
 | `exportCustomItem(customItem)` | "Export Custom Item" handler. Name-required precheck, builds record, generates menuImage, persists to library AND downloads `<safe-name>.vrcCustomItems.json` |
-| `buildCustomItemExportRecord(customItem)` | Build the JSON record: meters, parts normalized to CustomItem-local frame (upper-left at 0,0, rotation 0), whitelisted fields only |
+| `VRC.state.customItemLibrary.buildExportRecord(customItem, roomObj, allDeviceTypes)` | Build the JSON record: meters, parts normalized to CustomItem-local frame (upper-left at 0,0, rotation 0), whitelisted fields only |
 | `createCustomItemMenuImage(record)` | 100×100 PNG thumbnail (parts fit in 90×90, centered). Spawns a temp Konva stage, awaits all part-image loads with `Promise.all`, then `stage.toDataURL({ pixelRatio: 1, mimeType: 'image/png' })` |
-| `getPartRenderRect(item, customItem)` | Compute a part's local-frame geometry (localX, localY, width, height, localRotation) — shared by the export record builder and the menu-image generator |
+| `getPartRenderRect(item, customItem, unit, deviceTypes)` | Private helper in `js/state/customItemLibrary.js` that computes local-frame geometry for the export record |
 | `validateCustomItemRecord(rec)` | Strict schema validator for an incoming `.vrcCustomItems` entry. Returns `{ valid, error? }` |
-| `insertCustomItemAtRoomCenter(record)` | Inverse of `buildCustomItemExportRecord` — materializes a customItem at room center from a library record. Used by the single-record auto-insert branch of `importCustomItemsFile` |
+| `insertCustomItemAtRoomCenter(record)` | Inverse of `customItemLibrary.buildExportRecord` — materializes a customItem at room center from a library record. Used by the single-record auto-insert branch of `importCustomItemsFile` |
 | `importCustomItemsFile(jsonFile)` | Top-level import orchestrator. Validate → bucket (saved/already-had/unnamed/failed) → IDB upsert (new only) → optional auto-insert → summary dialog |
 | `hydrateCustomItemLibraryIds()` | Boot-time `await idbStore.customItemGetAllIds()` → `customItemLibraryIds` cache fill |
 | `isCustomItemInLibrary(baseId)` / `markCustomItemInLibrary(baseId)` / `unmarkCustomItemInLibrary(baseId)` | Synchronous reads/writes against the in-memory cache `customItemLibraryIds` |
@@ -3892,6 +3894,12 @@ The library lives entirely in the user's browser — it is **not** synced,
 does NOT include the library; loading a room JSON does NOT auto-add its
 embedded customItems to the library. Library membership is **explicit**
 and per-template, gated on the actions in the table above.
+
+`js/state/customItemLibrary.js` owns the record name fallback, member lookup,
+part geometry normalization, meter conversion, and the allow-lists for fields
+that round-trip through the library format. The dialog, thumbnail rendering,
+IndexedDB lifecycle, and room editing workflow remain in `js/roomcalc.js`
+and `js/idbStorage.js`. See `notes/MODULE_MAP.md` for the current split.
 
 ### Strict-family model: one template, many instances
 
@@ -3992,14 +4000,15 @@ Implementation cross-reference:
 
 | Site | Where | Behaviour |
 |------|-------|-----------|
-| Helper | `getCustomItemRecordName(rec)` in `js/roomcalc.js` | `String(rec.customItemName \|\| rec.data_labelField \|\| '')` — single source of truth for the read path |
-| Write — file export | `buildCustomItemExportRecord` in `js/roomcalc.js` | Emits `customItemName` only |
+| Helper | `VRC.state.customItemLibrary.getRecordName(rec)` | `String(rec.customItemName \|\| rec.data_labelField \|\| '')` — single source of truth for the read path |
+| Write — file export | `VRC.state.customItemLibrary.buildExportRecord()` | Emits `customItemName` only |
 | Write — IDB | `customItemPut` in `js/idbStorage.js` | Reads either key, persists `customItemName` only (no `data_labelField` in the stored entry) |
 | Write — Edit dialog | `confirmEditCustomItemFromDialog` in `js/roomcalc.js` | Sets `rec.customItemName` and `delete rec.data_labelField` before `customItemPut`; the Quick Add cache merge mirrors the same drop |
 | Write — Export-from-Library | `exportCustomItemRecordFromLibrary` in `js/roomcalc.js` | Normalises the fetched copy before `JSON.stringify` so never-edited legacy rows still produce a clean output file |
 
 If you add a NEW consumer that reads the customItem name from a
-library/export record, route it through `getCustomItemRecordName(rec)`
+library/export record, route it through
+`VRC.state.customItemLibrary.getRecordName(rec)`
 — never read either raw key directly.
 
 ### Unnamed customItems (canvas-only invariant)
@@ -4043,8 +4052,7 @@ multi-record library exports):
 }
 ```
 
-Coordinate normalization on export (`buildCustomItemExportRecord` +
-`getPartRenderRect`):
+Coordinate normalization on export (`customItemLibrary.buildExportRecord`):
 - **All measurements are METERS**, regardless of the room's current unit
 - The CustomItem itself is exported with `rotation = 0` and implicit
   origin at upper-left (`x` and `y` are NOT included on the record)
@@ -4058,8 +4066,8 @@ Coordinate normalization on export (`buildCustomItemExportRecord` +
 - Per-part `data_zPosition` is preserved; the CustomItem itself does
   NOT export its own `data_zPosition` (set to 0 on import-derived
   minimum)
-- Field allow-list: `CUSTOM_ITEM_PART_VERBATIM_FIELDS` (objects /
-  enums kept as-is) and `CUSTOM_ITEM_UNIT_SCALED_PART_FIELDS` (numeric
+- Field allow-list: `customItemLibrary.partVerbatimFields` (objects /
+  enums kept as-is) and `customItemLibrary.partUnitScaledFields` (numeric
   fields like `data_zPosition`, `data_vHeight` converted feet↔meters).
   `cornerRadius` (number or array) and `points` (array) are handled
   specially. Everything else is dropped — hand-edited files with
