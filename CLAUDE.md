@@ -58,6 +58,7 @@ video_room_calculator/
 │   ├── io/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
 │   │   ├── shareableUrl.js # ?x= token parser, room header, item, room surface, and L/H/J block encoders (window.VRC.io.shareableUrl)
+│   │   ├── shareableUrlState.js # ?x= room header, wall, layer, Group, and Custom Item token mapping (window.VRC.io.shareableUrlState)
 │   │   ├── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
 │   │   └── workspaceDesignerExport.js # WD text, display, table, furniture, and wall object encoding (window.VRC.io.workspaceDesignerExport)
 │   ├── state/
@@ -97,7 +98,8 @@ There is no build step. Open `RoomCalculator.html` directly in a browser.
 The eager-loaded `<script>` order is `version.js` → `konva.min.js` →
 `constants.js` → `data/workspaceKey.js` → `data/certifiedDisplays.js` →
 `data/menuItemsAndMessages.js` → `io/workspaceDesignerImport.js` →
-`io/shareableUrl.js` → `io/workspaceDesignerRoomMetadata.js` →
+`io/shareableUrl.js` → `io/shareableUrlState.js` →
+`io/workspaceDesignerRoomMetadata.js` →
 `io/workspaceDesignerExport.js` → `state/customItemLibrary.js` →
 `state/roomItems.js` → `state/layers.js` → `render/customItemThumbnail.js` →
 `render/customItemMenu.js` → `util/units.js` →
@@ -725,7 +727,7 @@ white" is satisfied by simply clearing the override.
 |----------|------|-------------|
 | `onLoad()` | — | Main entry point, parses URL, initializes canvas |
 | `getQueryString()` | — | Parses URL parameters into roomObj |
-| `VRC.io.shareableUrl.parseTokens()` / `parseShortenedXYUrl()` | — | Parses compressed URL tokens, then applies them to room state |
+| `VRC.io.shareableUrl.parseTokens()` / `VRC.io.shareableUrlState.applyRoomEntityToken()` | — | Parses compressed URL tokens and maps room header, wall, layer, Group, and Custom Item tokens. `parseShortenedXYUrl()` maps individual items and rebuilds member lists |
 | `loadTemplate()` | - | Loads a template by URL string |
 
 ### Drawing & Rendering

@@ -11,9 +11,10 @@ per-item token encoder, and entity block encoder live in
 `encodeRoomEntityBlocks()`. The app passes `encodeItem()` an explicit context
 containing the catalogue, unit, URL reference maps, and conversion helpers.
 The room entity encoder returns the `L`, `H`, and `J` blocks plus their
-reference maps. `createShareableLink()` in `js/roomcalc.js` assembles the
-remaining room tokens and final URL, while `parseShortenedXYUrl()` maps token
-records into room state.
+reference maps. `VRC.io.shareableUrlState.applyRoomEntityToken()` maps room
+header, visibility, wall, layer, Group, and Custom Item records into the
+room object. `createShareableLink()` and per-item state mapping remain in
+`js/roomcalc.js`.
 
 This file is a **lazy-loaded reference** — it is intentionally NOT in
 the always-applied workspace rules. Open it on demand when working on
@@ -680,7 +681,7 @@ Layer encoding is unchanged.
 | Encoder map | `_groupUrlEncodeMap` global next to `_layerUrlEncodeMap` |
 | Encoder room-level | `VRC.io.shareableUrl.encodeRoomEntityBlocks()` |
 | Encoder item-level + `ll` suppression | `VRC.io.shareableUrl.encodeItem()` — before label tilde |
-| Parser room-level | `parseShortenedXYUrl()` — `else if (item.sid === "H")` branch |
+| Parser room-level | `VRC.io.shareableUrlState.applyRoomEntityToken()` |
 | Parser item-level | `parseShortenedXYUrl()` — `if ('s' in item)` after per-item `ll` |
 | Post-parse member rebuild | `parseShortenedXYUrl()` — before `return output;` |
 | Defensive bounds rebuild | `roomObjToCanvas()` — guarded by `if (!g.width \|\| !g.height)` |
@@ -768,7 +769,7 @@ H1x140y180w180h200~My+Group~J1x100y100w120h150~My+CustomItem~AB150a200s1t1~Bar~M
 | Encoder map | `_customItemUrlEncodeMap` global next to `_groupUrlEncodeMap` |
 | Encoder room-level | `VRC.io.shareableUrl.encodeRoomEntityBlocks()` |
 | Encoder item-level + `ll` suppression | `VRC.io.shareableUrl.encodeItem()` — `itemHasCustomItemRef` branch alongside `itemHasGroupRef` |
-| Parser room-level | `parseShortenedXYUrl()` — `else if (item.sid === "J")` branch right after the `"H"` branch |
+| Parser room-level | `VRC.io.shareableUrlState.applyRoomEntityToken()` |
 | Parser item-level | `parseShortenedXYUrl()` — `if ('t' in item)` block right after the `if ('s' in item)` block |
 | Parser bug fix (`t.` sentinel) | `shareableUrl.parseTokens()` → `deleteBlankDotKeys()` — corrected to `outputObj.t === '.'` |
 | Post-parse member rebuild | `parseShortenedXYUrl()` — same loop that rebuilds `groupMembers`, walking `data_customItemId` instead |
