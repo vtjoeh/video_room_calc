@@ -62,7 +62,8 @@ video_room_calculator/
 │   │   └── workspaceDesignerExport.js # WD text, display, table, furniture, and wall object encoding (window.VRC.io.workspaceDesignerExport)
 │   ├── state/
 │   │   ├── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
-│   │   └── roomItems.js # Flat roomObj.items category reads, bucketing and deduplication
+│   │   ├── roomItems.js # Flat roomObj.items category reads, bucketing and deduplication
+│   │   └── layers.js # VRC layer defaults, lookups, visibility decisions, and URL numbering
 │   ├── render/
 │   │   ├── customItemThumbnail.js # Konva thumbnail rendering for Custom Item library records
 │   │   └── customItemMenu.js # Named record filtering, newest-first ordering, and library menu population
@@ -98,7 +99,7 @@ The eager-loaded `<script>` order is `version.js` → `konva.min.js` →
 `data/menuItemsAndMessages.js` → `io/workspaceDesignerImport.js` →
 `io/shareableUrl.js` → `io/workspaceDesignerRoomMetadata.js` →
 `io/workspaceDesignerExport.js` → `state/customItemLibrary.js` →
-`state/roomItems.js` → `render/customItemThumbnail.js` →
+`state/roomItems.js` → `state/layers.js` → `render/customItemThumbnail.js` →
 `render/customItemMenu.js` → `util/units.js` →
 `migrations/ceilingKitMounts.js` → `undoApply.js` → `idbStorage.js` →
 `templates.js` → `roomcalc.js`. The full current list is in
@@ -4184,6 +4185,9 @@ A VRC Layer lets the user:
 ### Layers Tab UI
 
 The Layers tab uses a 5-column row layout: `[hide/show btn] [lock/unlock btn] [name] [select items btn] [delete btn]`.
+The layer data rules for reserved layers, visibility and lock queries, hidden-item
+export filtering, and URL layer numbering live in `js/state/layers.js`. The
+canvas effects and Layers tab workflow remain in `js/roomcalc.js`.
 
 A **header row** at the top of the list mirrors the same columns and exposes global actions across **all** layers:
 - **Global hide/show button** — if any layer is hidden, shows all; otherwise hides all (and clears the canvas selection).
@@ -4237,9 +4241,12 @@ item.data_layerId = 'some-uuid';    // custom layer
 
 | Function | Purpose |
 |----------|---------|
-| `getDefaultLayers()` | Returns the two built-in layer objects |
-| `ensureDefaultLayers(layers)` | Inserts Default/Ceiling if missing |
-| `getLayerById(layerId)` | Finds a layer object in `roomObj.layers` |
+| `getDefaultLayers()` | App wrapper over `VRC.state.layers.getDefault()` |
+| `ensureDefaultLayers(layers)` | App wrapper over `VRC.state.layers.ensureDefault()` |
+| `getLayerById(layerId)` | App wrapper over `VRC.state.layers.getById()` with `roomObj.layers` |
+| `isItemInHiddenLayer(itemOrNode)` / `isItemInLockedLayer(itemOrNode)` | App wrappers over `VRC.state.layers` membership queries with `roomObj.layers` |
+| `removeHiddenLayerItemsForExport(roomObj2)` | App wrapper over `VRC.state.layers.removeHiddenItemsForExport()` |
+| `nextLayerUrlNumber()` | App wrapper over `VRC.state.layers.nextUrlNumber()` with `roomObj.layers` |
 | `addLayer(name)` | Creates a new custom layer with a UUID |
 | `deleteLayer(layerId)` | Removes a custom layer; items reassigned to Default |
 | `renameLayer(layerId, name)` | Renames a custom layer (unique name check) |

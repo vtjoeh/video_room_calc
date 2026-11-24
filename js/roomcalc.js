@@ -2592,70 +2592,35 @@ function updateCustomItemItem(customItem) {
 }
 
 function getDefaultLayers() {
-    return [
-        { name: 'Default', visible: true, locked: false, layerid: '0' },
-        { name: 'Ceiling', visible: true, locked: false, layerid: '1' }
-    ];
+    return VRC.state.layers.getDefault();
 }
 
 /* Ensure reserved layers '0' and '1' are always present in a layers array */
 function ensureDefaultLayers(layers) {
-    if (!layers.find(l => l.layerid === '0')) {
-        layers.unshift({ name: 'Default', visible: true, locked: false, layerid: '0' });
-    }
-    if (!layers.find(l => l.layerid === '1')) {
-        const idx = layers.findIndex(l => l.layerid === '0');
-        layers.splice(idx + 1, 0, { name: 'Ceiling', visible: true, locked: false, layerid: '1' });
-    }
+    VRC.state.layers.ensureDefault(layers);
 }
 
 function getLayerById(layerId) {
-    if (!roomObj.layers) return null;
-    return roomObj.layers.find(l => l.layerid === layerId) || null;
+    return VRC.state.layers.getById(layerId, roomObj.layers);
 }
 
 /* Returns true if the given item (or Konva node) is assigned to a hidden VRC layer. */
 function isItemInHiddenLayer(itemOrNode) {
-    if (!itemOrNode) return false;
-    const layerId = itemOrNode.data_layerId || '0';
-    const layer = getLayerById(layerId);
-    return !!(layer && layer.visible === false);
+    return VRC.state.layers.isItemHidden(itemOrNode, roomObj.layers);
 }
 
 function isItemInLockedLayer(itemOrNode) {
-    if (!itemOrNode) return false;
-    const layer = getLayerById(itemOrNode.data_layerId || '0');
-    return !!(layer && layer.locked);
+    return VRC.state.layers.isItemLocked(itemOrNode, roomObj.layers);
 }
 
 /* Drop hidden-layer items from a WD export clone (mutates roomObj2). */
 function removeHiddenLayerItemsForExport(roomObj2) {
-    if (!roomObj2 || !Array.isArray(roomObj2.items) || !roomObj.layers) return;
-    const hiddenLayerIds = new Set(
-        roomObj.layers.filter(l => l.visible === false).map(l => l.layerid)
-    );
-    if (hiddenLayerIds.size === 0) return;
-    roomObj2.items = roomObj2.items.filter(item => {
-        const lid = item.data_layerId || '0';
-        return !hiddenLayerIds.has(lid);
-    });
-    /* Also drop customItems on hidden layers (export consistency). */
-    if (Array.isArray(roomObj2.customItems)) {
-        roomObj2.customItems = roomObj2.customItems.filter(c => {
-            const lid = c.data_layerId || '0';
-            return !hiddenLayerIds.has(lid);
-        });
-    }
+    VRC.state.layers.removeHiddenItemsForExport(roomObj2, roomObj.layers);
 }
 
 /* Returns the next available URL layer number (20, 21, ...) for custom layers */
 function nextLayerUrlNumber() {
-    let used = roomObj.layers
-        .filter(l => l.layerid !== '0' && l.layerid !== '1' && l._urlNum != null)
-        .map(l => l._urlNum);
-    for (let n = 20; ; n++) {
-        if (!used.includes(n)) return n;
-    }
+    return VRC.state.layers.nextUrlNumber(roomObj.layers);
 }
 
 /* Apply layer visible/locked to node + coverage children. Hidden layer hides all coverage. */

@@ -21,14 +21,15 @@ The eager scripts in `RoomCalculator.html` load in this order:
 10. `js/io/workspaceDesignerExport.js`
 11. `js/state/customItemLibrary.js`
 12. `js/state/roomItems.js`
-13. `js/render/customItemThumbnail.js`
-14. `js/render/customItemMenu.js`
-15. `js/util/units.js`
-16. `js/migrations/ceilingKitMounts.js`
-17. `js/undoApply.js`
-18. `js/idbStorage.js`
-19. `js/templates.js`
-20. `js/roomcalc.js`
+13. `js/state/layers.js`
+14. `js/render/customItemThumbnail.js`
+15. `js/render/customItemMenu.js`
+16. `js/util/units.js`
+17. `js/migrations/ceilingKitMounts.js`
+18. `js/undoApply.js`
+19. `js/idbStorage.js`
+20. `js/templates.js`
+21. `js/roomcalc.js`
 
 The service worker precaches every eager script. Keep its list in sync with
 the HTML. The app has no build step and uses classic script tags.
@@ -47,6 +48,7 @@ the HTML. The app has no build step and uses classic script tags.
 | Shareable URL token grammar and per-item encoding | `js/io/shareableUrl.js` | Parses the compact `?x=` character stream and encodes item token fragments. The app supplies catalogue, unit, URL reference maps, and conversion helpers through an explicit context. Room-level assembly and `parseShortenedXYUrl()` state mapping remain in `js/roomcalc.js`. |
 | Custom Item library record model and membership cache | `js/state/customItemLibrary.js` | Resolves legacy and current names, initializes room membership state, backfills template IDs, finds members, normalizes part geometry, serializes records in meters with explicit field allow-lists, and owns the IDB-hydrated membership set. UI, thumbnail rendering, and IDB writes remain app responsibilities. |
 | Flat room item classification and reconciliation | `js/state/roomItems.js` | Buckets `roomObj.items` by catalogue `parentGroup`, provides category reads, and removes duplicate item IDs while preserving first occurrence. Receives room and catalogue explicitly. |
+| VRC layer model rules | `js/state/layers.js` | Owns reserved layer defaults, layer lookup, hidden and locked membership queries, hidden layer filtering for export, and shareable URL number allocation. The app supplies the live layer array explicitly; canvas effects and UI remain in `js/roomcalc.js`. |
 | Custom Item thumbnail rendering | `js/render/customItemThumbnail.js` | Builds the 100×100 PNG from library parts. The app provides Konva, DOM, device catalogue, image constructor, asset path, and z-order through an explicit context. |
 | Custom Item library menu population | `js/render/customItemMenu.js` | Filters unnamed records, sorts named templates newest first, renders the empty state, and appends tiles supplied by the app. The app supplies IndexedDB, tile construction, and search reapplication through an explicit context. |
 | Workspace Designer export orchestration and other object creation | `js/roomcalc.js` | `exportRoomObjToWorkspace()` owns workflow and feature-specific child expansion. Text, display, table, general furniture, and wall encoding are in `js/io/workspaceDesignerExport.js`; VRC-only room records are appended by `workspaceDesignerRoomMetadata`. |
@@ -54,7 +56,7 @@ the HTML. The app has no build step and uses classic script tags.
 | Room persistence and canvas reconciliation | `js/roomcalc.js` | `roomObj` and the Konva graph remain coupled here. Flat item grouping and deduplication are in `js/state/roomItems.js`. See `notes/TECH_NOTES.md` and `notes/TECH_NOTES_KONVA.md`. |
 | Shareable URL state mapping and room-level assembly | `js/roomcalc.js` | Per-item token encoding and token grammar parsing are in `js/io/shareableUrl.js`. Format invariants are in `notes/URL_ENCODING.md`. |
 | Custom Item editing and IndexedDB writes | `js/roomcalc.js`, `js/idbStorage.js` | Record geometry and membership state are in `js/state/customItemLibrary.js`; thumbnail and library menu rendering are in `js/render/`. Feature rules are in `CLAUDE.md`. |
-| Layers, Groups, rendering, input, and boot | `js/roomcalc.js` | Extraction candidates remain under review as part of this refactor. |
+| Layers tab, Konva layer effects, Groups, rendering, input, and boot | `js/roomcalc.js` | VRC layer data rules are in `js/state/layers.js`; Konva effects and UI orchestration remain here. Groups and input are still coupled to the canvas. |
 
 ## Workspace Designer import contract
 
@@ -86,18 +88,18 @@ wiring. Rename `roomcalc.js` only after it has become that entry point.
 Extract around real rules, keeping current persisted data meanings and
 user-visible behavior:
 
-| Planned area | Candidate location | Primary reference |
+| Remaining area | Candidate location | Primary reference |
 |---|---|---|
 | Remaining Workspace Designer object mapping and child expansion | `js/io/workspaceDesignerExport.js` | Text, display, table, and general furniture mappings are extracted; other mappings remain in `js/roomcalc.js`. See `notes/WORKSPACE_DESIGNER.md`. |
 | Shareable URL room-level assembly and state mapping | `js/roomcalc.js`, with item token encoding in `js/io/shareableUrl.js` | `notes/URL_ENCODING.md` |
 | Custom Item editing, thumbnail rendering and persistence workflow | `js/roomcalc.js`, `js/idbStorage.js` | Custom Item Library in `CLAUDE.md` |
 | Room state and canvas reconciliation | `js/state/roomCanvas.js` | `notes/TECH_NOTES.md`, `notes/TECH_NOTES_KONVA.md` |
-| VRC layers | `js/state/layers.js` | VRC Layer System in `CLAUDE.md` |
 | Other drawing and item rendering | `js/render/` | `notes/TECH_NOTES_KONVA.md` |
 | Pointer and keyboard interaction | `js/input/` | `notes/KEYBOARD_SHORTCUTS.md`, `notes/TECH_NOTES_KONVA.md` |
 
-These are targets, not existing modules. Revisit their exact seams as each
-slice begins. Do not create pass-through modules just to reproduce this list.
+These are remaining targets, not commitments to create one module per row.
+Revisit each seam as its slice begins. Do not create pass-through modules
+just to reproduce this list.
 
 ## Agent context checklist
 
