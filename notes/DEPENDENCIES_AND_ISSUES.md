@@ -30,12 +30,16 @@ There is **no**
 build step — every JS file under `js/` is loaded directly from disk.
 The eager-loaded `<script>` order is `version.js` → `konva.min.js` →
 `constants.js` → `data/workspaceKey.js` → `data/certifiedDisplays.js` →
-`data/menuItemsAndMessages.js` → `util/units.js` →
+`data/menuItemsAndMessages.js` → `io/workspaceDesignerImport.js` →
+`util/units.js` →
 `migrations/ceilingKitMounts.js` → `undoApply.js` →
 `idbStorage.js` → `templates.js` → `roomcalc.js`. Lazy-loaded modules
 (`qrcode.js`, `drpDownOverride.js`, `dxfWriter.js`, `dxfBlockLibrary.js`,
 `migrations/legacyItemsShape.js`) are pulled in on demand by
 `loadScriptOnce()`.
+
+The module map at `notes/MODULE_MAP.md` records which responsibilities have
+moved and which still live in the app entry.
 
 ## PWA / Service Worker caching
 

@@ -43,6 +43,7 @@ const PRECACHE_ASSETS = [
   './js/data/workspaceKey.js',
   './js/data/certifiedDisplays.js',
   './js/data/menuItemsAndMessages.js',
+  './js/io/workspaceDesignerImport.js',
   './assets/momentum-icons.css',
   './assets/Inter-VariableFont.ttf',
   './assets/MomentumFontIcon.woff2',

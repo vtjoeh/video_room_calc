@@ -135,6 +135,16 @@ and refactor *those* areas in the same change. Resume Phase 2 leaf
 work opportunistically — when a future feature happens to need it, or
 between features.
 
+### Current extraction status (November 2026)
+
+The refactor branch has resumed with a behavior-preserving Workspace
+Designer import extraction. `js/io/workspaceDesignerImport.js` owns WD
+document mapping and returns a staged room result. `importWorkspaceDesignerFile()`
+in `js/roomcalc.js` retains live state changes, UI updates, unit restoration,
+and redraw. `notes/MODULE_MAP.md` is the current inventory and must be updated
+with each extraction, along with `CLAUDE.md`, the affected feature note, script
+loading, and service worker precache references.
+
 ### Convention
 
 ```javascript

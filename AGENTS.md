@@ -16,7 +16,8 @@ folder with any local web server bound to 127.0.0.1 and open
 | Where | What |
 |-------|------|
 | `RoomCalculator.html`, `style.css` | Page structure and styles |
-| `js/roomcalc.js` | Almost all app logic, one very large file |
+| `js/roomcalc.js` | App entry and remaining application logic during the modular refactor |
+| `js/io/`, `js/state/`, `js/render/`, `js/input/` | Focused modules as they are extracted; see `notes/MODULE_MAP.md` for current status |
 | `js/version.js` | `APP_VERSION` and `BUILD_VERSION`, read by the page and by `sw.js` |
 | `js/data/`, `js/util/` | Device and Workspace Designer data, unit helpers |
 | `sw.js` | Service worker, cache first. Why the version rule below matters |
@@ -34,7 +35,7 @@ count.
 
 | Working on | Read first |
 |------------|-----------|
-| Architecture, persistence, refactor direction | `notes/TECH_NOTES.md` |
+| Architecture, module locations, persistence, refactor direction | `notes/MODULE_MAP.md`, `notes/TECH_NOTES.md` |
 | Anything Konva | `notes/TECH_NOTES_KONVA.md`, then `notes/KONVA.md` |
 | Shareable links (`?x=`) | `notes/URL_ENCODING.md` |
 | Workspace Designer import and export | `notes/WORKSPACE_DESIGNER.md` |
@@ -51,6 +52,10 @@ count.
 The table is a starting point, not a full list. Search `notes/` by feature
 name or function name. Extend an existing note before starting a new one, and
 when a note is added, renamed or moved, update this table.
+
+When moving application logic into a module, update `notes/MODULE_MAP.md`,
+the relevant feature note, and the matching `CLAUDE.md` references in the same
+change. Keep script load order and service worker precache entries aligned.
 
 **Live code wins.** Where a doc and the code disagree, the code is right and
 the doc gets fixed. Read the current version from `js/version.js`, never from

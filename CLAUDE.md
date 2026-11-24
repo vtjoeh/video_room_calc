@@ -30,6 +30,7 @@ video_room_calculator/
 │   ├── GIT_WORKFLOW.md             # Branching, tagging, day-to-day cheatsheet
 │   ├── FLOORPLAN_TO_VRC.md         # Floor plan image/PDF to .vrc.json workflow (shared by the Claude and Codex skills)
 │   ├── TECH_NOTES.md               # Engineering notes & refactor targets
+│   ├── MODULE_MAP.md                # Current module ownership, load order, and extraction status
 │   ├── TECH_NOTES_KONVA.md         # Konva.js footguns specific to this codebase
 │   ├── KONVA.md                    # Konva.js API/CSS cheat sheet (companion to footgun file)
 │   ├── URL_ENCODING.md             # `?x=…` shareable-link format (items / layers / groups)
@@ -54,7 +55,9 @@ video_room_calculator/
 │   │   └── legacyItemsShape.js # Legacy bucketed items migration (lazy-loaded)
 │   ├── undoApply.js         # VRC.undoApply diff helpers for incremental undo/redo restore (Konva-free; see "Incremental undo/redo restore" below)
 │   ├── idbStorage.js        # IndexedDB wrapper (undo/redo + bg image library + VRC Custom Item Library)
-│   ├── roomcalc.js          # Core application logic (~36,000 lines)
+│   ├── io/
+│   │   └── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
+│   ├── roomcalc.js          # App entry and remaining application logic (~35,800 lines; modular refactor in progress)
 │   ├── templates.js         # Pre-built room templates             (eager-loaded so the New Room dialog opens with tiles populated)
 │   ├── qrcode.js            # QR code generation                   (lazy-loaded — first QR render)
 │   ├── drpDownOverride.js   # Dropdown UI for RoomOS               (lazy-loaded — RoomOS only)
@@ -74,6 +77,10 @@ video_room_calculator/
 │   ├── momentum-icons.css
 │   └── favicon.ico
 ```
+
+The current module inventory, loading order, and planned extraction status
+live in [notes/MODULE_MAP.md](notes/MODULE_MAP.md). Update it whenever logic
+moves out of `roomcalc.js`.
 
 There is no build step. Open `RoomCalculator.html` directly in a browser.
 
@@ -384,7 +391,7 @@ including the very first one.
 `cone` is a sibling of `cylinder`. WD has no native cone object so
 the export rides the existing `cylinder` `objectType` and adds a
 `radius2` attribute; on import a `cylinder` carrying `radius2` is
-re-routed to `cone` after the scoring loop in `wdItemToRoomObjItem()`.
+re-routed to `cone` after the scoring loop in `workspaceDesignerImport.convertItem()`.
 
 | Surface | Convention |
 |---------|------------|
@@ -399,7 +406,7 @@ re-routed to `cone` after the scoring loop in `wdItemToRoomObjItem()`.
 | WD export | `workspaceObjWallPush()` cone branch: `objectType: 'cylinder'`, `radius`, `radius2`, `length` (from `data_vHeight` or room height), and the standard tilt/rotation/slant rotation triple. `width`/`height` are deleted before push. WD JSON is meters-only, so `convertToMeters()` (in [js/util/units.js](js/util/units.js)) MUST scale `data_radius2` by `ratio = 1/3.28084` in feet mode — same as it does for `width`/`height`/`data_vHeight`. The companion `convertItemUnitBasedOnRatio()` (used by the in-app feet↔meters toggle) already includes `data_radius2`; the two paths must stay in sync. |
 | WD import | Post-scoring override at the end of the WD import loop converts `wdItem.objectType === 'cylinder' && 'radius2' in wdItem` to `candidateKeyName = 'cone'`. The width/height/data_vHeight/position branches all extend the existing cylinder cases to cover cone, and a final block deletes both `wdItem.radius` and `wdItem.radius2` so they don't survive into `roomObj.items`. |
 | Defaults | Radius = 0.1 m (0.33 ft), Radius2 = 0.3 m (0.98 ft), Height (data_vHeight) = 0.8 m (2.63 ft). Defaults are applied in three places: (1) `insertTable()` width default (`width = 0.2 × scale` → diameter 0.2 m → radius1 0.1 m); (2) the cone `else if` branch in `insertTable()` (sets `tblWallFlr.data_radius2` when `attrs.data_radius2 == null`); (3) the cone device-def has `default_vHeight: 800` (mm), which `insertItemFromMenu()` reads and writes to `attrs.data_vHeight` BEFORE the `roomObj.items.push(attrs)` so the value survives the first canvasToJson cycle. **Why no insertTable() default for `data_vHeight`?** Because `updateRoomObjFromTrNode()`'s patch branch (the map-hit code that runs when an item is already in `roomObjItemsMap`) does NOT mirror `data_vHeight` from the Konva node back into the roomObj item — only the push branch carries `data_vHeight` forward via the initial `attrs`. A Konva-node-only `data_vHeight` default in `insertTable()` would be lost on the very next canvasToJson, leaving the Details panel showing a blank Height field with the room-height placeholder. The Equipment menu does NOT expose a cone tile (see "Menu absence" below); these defaults fire on Quick Add insertion and on `.vrc.json` / URL / WD import paths. |
-| Menu absence | Cone is **not** in the `wallsMenu` array in `createItemsOnMenu` — the user cannot add a fresh cone from the Equipment menu. The device definition remains in `allDeviceTypes` so cones loaded from existing `.vrc.json` files, shareable URLs (`WQ` prefix), and WD imports (the `cylinder + radius2` post-scoring override in `wdItemToRoomObjItem()`) continue to render and round-trip cleanly. To re-enable the menu tile, add `'cone'` back to `wallsMenu` in `js/roomcalc.js`. |
+| Menu absence | Cone is **not** in the `wallsMenu` array in `createItemsOnMenu` — the user cannot add a fresh cone from the Equipment menu. The device definition remains in `allDeviceTypes` so cones loaded from existing `.vrc.json` files, shareable URLs (`WQ` prefix), and WD imports (the `cylinder + radius2` post-scoring override in `workspaceDesignerImport.convertItem()`) continue to render and round-trip cleanly. To re-enable the menu tile, add `'cone'` back to `wallsMenu` in `js/roomcalc.js`. |
 | 0.999 opacity sentinel | Inherited from pathShape — see "cone-only WD opacity sentinel (`0.999`)" above. Same export clamp, same import-side snap-back. |
 
 ### Ceiling Pole (`cylinderPole`)
@@ -964,6 +971,7 @@ All ids are sets; orchestrator iteration order is `removedIds` →
 | `downloadFileWorkspace()` | - | Exports to Workspace Designer format |
 | `downloadCanvasPNG()` | — | Downloads PNG image |
 | `routeUploadedFileText()` | - | Detects file format (VRC JSON / WD JSON / xConfig .txt) and routes to correct importer. Used by both file picker and drag-and-drop. |
+| `importWorkspaceDesignerFile()` | - | App-side WD import workflow. Applies the staged room returned by `window.VRC.io.workspaceDesignerImport.convertDocument()`, updates controls, restores the user's unit, and redraws. |
 | `parseXConfigText()` | - | Parses Cisco xConfiguration .txt content into `{cameras, microphones}` arrays |
 | `importXConfigFile()` | - | Builds a fresh roomObj from a parsed xConfiguration dump |
 | `exportXConfigFile()` | - | Reverse of `importXConfigFile()` — writes the current room out as an xConfiguration .txt download. Bound to `Ctrl/Cmd+Shift+E`. |
@@ -1370,8 +1378,8 @@ Two numeric normalizations run before serialization:
 | Export — pre-pass | `exportRoomObjToWorkspace()` in `js/roomcalc.js`, immediately after `const wdBuckets = bucketItemsByParentGroup(roomObj2)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
 | Export — children dispatcher | `pushParentItemChildren(parent, wsKey)` (function declaration nested in `exportRoomObjToWorkspace()` so it hoists above the call site). Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) → `workspaceObjDisplayPush()` (panel sized from `data_diagonalInches`, defaulted to the device-def `diagonalInches`, width/height ignored; carries `data_role` / `data_color` / `data_mount`); **wall-class children** (cylinder / cylinderPole / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) → `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
 | Export — parent metadata builder | `buildParentItemExportRecord(item)` (also nested in `exportRoomObjToWorkspace()`). Mirrors the `data.vrc.customItems[]` builder pattern; emits meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields (`data_tilt`, `data_slant`, `data_vHeight`, `data_fill`, `data_opacity`, `data_color`, `data_role`, `data_mount`, `data_hiddenInDesigner`, `data_labelField`) when present |
-| Import — drop children | `importWorkspaceDesignerFile()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |
-| Import — restore parents | `importWorkspaceDesignerFile()`, block immediately after the `data.vrc.dimensionLines` restore and BEFORE the `data.vrc.groups` / `data.vrc.customItems` restore (so the bundle-membership rebuild passes pick up the restored parent items). Resolves `layerName` via `resolveImportLayerName()`, maps `group` → `data_groupId`, `customItem` → `data_customItemId` |
+| Import — drop children | `workspaceDesignerImport.convertDocument()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |
+| Import — restore parents | `workspaceDesignerImport.convertDocument()`, block immediately after the `data.vrc.dimensionLines` restore and BEFORE the `data.vrc.groups` / `data.vrc.customItems` restore (so the bundle-membership rebuild passes pick up the restored parent items). Resolves `layerName` via `workspaceDesignerImport.resolveImportLayerName()`, maps `group` → `data_groupId`, `customItem` → `data_customItemId` |
 
 See `notes/WORKSPACE_DESIGNER.md` → "VRC Parent Item Round-Trip" for
 the wire-shape table and additional context on the coordinate model.
@@ -1607,7 +1615,7 @@ cleanly as long as the token carries its own number (it always does).
 - **Import**: a post-scoring override in the scoring loop (next to the
   cone `cylinder+radius2` override) reroutes `objectType === 'screen'`
   with a known `model` to `candidateKeyName = 'certifiedDisplay'`;
-  `wdItemToRoomObjItem()` then resolves the index from the model, locks
+  `workspaceDesignerImport.convertItem()` then resolves the index from the model, locks
   the diagonal to the entry's size, and clears `model` / `aspect` so they
   don't survive into `roomObj.items`.
 
@@ -2468,7 +2476,7 @@ hardcoded specs, so existing rooms render identically.
   import). Round-trip identity rides the stageFloor pattern: the export
   id is prefixed `frontSpeaker~` in the microphones-bucket push, the
   key's `idRegex: '^frontSpeaker~'` gives it +100 in import scoring
-  (300 beats plain box's 200), and `wdItemToRoomObjItem()` strips the
+  (300 beats plain box's 200), and `workspaceDesignerImport.convertItem()` strips the
   prefix so the original UUID survives. **The workspaceKey entry MUST
   stay BELOW `workspaceKey.box`** — scoring ties keep the FIRST entry,
   so a generic WD box (200 vs 200) must resolve to `box`, not
@@ -3114,7 +3122,7 @@ adjustments:
    is emitted instead of the UUID so hand-edited WD JSON stays
    human-readable and round-trips don't break when the receiving file
    regenerates layer UUIDs. Default ('0') is implicit. Import resolves
-   the name back to a UUID via `resolveImportLayerName()` (creates a
+   the name back to a UUID via `workspaceDesignerImport.resolveImportLayerName()` (creates a
    custom layer if the name isn't already present).
 3. **`data_groupId` / `data_customItemId` pass through verbatim**, both
    of them, since this record is VRC's own and not a WD object. The vrcText restore runs **before** the
@@ -4363,7 +4371,7 @@ Three ingest points, all covered:
 |---|---|---|
 | Upload / drag-drop / paste / IDB replay | Guard at the top of `processBackgroundImageFile()` | Re-enters itself with the cleaned `File` under `options.svgSanitized`, so the IDB blob, the `roomObj` data URL, and every downstream export are all clean. A rejected SVG surfaces an `alertDialog` suggesting PNG/JPEG. |
 | `.vrc.json` import | `importJson()`, immediately before the `backgroundImageFile` branch | Sanitizes `roomObj.backgroundImageFile` in place. An empty result falls through to the pre-existing invalid-image branch (strip + IDB rehydration fallback). |
-| Workspace Designer import | `data.vrc.backgroundImageFile` block in `importWorkspaceDesignerFile()` | Same, and deletes the key outright when the SVG sanitizes to nothing. Only a WD file made before the export stopped sending the image still has this key. |
+| Workspace Designer import | `workspaceDesignerImport.convertDocument()` reads `data.vrc.backgroundImageFile`; `importWorkspaceDesignerFile()` installs it | Same, and deletes the key outright when the SVG sanitizes to nothing. Only a WD file made before the export stopped sending the image still has this key. |
 
 **Why `use` is re-allowed:** DOMPurify's default SVG profile strips
 `<use>`, but CAD-exported floor plans rely on it for symbol reuse, so

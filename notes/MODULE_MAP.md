@@ -1,0 +1,99 @@
+# JavaScript Module Map
+
+This is the current ownership map for application logic moving out of
+`js/roomcalc.js`. It distinguishes modules that exist from planned
+extractions. Update it with `AGENTS.md`, `CLAUDE.md`, affected feature notes,
+script order, and service worker precache entries whenever ownership changes.
+
+## Current script order
+
+The eager scripts in `RoomCalculator.html` load in this order:
+
+1. `js/version.js`
+2. `js/konva.min.js`
+3. `js/constants.js`
+4. `js/data/workspaceKey.js`
+5. `js/data/certifiedDisplays.js`
+6. `js/data/menuItemsAndMessages.js`
+7. `js/io/workspaceDesignerImport.js`
+8. `js/util/units.js`
+9. `js/migrations/ceilingKitMounts.js`
+10. `js/undoApply.js`
+11. `js/idbStorage.js`
+12. `js/templates.js`
+13. `js/roomcalc.js`
+
+The service worker precaches every eager script. Keep its list in sync with
+the HTML. The app has no build step and uses classic script tags.
+
+## Current ownership
+
+| Responsibility | Current module | Notes |
+|---|---|---|
+| Namespace and shared constants | `js/constants.js` | Boots `window.VRC`. |
+| Workspace Designer device mapping | `js/data/workspaceKey.js` | WD object keys and matching data. |
+| Certified display catalogue | `js/data/certifiedDisplays.js` | Append only because saved URLs use indexes. |
+| Workspace Designer import conversion | `js/io/workspaceDesignerImport.js` | Converts WD JSON into a staged VRC room result. It receives catalogs, geometry helpers, display values, layer helpers, and import-specific adapters through an explicit context. It does not update the live room, read the DOM, or draw the canvas. |
+| Workspace Designer import workflow | `js/roomcalc.js` | `importWorkspaceDesignerFile()` resets and prepares live state, applies returned UI flags and warnings, restores the original unit, then installs and draws the staged room. |
+| Workspace Designer export | `js/roomcalc.js` | `exportRoomObjToWorkspace()` and its local push helpers still own WD document creation. |
+| Unit conversion | `js/util/units.js` | Existing module. Some app state remains shared through classic script scope. |
+| Room persistence and canvas reconciliation | `js/roomcalc.js` | `roomObj` and the Konva graph remain coupled here. See `notes/TECH_NOTES.md` and `notes/TECH_NOTES_KONVA.md`. |
+| Shareable URL encoding | `js/roomcalc.js` | Format invariants are in `notes/URL_ENCODING.md`. |
+| Custom Item editing and library | `js/roomcalc.js`, `js/idbStorage.js` | Feature rules are in the Custom Item sections of `CLAUDE.md`. |
+| Layers, Groups, rendering, input, and boot | `js/roomcalc.js` | Extraction candidates remain under review as part of this refactor. |
+
+## Workspace Designer import contract
+
+`window.VRC.io.workspaceDesignerImport.convertDocument(workspaceObj,
+sourceRoom, context)` clones the prepared source room and returns:
+
+- `roomObj`: the staged room in meters.
+- `unknownObjects`: unrecognized WD objects found during conversion.
+- `warnings`: messages for the app workflow to display.
+- `ui.removeDefaultWalls` and `ui.addCeiling`: control states derived from
+  the imported document.
+- `showDualRoomVisionNotice`: whether to schedule the existing delayed notice.
+
+`sourceRoom` is the reset room after the app has prepared it in meters. The
+converter does not replace the live `roomObj`. The app applies the returned
+draft after the existing delay, restores feet when needed, then performs the
+same background image, deduplication, ordering, and draw steps.
+
+The import conversion rules remain in `notes/WORKSPACE_DESIGNER.md`. In
+particular, preserve the x/z/y coordinate mapping, meter conversion, flipped
+rotation sign, layer-name restoration, `data.vrc` group and Custom Item
+reconstruction, and unknown WD attribute preservation.
+
+## Planned extraction direction
+
+The long-term entry point is `js/main.js`, containing startup and cross-domain
+wiring. Rename `roomcalc.js` only after it has become that entry point.
+
+Extract around real rules, keeping current persisted data meanings and
+user-visible behavior:
+
+| Planned area | Candidate location | Primary reference |
+|---|---|---|
+| Workspace Designer export | `js/io/workspaceDesignerExport.js` | `notes/WORKSPACE_DESIGNER.md` |
+| Shareable URL codec | `js/io/shareableUrl.js` | `notes/URL_ENCODING.md` |
+| Custom Item library records and persistence | `js/state/customItemLibrary.js` | Custom Item Library in `CLAUDE.md` |
+| Room state and canvas reconciliation | `js/state/roomCanvas.js` | `notes/TECH_NOTES.md`, `notes/TECH_NOTES_KONVA.md` |
+| VRC layers | `js/state/layers.js` | VRC Layer System in `CLAUDE.md` |
+| Drawing and item rendering | `js/render/` | `notes/TECH_NOTES_KONVA.md` |
+| Pointer and keyboard interaction | `js/input/` | `notes/KEYBOARD_SHORTCUTS.md`, `notes/TECH_NOTES_KONVA.md` |
+
+These are targets, not existing modules. Revisit their exact seams as each
+slice begins. Do not create pass-through modules just to reproduce this list.
+
+## Agent context checklist
+
+When a function or data rule moves:
+
+1. Update this map and the owning feature note.
+2. Update `AGENTS.md` and the corresponding `CLAUDE.md` paths and function
+   references.
+3. Update eager script order in `RoomCalculator.html` and `sw.js`.
+4. Preserve the `data_*` four-place rule, the flat `roomObj.items` shape,
+   saved URL meanings, and Workspace Designer round-trip conventions.
+5. Bump `BUILD_VERSION` and check the app in a browser with the service worker
+   and its caches cleared.
