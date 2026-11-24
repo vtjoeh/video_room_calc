@@ -32307,136 +32307,22 @@ function exportRoomObjToWorkspace() {
     }
 
     function workspaceObjDisplayPush(item) {
-
-        let x, y;
-        let z = displayHeight / 1000;
-        let displayScale = item.data_diagonalInches / diagonalInches;
-        let attr = workspaceKey[item.data_deviceid];
-
-
-        if (item.data_deviceid === 'display21_9') {
-            z = displayHeight21_9 / 1000;
-            displayScale = item.data_diagonalInches / diagonalInches21_9;
-            item.role = 'ultrawide';
-
-        }
-
-        z = z * displayScale / 2; /* center of display */
-
-        if ('data_zPosition' in item) {
-            if (item.data_zPosition != "") {
-                z = item.data_zPosition + z;
-            };
-        }
-
-        if ('yOffset' in attr || 'xOffset' in attr || 'data_labelField' in item) {
-            let yOffset = 0;
-            let xOffset = 0;
-
-
-            if ('yOffset' in attr) yOffset = attr.yOffset;
-            if ('xOffset' in attr) xOffset = attr.xOffset;
-
-            if ('data_labelField' in item) {
-                let labelParsed = parseDataLabelFieldJson(item);
-                if (labelParsed) {
-                    xOffset = labelParsed.xOffset || xOffset;
-                    yOffset = labelParsed.yOffset || yOffset;
-                }
-            }
-
-            let newXY = findNewTransformationCoordinate(item, xOffset, yOffset);
-
-            item.y = newXY.y;
-            item.x = newXY.x;
-        }
-
-        x = (item.x - (roomObj2.room.roomWidth) / 2);
-        y = (item.y - (roomObj2.room.roomLength) / 2);
-
-        let workspaceItem = {
-            id: item.id,
-            "position": [
-                (swapXY ? x : y),
-                z,
-                (swapXY ? y : x)
-            ],
-            "rotation": [
-                ((item.data_tilt) * (Math.PI / 180)) || 0,
-                ((item.rotation) * -(Math.PI / 180)),
-                ((item.data_slant) * (Math.PI / 180)) || 0,
-            ],
-            size: item.data_diagonalInches,
-            "role": item.role
-        }
-
-        workspaceItem = { ...attr, ...workspaceItem };
-        delete workspaceItem.idRegex;
-
-        /* displayCustom: DISCAS attrs never leave the VRC, but a 21:9 aspect pick maps to WD's native ultrawide aspect. */
-        if (item.data_deviceid === 'displayCustom' && item.data_aspectRatio != null && Math.abs(item.data_aspectRatio - 2.33) < 0.01) {
-            workspaceItem.aspect = '21:9';
-        }
-
-        if ('data_role' in item && item.data_role) {
-            workspaceItem.role = item.data_role.value;
-        }
-
-        if ('data_color' in item && item.data_color) {
-            workspaceItem.color = item.data_color.value;
-        }
-
-        if ('data_mount' in item && item.data_mount) {
-            workspaceItem.mount = item.data_mount.value;
-        }
-
-        if (item.data_hiddenInDesigner) {
-            workspaceItem.hidden = true;
-        }
-
-
-        if ('data_labelField' in item) {
-            workspaceItem = parseDataLabelFieldJson(item, workspaceItem);
-        }
-
-        /* certifiedDisplay: emit the WD model/aspect/size from the picked
-         * catalogue entry. size is locked to the model, so the
-         * validateDisplaySizeAndModel guard below passes and the model
-         * survives the export (round-trips back to certifiedDisplay on
-         * import via the screen+model override). */
-        if (item.data_deviceid === 'certifiedDisplay' && item.data_certifiedDisplayIndex != null) {
-            const cdEntry = certifiedDisplays.find(d => d.index === Number(item.data_certifiedDisplayIndex));
-            if (cdEntry) {
-                workspaceItem.model = cdEntry.model;
-                workspaceItem.aspect = cdEntry.aspect;
-                workspaceItem.size = cdEntry.size;
-            }
-        }
-
-        if ('model' in workspaceItem && 'size' in workspaceItem) {
-
-            if (!validateDisplaySizeAndModel(workspaceItem.model, workspaceItem.size)) {
-                console.info('Model and size inches mismatch:', workspaceItem.model, workspaceItem.size, 'Removing model from display.');
-                delete workspaceItem.model;
-            }
-        }
-
-
-
-        if ('data_isItemOnStage' in item) {
-            workspaceItem.ignore = !item.data_isItemOnStage;
-        }
-
-        if ('yOffset' in workspaceItem) {
-            delete workspaceItem.yOffset;
-        }
-
-        if ('xOffset' in workspaceItem) {
-            delete workspaceItem.xOffset;
-        }
-
-        setLayerOnWorkspaceItem(workspaceItem, item);
-        setGroupOnWorkspaceItem(workspaceItem, item);
+        const workspaceItem = VRC.io.workspaceDesignerExport.encodeDisplayItem(item, {
+            displayHeight: displayHeight,
+            diagonalInches: diagonalInches,
+            displayHeight21_9: displayHeight21_9,
+            diagonalInches21_9: diagonalInches21_9,
+            workspaceKey: workspaceKey,
+            roomWidth: roomObj2.room.roomWidth,
+            roomLength: roomObj2.room.roomLength,
+            swapXY: swapXY,
+            parseDataLabelFieldJson: parseDataLabelFieldJson,
+            findNewTransformationCoordinate: findNewTransformationCoordinate,
+            certifiedDisplays: certifiedDisplays,
+            validateDisplaySizeAndModel: validateDisplaySizeAndModel,
+            setLayerOnWorkspaceItem: setLayerOnWorkspaceItem,
+            setGroupOnWorkspaceItem: setGroupOnWorkspaceItem,
+        });
         workspaceObj.customObjects.push(workspaceItem);
     }
 

@@ -18,9 +18,10 @@ and redraws. WD export orchestration and most object creation remain in
 
 VRC-only room metadata serialization for WD export lives in
 `js/io/workspaceDesignerRoomMetadata.js`. `exportRoomObjToWorkspace()`
-passes its room snapshot and rounding helper to that module. The `wdText`
-object converter lives in `js/io/workspaceDesignerExport.js`; the app
-supplies room dimensions and layer/group attachment helpers. Other WD object
+passes its room snapshot and rounding helper to that module. `wdText` and
+display object converters live in `js/io/workspaceDesignerExport.js`; the
+app supplies room dimensions, display constants, catalogue data, conversion
+and validation helpers, and layer/group attachment helpers. Other WD object
 creation and feature-specific child expansion remain in `roomcalc.js`.
 
 Companion files:
@@ -159,6 +160,7 @@ bundle on a hidden layer has no members left and is dropped on import.
 |---------|----------|
 | Per-object `groupId` encoder | `setGroupOnWorkspaceItem()` inside `exportRoomObjToWorkspace()`: `data_groupId \|\| data_customItemId`. Called by all the push helpers immediately before `workspaceObj.customObjects.push(workspaceItem)`, parent item children included |
 | `wdText` object encoder | `VRC.io.workspaceDesignerExport.encodeTextItem()` in `js/io/workspaceDesignerExport.js`; `workspaceObjTextPush()` in the app supplies room dimensions and attaches layer/group metadata before pushing the result |
+| Display object encoder | `VRC.io.workspaceDesignerExport.encodeDisplayItem()` in `js/io/workspaceDesignerExport.js`; `workspaceObjDisplayPush()` in the app supplies display constants, room dimensions, catalogue values, validation, geometry, and layer/group helpers before pushing the result |
 | `data.vrc.groups[]` / `data.vrc.customItems[]` encoders | `workspaceDesignerRoomMetadata.append()`. Reads the original room records because `convertToMeters()` drops bundles from the export clone, and scales feet to meters. The customItems block adds `customItemMembers` for nested members |
 | Per-object decoder | `workspaceDesignerImport.convertItem()`, right after the `layer` extraction |
 | Resolve and restore | `workspaceDesignerImport.convertDocument()` restores `data.vrc` groups and CustomItems; `importWorkspaceDesignerFile()` applies the returned room draft |

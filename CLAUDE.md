@@ -59,7 +59,7 @@ video_room_calculator/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
 │   │   ├── shareableUrl.js # ?x= token parser and per-item encoder (window.VRC.io.shareableUrl)
 │   │   ├── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
-│   │   └── workspaceDesignerExport.js # WD text object encoding (window.VRC.io.workspaceDesignerExport)
+│   │   └── workspaceDesignerExport.js # WD text and display object encoding (window.VRC.io.workspaceDesignerExport)
 │   ├── state/
 │   │   ├── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
 │   │   └── roomItems.js # Flat roomObj.items category reads, bucketing and deduplication
@@ -1388,7 +1388,7 @@ Two numeric normalizations run before serialization:
 |---------|----------|
 | `workspaceKey` definition (new schema fields) | `parentItem: true` + `childItemParts: [...]` in `js/data/workspaceKey.js` |
 | Export — pre-pass | `exportRoomObjToWorkspace()` in `js/roomcalc.js`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
-| Export — children dispatcher | `pushParentItemChildren(parent, wsKey)` (function declaration nested in `exportRoomObjToWorkspace()` so it hoists above the call site). Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) → `workspaceObjDisplayPush()` (panel sized from `data_diagonalInches`, defaulted to the device-def `diagonalInches`, width/height ignored; carries `data_role` / `data_color` / `data_mount`); **wall-class children** (cylinder / cylinderPole / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) → `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
+| Export — children dispatcher | `pushParentItemChildren(parent, wsKey)` (function declaration nested in `exportRoomObjToWorkspace()` so it hoists above the call site). Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) use `workspaceObjDisplayPush()`, which adapts `VRC.io.workspaceDesignerExport.encodeDisplayItem()` to emit the WD object; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
 | Export — parent metadata builder | `buildParentItemExportRecord(item)` (also nested in `exportRoomObjToWorkspace()`). Mirrors the `data.vrc.customItems[]` builder pattern; emits meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields (`data_tilt`, `data_slant`, `data_vHeight`, `data_fill`, `data_opacity`, `data_color`, `data_role`, `data_mount`, `data_hiddenInDesigner`, `data_labelField`) when present |
 | Import — drop children | `workspaceDesignerImport.convertDocument()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |
 | Import — restore parents | `workspaceDesignerImport.convertDocument()`, block immediately after the `data.vrc.dimensionLines` restore and BEFORE the `data.vrc.groups` / `data.vrc.customItems` restore (so the bundle-membership rebuild passes pick up the restored parent items). Resolves `layerName` via `workspaceDesignerImport.resolveImportLayerName()`, maps `group` → `data_groupId`, `customItem` → `data_customItemId` |
@@ -1619,7 +1619,7 @@ cleanly as long as the token carries its own number (it always does).
 ### Workspace Designer round-trip
 
 - `workspaceKey.certifiedDisplay = { objectType: 'screen', yOffset: -0.01 }`.
-- **Export** (`workspaceObjDisplayPush()`): looks up
+- **Export** (`VRC.io.workspaceDesignerExport.encodeDisplayItem()`, called by `workspaceObjDisplayPush()`): looks up
   `certifiedDisplays[data_certifiedDisplayIndex]` and sets
   `workspaceItem.model` / `aspect` / `size`. Because the size is locked
   to the model, the `validateDisplaySizeAndModel()` guard passes and the
@@ -2436,7 +2436,7 @@ mm per diagonal inch).
 
 Exports as a plain `screen` (`workspaceKey.displayCustom`); DISCAS
 attrs never leave the VRC. A 21:9 aspect pick maps to WD's native
-`aspect: '21:9'` in `workspaceObjDisplayPush()`. On import, plain WD
+`aspect: '21:9'` in `VRC.io.workspaceDesignerExport.encodeDisplayItem()`. On import, plain WD
 screens still resolve to `displaySngl_2` (scoring ties keep the first
 `workspaceKey` entry), so `displayCustom` never steals generic screen
 imports; a WD round-trip intentionally comes back as a standard
