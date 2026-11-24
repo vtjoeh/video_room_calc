@@ -3,12 +3,15 @@
 Canonical reference for the compressed shareable-link URL format used
 by `createShareableLink()` (encode) and `parseShortenedXYUrl()` (decode).
 
-The compact character stream parser and per-item token encoder live in
-`js/io/shareableUrl.js` as `window.VRC.io.shareableUrl.parseTokens()` and
-`encodeItem()`. The app passes `encodeItem()` an explicit context containing
-the catalogue, unit, URL reference maps, and conversion helpers.
-`createShareableLink()` assembles the room-level URL and
-`parseShortenedXYUrl()` in `js/roomcalc.js` maps token records into room state.
+The compact character stream parser, per-item token encoder, and room entity
+block encoder live in `js/io/shareableUrl.js` as
+`window.VRC.io.shareableUrl.parseTokens()`, `encodeItem()`, and
+`encodeRoomEntityBlocks()`. The app passes `encodeItem()` an explicit context
+containing the catalogue, unit, URL reference maps, and conversion helpers.
+The room entity encoder returns the `L`, `H`, and `J` blocks plus their
+reference maps. `createShareableLink()` in `js/roomcalc.js` assembles the
+remaining room tokens and final URL, while `parseShortenedXYUrl()` maps token
+records into room state.
 
 This file is a **lazy-loaded reference** — it is intentionally NOT in
 the always-applied workspace rules. Open it on demand when working on
@@ -670,7 +673,7 @@ Layer encoding is unchanged.
 | Concern | Location |
 |---------|----------|
 | Encoder map | `_groupUrlEncodeMap` global next to `_layerUrlEncodeMap` |
-| Encoder room-level | `createShareableLink()` — after `L{n}` block |
+| Encoder room-level | `VRC.io.shareableUrl.encodeRoomEntityBlocks()` |
 | Encoder item-level + `ll` suppression | `VRC.io.shareableUrl.encodeItem()` — before label tilde |
 | Parser room-level | `parseShortenedXYUrl()` — `else if (item.sid === "H")` branch |
 | Parser item-level | `parseShortenedXYUrl()` — `if ('s' in item)` after per-item `ll` |
@@ -758,7 +761,7 @@ H1x140y180w180h200~My+Group~J1x100y100w120h150~My+CustomItem~AB150a200s1t1~Bar~M
 | Concern | Location |
 |---------|----------|
 | Encoder map | `_customItemUrlEncodeMap` global next to `_groupUrlEncodeMap` |
-| Encoder room-level | `createShareableLink()` — immediately after the `H{n}` block emission |
+| Encoder room-level | `VRC.io.shareableUrl.encodeRoomEntityBlocks()` |
 | Encoder item-level + `ll` suppression | `VRC.io.shareableUrl.encodeItem()` — `itemHasCustomItemRef` branch alongside `itemHasGroupRef` |
 | Parser room-level | `parseShortenedXYUrl()` — `else if (item.sid === "J")` branch right after the `"H"` branch |
 | Parser item-level | `parseShortenedXYUrl()` — `if ('t' in item)` block right after the `if ('s' in item)` block |

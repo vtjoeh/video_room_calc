@@ -506,8 +506,113 @@ function encodeItem(item, prevTokens, context) {
     return { str: fullStr, tokens: tokens };
 }
 
+function encodeRoomEntityBlocks(layers, groups, customItems, items, offsetX, offsetY) {
+    let str = '';
+    const layerUrlEncodeMap = {};
+    const groupUrlEncodeMap = {};
+    const customItemUrlEncodeMap = {};
+
+    /* Reserved layers are omitted when they retain the parser's defaults. */
+    if (layers) {
+        layers.forEach(layer => {
+            if (layer.layerid === '0' || layer.layerid === '1') {
+                if (!layer.visible || layer.locked) {
+                    let layerStr = 'L' + layer.layerid;
+                    if (!layer.visible) layerStr += 'v0';
+                    if (layer.locked) layerStr += 'k1';
+                    str += layerStr;
+                }
+            }
+        });
+    }
+
+    /* Custom layers use consecutive URL numbers beginning at 20. */
+    let urlLayerNum = 20;
+    if (layers && layers.length > 2) {
+        layers.forEach(layer => {
+            if (layer.layerid !== '0' && layer.layerid !== '1') {
+                layerUrlEncodeMap[layer.layerid] = urlLayerNum;
+                let layerStr = 'L' + urlLayerNum;
+                if (!layer.visible) layerStr += 'v0';
+                if (layer.locked) layerStr += 'k1';
+                layerStr += '~' + encodeURIComponent(layer.name).replaceAll('%20', '+') + '~';
+                str += layerStr;
+                urlLayerNum++;
+            }
+        });
+    }
+
+    const groupsWithMembers = new Set();
+    items.forEach(item => {
+        if (item.data_groupId) groupsWithMembers.add(item.data_groupId);
+    });
+    let urlGroupNum = 1;
+    if (groups && groups.length) {
+        groups.forEach(group => {
+            if (!groupsWithMembers.has(group.groupid)) return;
+            groupUrlEncodeMap[group.groupid] = urlGroupNum;
+            let groupStr = 'H' + urlGroupNum;
+            groupStr += 'x' + Math.round(((group.x || 0) - offsetX) * 100);
+            if (group.y) groupStr += 'y' + Math.round((group.y - offsetY) * 100);
+            if (group.data_zPosition) groupStr += 'z' + Math.round(group.data_zPosition * 100);
+            groupStr += 'w' + Math.round((group.width || 0) * 100);
+            if (group.height) groupStr += 'h' + Math.round(group.height * 100);
+            if (group.data_layerId && group.data_layerId !== '0') {
+                if (group.data_layerId === '1') {
+                    groupStr += 'll1';
+                } else if (layerUrlEncodeMap[group.data_layerId] != null) {
+                    groupStr += 'll' + layerUrlEncodeMap[group.data_layerId];
+                }
+            }
+            if (group.rotation) groupStr += 'f' + Math.round(group.rotation * 10);
+            const safeName = group.name && group.name.trim() ? group.name : '';
+            groupStr += '~' + encodeURIComponent(safeName).replaceAll('%20', '+') + '~';
+            str += groupStr;
+            urlGroupNum++;
+        });
+    }
+
+    const customItemsWithMembers = new Set();
+    items.forEach(item => {
+        if (item.data_customItemId) customItemsWithMembers.add(item.data_customItemId);
+    });
+    let urlCustomItemNum = 1;
+    if (customItems && customItems.length) {
+        customItems.forEach(customItem => {
+            if (!customItemsWithMembers.has(customItem.customitemid)) return;
+            customItemUrlEncodeMap[customItem.customitemid] = urlCustomItemNum;
+            let customItemStr = 'J' + urlCustomItemNum;
+            customItemStr += 'x' + Math.round(((customItem.x || 0) - offsetX) * 100);
+            if (customItem.y) customItemStr += 'y' + Math.round((customItem.y - offsetY) * 100);
+            if (customItem.data_zPosition) customItemStr += 'z' + Math.round(customItem.data_zPosition * 100);
+            customItemStr += 'w' + Math.round((customItem.width || 0) * 100);
+            if (customItem.height) customItemStr += 'h' + Math.round(customItem.height * 100);
+            if (customItem.data_layerId && customItem.data_layerId !== '0') {
+                if (customItem.data_layerId === '1') {
+                    customItemStr += 'll1';
+                } else if (layerUrlEncodeMap[customItem.data_layerId] != null) {
+                    customItemStr += 'll' + layerUrlEncodeMap[customItem.data_layerId];
+                }
+            }
+            if (customItem.rotation) customItemStr += 'f' + Math.round(customItem.rotation * 10);
+            const safeName = customItem.name && customItem.name.trim() ? customItem.name : '';
+            customItemStr += '~' + encodeURIComponent(safeName).replaceAll('%20', '+') + '~';
+            str += customItemStr;
+            urlCustomItemNum++;
+        });
+    }
+
+    return {
+        str: str,
+        layerMap: layerUrlEncodeMap,
+        groupMap: groupUrlEncodeMap,
+        customItemMap: customItemUrlEncodeMap,
+    };
+}
+
     window.VRC.io.shareableUrl = {
         parseTokens: parseTokens,
         encodeItem: encodeItem,
+        encodeRoomEntityBlocks: encodeRoomEntityBlocks,
     };
 })();

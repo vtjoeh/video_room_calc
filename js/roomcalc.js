@@ -12737,105 +12737,18 @@ function createShareableLink() {
         })
     }
 
-    /* L0/L1 reserved layers: omit from URL when visible+unlocked (parser assumes defaults). */
-    if (roomObj.layers) {
-        roomObj.layers.forEach(layer => {
-            if (layer.layerid === '0' || layer.layerid === '1') {
-                if (!layer.visible || layer.locked) {
-                    let layerStr = 'L' + layer.layerid;
-                    if (!layer.visible) layerStr += 'v0';
-                    if (layer.locked) layerStr += 'k1';
-                    strUrlQuery2 += layerStr;
-                }
-            }
-        });
-    }
-
-    /* build layerId → URL number map for custom layers (skip '0'=Default and '1'=Ceiling) */
-    _layerUrlEncodeMap = {};
-    let urlLayerNum = 20;
-    if (roomObj.layers && roomObj.layers.length > 2) {
-        roomObj.layers.forEach(layer => {
-            if (layer.layerid !== '0' && layer.layerid !== '1') {
-                _layerUrlEncodeMap[layer.layerid] = urlLayerNum;
-                /* encode: L{num}[v0][k1]~name~ */
-                let layerStr = 'L' + urlLayerNum;
-                if (!layer.visible) layerStr += 'v0';
-                if (layer.locked) layerStr += 'k1';
-                layerStr += '~' + encodeURIComponent(layer.name).replaceAll('%20', '+') + '~';
-                strUrlQuery2 += layerStr;
-                urlLayerNum++;
-            }
-        });
-    }
-
-    /* H{n} group blocks: explicit bounds (async image load breaks member-derived bounds on first frame). Emit after L{n}, before items. */
-    _groupUrlEncodeMap = {};
-    _customItemUrlEncodeMap = {};
-    if (roomObj.groups && roomObj.groups.length) {
-        const groupsWithMembers = new Set();
-        linkSrc.items.forEach(it => {
-            if (it.data_groupId) groupsWithMembers.add(it.data_groupId);
-        });
-        let urlGroupNum = 1;
-        roomObj.groups.forEach(group => {
-            if (!groupsWithMembers.has(group.groupid)) return;
-            _groupUrlEncodeMap[group.groupid] = urlGroupNum;
-            let grpStr = 'H' + urlGroupNum;
-            grpStr += 'x' + Math.round(((group.x || 0) - linkSrc.offsetX) * 100);
-            if (group.y) grpStr += 'y' + Math.round((group.y - linkSrc.offsetY) * 100);
-            if (group.data_zPosition) grpStr += 'z' + Math.round(group.data_zPosition * 100);
-            grpStr += 'w' + Math.round((group.width || 0) * 100);
-            if (group.height) grpStr += 'h' + Math.round(group.height * 100);
-            if (group.data_layerId && group.data_layerId !== '0') {
-                if (group.data_layerId === '1') {
-                    grpStr += 'll1';
-                } else if (_layerUrlEncodeMap[group.data_layerId] != null) {
-                    grpStr += 'll' + _layerUrlEncodeMap[group.data_layerId];
-                }
-            }
-            if (group.rotation) {
-                grpStr += 'f' + Math.round(group.rotation * 10);
-            }
-            const safeName = group.name && group.name.trim() ? group.name : ('');
-            grpStr += '~' + encodeURIComponent(safeName).replaceAll('%20', '+') + '~';
-            strUrlQuery2 += grpStr;
-            urlGroupNum++;
-        });
-    }
-
-    /* J{n} customItem blocks — mirror H{n}; per-item ref is t{n}. */
-    if (roomObj.customItems && roomObj.customItems.length) {
-        const customItemsWithMembers = new Set();
-        linkSrc.items.forEach(it => {
-            if (it.data_customItemId) customItemsWithMembers.add(it.data_customItemId);
-        });
-        let urlCustomItemNum = 1;
-        roomObj.customItems.forEach(customItem => {
-            if (!customItemsWithMembers.has(customItem.customitemid)) return;
-            _customItemUrlEncodeMap[customItem.customitemid] = urlCustomItemNum;
-            let cStr = 'J' + urlCustomItemNum;
-            cStr += 'x' + Math.round(((customItem.x || 0) - linkSrc.offsetX) * 100);
-            if (customItem.y) cStr += 'y' + Math.round((customItem.y - linkSrc.offsetY) * 100);
-            if (customItem.data_zPosition) cStr += 'z' + Math.round(customItem.data_zPosition * 100);
-            cStr += 'w' + Math.round((customItem.width || 0) * 100);
-            if (customItem.height) cStr += 'h' + Math.round(customItem.height * 100);
-            if (customItem.data_layerId && customItem.data_layerId !== '0') {
-                if (customItem.data_layerId === '1') {
-                    cStr += 'll1';
-                } else if (_layerUrlEncodeMap[customItem.data_layerId] != null) {
-                    cStr += 'll' + _layerUrlEncodeMap[customItem.data_layerId];
-                }
-            }
-            if (customItem.rotation) {
-                cStr += 'f' + Math.round(customItem.rotation * 10);
-            }
-            const safeCName = customItem.name && customItem.name.trim() ? customItem.name : ('');
-            cStr += '~' + encodeURIComponent(safeCName).replaceAll('%20', '+') + '~';
-            strUrlQuery2 += cStr;
-            urlCustomItemNum++;
-        });
-    }
+    const roomEntityBlocks = VRC.io.shareableUrl.encodeRoomEntityBlocks(
+        roomObj.layers,
+        roomObj.groups,
+        roomObj.customItems,
+        linkSrc.items,
+        linkSrc.offsetX,
+        linkSrc.offsetY
+    );
+    strUrlQuery2 += roomEntityBlocks.str;
+    _layerUrlEncodeMap = roomEntityBlocks.layerMap;
+    _groupUrlEncodeMap = roomEntityBlocks.groupMap;
+    _customItemUrlEncodeMap = roomEntityBlocks.customItemMap;
 
     let prevTokens = null; /* tokens of the last actually-emitted item (drives `_` repeat diff) */
     const encoderContext = createShareableUrlEncoderContext();
