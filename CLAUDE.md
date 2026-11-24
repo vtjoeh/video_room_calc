@@ -3905,9 +3905,10 @@ does NOT include the library; loading a room JSON does NOT auto-add its
 embedded customItems to the library. Library membership is **explicit**
 and per-template, gated on the actions in the table above.
 
-`js/state/customItemLibrary.js` owns the record name fallback, member lookup,
-part geometry normalization, meter conversion, field allow-lists, and
-membership cache. Thumbnail rendering lives in
+`js/state/customItemLibrary.js` owns the record name fallback, room array
+initialization, template ID backfill, member lookup, part geometry
+normalization, meter conversion, field allow-lists, and membership cache.
+Thumbnail rendering lives in
 `js/render/customItemThumbnail.js`. Library menu population, including
 unnamed-record filtering and newest-first ordering, lives in
 `js/render/customItemMenu.js`. Tile construction, drag and insert behavior,

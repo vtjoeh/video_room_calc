@@ -1139,22 +1139,13 @@ function getCustomItemById(customItemId) {
 
 function ensureCustomItems(obj) {
     const target = obj || roomObj;
-    if (!target.customItems) target.customItems = [];
+    VRC.state.customItemLibrary.ensureCustomItems(target);
 }
 
 /* Backfill customItemBaseId on any customItem lacking one. Idempotent. */
 function ensureCustomItemBaseIds(obj) {
     const target = obj || roomObj;
-    if (!target || !Array.isArray(target.customItems)) return 0;
-    let assigned = 0;
-    target.customItems.forEach(c => {
-        if (!c) return;
-        if (!c.customItemBaseId) {
-            c.customItemBaseId = crypto.randomUUID();
-            assigned++;
-        }
-    });
-    return assigned;
+    return VRC.state.customItemLibrary.ensureCustomItemBaseIds(target, () => crypto.randomUUID());
 }
 
 /* Remove the sidebar tile and surface the empty-state banner when the grid becomes empty. */

@@ -92,6 +92,23 @@
         return String(rec.customItemName || rec.data_labelField || '');
     }
 
+    function ensureCustomItems(room) {
+        if (!room.customItems) room.customItems = [];
+    }
+
+    function ensureCustomItemBaseIds(room, randomUUID) {
+        if (!room || !Array.isArray(room.customItems)) return 0;
+        let assigned = 0;
+        room.customItems.forEach(customItem => {
+            if (!customItem) return;
+            if (!customItem.customItemBaseId) {
+                customItem.customItemBaseId = randomUUID();
+                assigned++;
+            }
+        });
+        return assigned;
+    }
+
     /* Build serializable export record for a customItem (METERS, menuImage empty); null on missing baseId or empty members. */
     function buildExportRecord(customItem, room, deviceTypes) {
         if (!customItem || !customItem.customItemBaseId) return null;
@@ -208,6 +225,8 @@
         partVerbatimFields: CUSTOM_ITEM_PART_VERBATIM_FIELDS,
         partUnitScaledFields: CUSTOM_ITEM_UNIT_SCALED_PART_FIELDS,
         getRecordName: getCustomItemRecordName,
+        ensureCustomItems: ensureCustomItems,
+        ensureCustomItemBaseIds: ensureCustomItemBaseIds,
         findRoomItemByUuid: findRoomItemByUuid,
         buildExportRecord: buildExportRecord,
         getLibraryIds: getLibraryIds,
