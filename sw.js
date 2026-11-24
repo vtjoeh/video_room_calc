@@ -46,6 +46,7 @@ const PRECACHE_ASSETS = [
   './js/io/workspaceDesignerImport.js',
   './js/io/shareableUrl.js',
   './js/io/workspaceDesignerRoomMetadata.js',
+  './js/io/workspaceDesignerExport.js',
   './js/state/customItemLibrary.js',
   './js/state/roomItems.js',
   './js/render/customItemThumbnail.js',

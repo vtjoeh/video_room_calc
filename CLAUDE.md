@@ -58,7 +58,8 @@ video_room_calculator/
 │   ├── io/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
 │   │   ├── shareableUrl.js # ?x= token parser and per-item encoder (window.VRC.io.shareableUrl)
-│   │   └── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
+│   │   ├── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
+│   │   └── workspaceDesignerExport.js # WD text object encoding (window.VRC.io.workspaceDesignerExport)
 │   ├── state/
 │   │   ├── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
 │   │   └── roomItems.js # Flat roomObj.items category reads, bucketing and deduplication
@@ -95,6 +96,7 @@ The eager-loaded `<script>` order is `version.js` → `konva.min.js` →
 `constants.js` → `data/workspaceKey.js` → `data/certifiedDisplays.js` →
 `data/menuItemsAndMessages.js` → `io/workspaceDesignerImport.js` →
 `io/shareableUrl.js` → `io/workspaceDesignerRoomMetadata.js` →
+`io/workspaceDesignerExport.js` →
 `state/customItemLibrary.js` → `state/roomItems.js` →
 `render/customItemThumbnail.js` → `util/units.js` →
 `migrations/ceilingKitMounts.js` → `undoApply.js` → `idbStorage.js` →
