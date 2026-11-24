@@ -13855,42 +13855,18 @@ function dragEndCustomItemTile(event, record, displayName) {
 function populateCustomItemsMenuContainer() {
     const container = document.getElementById('customItemsMenuContainer');
     const empty = document.getElementById('customItemsEmptyState');
-    if (!container) return;
-
-    if (!window.idbStore || typeof window.idbStore.customItemGetAll !== 'function') {
-        container.innerHTML = '';
-        if (empty) empty.style.display = 'block';
-        return;
-    }
-
-    window.idbStore.customItemGetAll().then(function (records) {
-        const list = Array.isArray(records) ? records : [];
-        /* Canvas-only unnamed bundles — skip library grid. */
-        const named = list.filter(function (rec) {
-            const n = VRC.state.customItemLibrary.getRecordName(rec);
-            return rec && String(n).trim().length > 0;
-        });
-        /* Newest-first by updatedAt (ISO 8601). */
-        named.sort(function (a, b) {
-            const ka = String(a.updatedAt || a.addedAt || '');
-            const kb = String(b.updatedAt || b.addedAt || '');
-            return kb.localeCompare(ka);
-        });
-
-        container.innerHTML = '';
-        named.forEach(function (rec) {
-            container.appendChild(buildCustomItemTile(rec, { onClick: 'drag' }));
-        });
-
-        if (empty) empty.style.display = named.length ? 'none' : 'block';
-
-        /* Re-apply search filter if user typed before async IDB returned. */
-        const searchInput = document.getElementById('equipmentSearch');
-        if (searchInput && searchInput.value && searchInput.value.trim().length >= 2) {
-            onEquipmentSearchChange({ target: searchInput });
-        }
-    }).catch(function (e) {
-        console.warn('[customItemLibrary] sidebar fetch failed:', e && e.message);
+    VRC.render.customItemMenu.populate(container, empty, window.idbStore, {
+        getRecordName: VRC.state.customItemLibrary.getRecordName,
+        createTile: function (record) {
+            return buildCustomItemTile(record, { onClick: 'drag' });
+        },
+        afterRender: function () {
+            /* Re-apply search if the user typed before async IDB returned. */
+            const searchInput = document.getElementById('equipmentSearch');
+            if (searchInput && searchInput.value && searchInput.value.trim().length >= 2) {
+                onEquipmentSearchChange({ target: searchInput });
+            }
+        },
     });
 }
 

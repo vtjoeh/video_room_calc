@@ -64,7 +64,8 @@ video_room_calculator/
 │   │   ├── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
 │   │   └── roomItems.js # Flat roomObj.items category reads, bucketing and deduplication
 │   ├── render/
-│   │   └── customItemThumbnail.js # Konva thumbnail rendering for Custom Item library records
+│   │   ├── customItemThumbnail.js # Konva thumbnail rendering for Custom Item library records
+│   │   └── customItemMenu.js # Named record filtering, newest-first ordering, and library menu population
 │   ├── roomcalc.js          # App entry and remaining application logic (~35,000 lines; modular refactor in progress)
 │   ├── templates.js         # Pre-built room templates             (eager-loaded so the New Room dialog opens with tiles populated)
 │   ├── qrcode.js            # QR code generation                   (lazy-loaded — first QR render)
@@ -96,9 +97,9 @@ The eager-loaded `<script>` order is `version.js` → `konva.min.js` →
 `constants.js` → `data/workspaceKey.js` → `data/certifiedDisplays.js` →
 `data/menuItemsAndMessages.js` → `io/workspaceDesignerImport.js` →
 `io/shareableUrl.js` → `io/workspaceDesignerRoomMetadata.js` →
-`io/workspaceDesignerExport.js` →
-`state/customItemLibrary.js` → `state/roomItems.js` →
-`render/customItemThumbnail.js` → `util/units.js` →
+`io/workspaceDesignerExport.js` → `state/customItemLibrary.js` →
+`state/roomItems.js` → `render/customItemThumbnail.js` →
+`render/customItemMenu.js` → `util/units.js` →
 `migrations/ceilingKitMounts.js` → `undoApply.js` → `idbStorage.js` →
 `templates.js` → `roomcalc.js`. The full current list is in
 `notes/MODULE_MAP.md`. `version.js` is the
@@ -3907,8 +3908,11 @@ and per-template, gated on the actions in the table above.
 `js/state/customItemLibrary.js` owns the record name fallback, member lookup,
 part geometry normalization, meter conversion, field allow-lists, and
 membership cache. Thumbnail rendering lives in
-`js/render/customItemThumbnail.js`. The dialog, IndexedDB writes, and room
-editing workflow remain in `js/roomcalc.js` and `js/idbStorage.js`. See
+`js/render/customItemThumbnail.js`. Library menu population, including
+unnamed-record filtering and newest-first ordering, lives in
+`js/render/customItemMenu.js`. Tile construction, drag and insert behavior,
+the dialog, IndexedDB writes, and room editing workflow remain in
+`js/roomcalc.js` and `js/idbStorage.js`. See
 `notes/MODULE_MAP.md` for the current split.
 
 ### Strict-family model: one template, many instances

@@ -39,7 +39,7 @@ count.
 | Anything Konva | `notes/TECH_NOTES_KONVA.md`, then `notes/KONVA.md` |
 | Shareable links (`?x=`) | `notes/URL_ENCODING.md`, then `notes/MODULE_MAP.md` |
 | Workspace Designer import and export | `notes/WORKSPACE_DESIGNER.md`, then `notes/MODULE_MAP.md` |
-| Custom Item record format and library rules | Custom Item sections in `CLAUDE.md`, then `notes/MODULE_MAP.md` |
+| Custom Item record format, library rules, and menu rendering | Custom Item sections in `CLAUDE.md`, then `notes/MODULE_MAP.md` |
 | Flat `roomObj.items` classification and reconciliation | `CLAUDE.md` flat item section, then `notes/MODULE_MAP.md` |
 | RoomOS xConfiguration import and export | `notes/XCONFIG.md` |
 | CAD DXF export | `notes/DXF_EXPORT.md` |
