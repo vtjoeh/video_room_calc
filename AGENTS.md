@@ -42,6 +42,7 @@ count.
 | Custom Item record format, library rules, and menu rendering | Custom Item sections in `CLAUDE.md`, then `notes/MODULE_MAP.md` |
 | Flat `roomObj.items` classification and reconciliation | `CLAUDE.md` flat item section, then `notes/MODULE_MAP.md` |
 | VRC layer data rules and canvas layer behavior | VRC Layer System in `CLAUDE.md`, then `notes/MODULE_MAP.md` |
+| Custom Window Wall geometry and Workspace Designer round-trip | Custom Window Wall in `CLAUDE.md`, `notes/WORKSPACE_DESIGNER.md`, then `notes/MODULE_MAP.md` |
 | RoomOS xConfiguration import and export | `notes/XCONFIG.md` |
 | CAD DXF export | `notes/DXF_EXPORT.md` |
 | Room Parts, multi room floor plans | `notes/MULTI_ROOM_FLOOR_PLAN.md` |

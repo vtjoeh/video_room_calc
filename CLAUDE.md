@@ -63,13 +63,14 @@ video_room_calculator/
 │   │   ├── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
 │   │   └── workspaceDesignerExport.js # WD text, display, table, furniture, and wall object encoding (window.VRC.io.workspaceDesignerExport)
 │   ├── state/
+│   │   ├── customWindowWalls.js # Custom Window Wall segment geometry and export pruning (window.VRC.state.customWindowWalls)
 │   │   ├── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
 │   │   ├── roomItems.js # Flat roomObj.items category reads, bucketing and deduplication
 │   │   └── layers.js # VRC layer defaults, lookups, visibility decisions, and URL numbering
 │   ├── render/
 │   │   ├── customItemThumbnail.js # Konva thumbnail rendering for Custom Item library records
 │   │   └── customItemMenu.js # Named record filtering, newest-first ordering, and library menu population
-│   ├── roomcalc.js          # App entry and remaining application logic (~35,000 lines; modular refactor in progress)
+│   ├── roomcalc.js          # App entry and remaining application logic (~33,000 lines; modular refactor in progress)
 │   ├── templates.js         # Pre-built room templates             (eager-loaded so the New Room dialog opens with tiles populated)
 │   ├── qrcode.js            # QR code generation                   (lazy-loaded — first QR render)
 │   ├── drpDownOverride.js   # Dropdown UI for RoomOS               (lazy-loaded — RoomOS only)
@@ -102,7 +103,8 @@ The eager-loaded `<script>` order is `version.js` → `konva.min.js` →
 `io/shareableUrlValues.js` → `io/shareableUrl.js` → `io/shareableUrlState.js` →
 `io/workspaceDesignerRoomMetadata.js` →
 `io/workspaceDesignerExport.js` → `state/customItemLibrary.js` →
-`state/roomItems.js` → `state/layers.js` → `render/customItemThumbnail.js` →
+`state/roomItems.js` → `state/layers.js` → `state/customWindowWalls.js` →
+`render/customItemThumbnail.js` →
 `render/customItemMenu.js` → `util/units.js` →
 `migrations/ceilingKitMounts.js` → `undoApply.js` → `idbStorage.js` →
 `templates.js` → `roomcalc.js`. The full current list is in
@@ -1685,8 +1687,8 @@ so a fresh wall reads `[]`. Any future control that mirrors per-item
 state into a shared hidden field needs the same treatment: **clear it
 on every selection change, not only when the field is relevant.**
 
-**Solid wall segments are DERIVED, never stored.** `computeCustomWindowSegments(runUnit,
-windows)` (near `ceilingPoleDerivedHeight`, top of `js/roomcalc.js`) sorts
+**Solid wall segments are DERIVED, never stored.** `VRC.state.customWindowWalls.computeSegments(runUnit, windows)` in
+`js/state/customWindowWalls.js` sorts
 the array by `distFromLeft` and returns the ordered list of spans —
 solid gaps plus each window/frame span — shared by the canvas
 `sceneFunc` and the WD export child builder so both always agree.
@@ -1759,7 +1761,7 @@ it does NOT delete that record — `data_customWindows` is edited
 exclusively through the Window Editor, and the main canvas resize
 handle has no view into per-record geometry to reconcile against. The
 stale record is harmless on the canvas itself:
-`computeCustomWindowSegments()` already clamps `start`/`end` to
+`VRC.state.customWindowWalls.computeSegments()` already clamps `start`/`end` to
 `[0, runUnit]`, so a record with `distFromLeft >= runUnit` (the item's
 current `height`) contributes a zero-length segment and is invisible
 in both the 2D sceneFunc and the WD child-segment export. But it still
@@ -1767,8 +1769,8 @@ rides along as dead data forever once the wall is shortened again
 after being lengthened, or if the room is inspected via `.vrc.json` /
 the Window Editor's own record list.
 
-`pruneOrphanedCustomWindowsForExport(items)` (next to
-`computeCustomWindowSegments`, top of `js/roomcalc.js`) drops any
+`VRC.state.customWindowWalls.pruneForExport(items)` in
+`js/state/customWindowWalls.js` drops any
 `data_customWindows` record whose `distFromLeft >= item.height` —
 the same "invisible" test the segment builder already applies,
 made explicit and run once at read time instead of live-editing the
@@ -1870,7 +1872,7 @@ encoding" for the full format table and worked examples.
   Source of truth for lossless round-trip.
 - **Children**: `pushCustomWindowWallChildren(parent)` (next to
   `pushCeilingGridChildren`, nested in `exportRoomObjToWorkspace()`)
-  walks `computeCustomWindowSegments()` and pushes each span via the
+  walks `VRC.state.customWindowWalls.computeSegments()` and pushes each span via the
   shared `workspaceObjWallPush()` with a synthetic `wallStd`-typed
   item. A window/frame band can yield up to 3 children: solid-below
   (skipped when `baseZ === 0` — this is what makes Door Frame's "no
@@ -2238,7 +2240,7 @@ room unit.
 **"Window Frame" → "Open Window" (display only).** `typeLabel()` and
 the toolbar's `#vrcweInsertFrame` button/tooltip now say "Open
 Window"; the wire-format `type: 'windowFrame'` value, and every
-internal reference to it (`computeCustomWindowSegments`,
+internal reference to it (`VRC.state.customWindowWalls.computeSegments()`,
 `pushCustomWindowWallChildren`, CLAUDE.md's own "Door Frame vs Window
 Frame" section above), are unchanged. Mirrors the earlier Door →
 "Open Doorway" rename (same pattern: GUI label only).

@@ -24,14 +24,15 @@ The eager scripts in `RoomCalculator.html` load in this order:
 13. `js/state/customItemLibrary.js`
 14. `js/state/roomItems.js`
 15. `js/state/layers.js`
-16. `js/render/customItemThumbnail.js`
-17. `js/render/customItemMenu.js`
-18. `js/util/units.js`
-19. `js/migrations/ceilingKitMounts.js`
-20. `js/undoApply.js`
-21. `js/idbStorage.js`
-22. `js/templates.js`
-23. `js/roomcalc.js`
+16. `js/state/customWindowWalls.js`
+17. `js/render/customItemThumbnail.js`
+18. `js/render/customItemMenu.js`
+19. `js/util/units.js`
+20. `js/migrations/ceilingKitMounts.js`
+21. `js/undoApply.js`
+22. `js/idbStorage.js`
+23. `js/templates.js`
+24. `js/roomcalc.js`
 
 The service worker precaches every eager script. Keep its list in sync with
 the HTML. The app has no build step and uses classic script tags.
@@ -52,6 +53,7 @@ the HTML. The app has no build step and uses classic script tags.
 | Shareable URL room entity state mapping | `js/io/shareableUrlState.js` | Applies parsed room header, visibility, wall, layer, Group, Custom Item, and per-item tokens to the supplied room object, then rebuilds Group and Custom Item membership. DOM sanitization, catalogue access, value decoders from `shareableUrlValues`, UUID generation, and room initialization helpers arrive through an explicit context. |
 | Custom Item library record model and membership cache | `js/state/customItemLibrary.js` | Resolves legacy and current names, initializes room membership state, backfills template IDs, finds members, normalizes part geometry, serializes records in meters with explicit field allow-lists, and owns the IDB-hydrated membership set. UI, thumbnail rendering, and IDB writes remain app responsibilities. |
 | Flat room item classification and reconciliation | `js/state/roomItems.js` | Buckets `roomObj.items` by catalogue `parentGroup`, provides category reads, and removes duplicate item IDs while preserving first occurrence. Receives room and catalogue explicitly. |
+| Custom Window Wall geometry and export pruning | `js/state/customWindowWalls.js` | Derives ordered solid/window/frame spans for both canvas and Workspace Designer rendering, and removes out-of-run window records from export snapshots without mutating live items. |
 | VRC layer model rules | `js/state/layers.js` | Owns reserved layer defaults, layer lookup, hidden and locked membership queries, hidden layer filtering for export, and shareable URL number allocation. The app supplies the live layer array explicitly; canvas effects and UI remain in `js/roomcalc.js`. |
 | Custom Item thumbnail rendering | `js/render/customItemThumbnail.js` | Builds the 100×100 PNG from library parts. The app provides Konva, DOM, device catalogue, image constructor, asset path, and z-order through an explicit context. |
 | Custom Item library menu population | `js/render/customItemMenu.js` | Filters unnamed records, sorts named templates newest first, renders the empty state, and appends tiles supplied by the app. The app supplies IndexedDB, tile construction, and search reapplication through an explicit context. |

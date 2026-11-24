@@ -52,6 +52,7 @@ const PRECACHE_ASSETS = [
   './js/state/customItemLibrary.js',
   './js/state/roomItems.js',
   './js/state/layers.js',
+  './js/state/customWindowWalls.js',
   './js/render/customItemThumbnail.js',
   './js/render/customItemMenu.js',
   './assets/momentum-icons.css',

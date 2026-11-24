@@ -269,49 +269,6 @@ function ceilingPoleDerivedHeight(baseZ) {
     return Math.max(0.01, round(ceilH - (Number(baseZ) || 0)));
 }
 
-/* wallCustomWindow: derive the ordered list of segments along the wall's run (current unit,
- * same unit as `windows` records) — solid wall fills every gap between window/frame spans.
- * Shared by the canvas sceneFunc and the WD export child builder, so both always agree. */
-function computeCustomWindowSegments(runUnit, windows) {
-    const list = Array.isArray(windows)
-        ? windows.slice().sort((a, b) => (Number(a.distFromLeft) || 0) - (Number(b.distFromLeft) || 0))
-        : [];
-    const segments = [];
-    let cursor = 0;
-    list.forEach(w => {
-        const start = Math.max(0, Math.min(runUnit, Number(w.distFromLeft) || 0));
-        const end = Math.max(start, Math.min(runUnit, start + (Number(w.width) || 0)));
-        if (start > cursor) segments.push({ start: cursor, end: start, kind: 'solid' });
-        if (end > start) segments.push({ start: start, end: end, kind: w.type || 'window', record: w });
-        cursor = Math.max(cursor, end);
-    });
-    if (cursor < runUnit) segments.push({ start: cursor, end: runUnit, kind: 'solid' });
-    return segments;
-}
-
-/* wallCustomWindow: drop data_customWindows records that start at or beyond the wall's current
- * run length (item.height) — the same "invisible" test computeCustomWindowSegments already applies
- * per-record, made explicit so export paths (shareable link, .vrc.json download) don't carry stale
- * window/frame records left behind after the wall was shortened. Non-destructive: returns the same
- * array reference when nothing needed pruning, otherwise a new array with shallow-cloned wallCustomWindow
- * items so callers holding a live roomObj.items reference (e.g. createShareableLink's non-room-part
- * path) are never mutated in place. */
-function pruneOrphanedCustomWindowsForExport(items) {
-    if (!Array.isArray(items)) return items;
-    let changed = false;
-    const out = items.map(item => {
-        if (item.data_deviceid !== 'wallCustomWindow' || !Array.isArray(item.data_customWindows) || item.data_customWindows.length === 0) {
-            return item;
-        }
-        const runUnit = Number(item.height) || 0;
-        const pruned = item.data_customWindows.filter(w => (Number(w.distFromLeft) || 0) < runUnit);
-        if (pruned.length === item.data_customWindows.length) return item;
-        changed = true;
-        return { ...item, data_customWindows: pruned };
-    });
-    return changed ? out : items;
-}
-
 /* Settings-tab toggle for the sticky multiRoomFloorPlanMode flag; both directions are confirm-guarded and cancel reverts the checkbox. */
 function toggleMultiRoomFloorPlanMode(event) {
     let checkbox = document.getElementById('multiRoomFloorPlanModeCheckBox');
@@ -11971,7 +11928,7 @@ function createShareableLink() {
 
     listItemsOffStage();
     const linkSrc = buildRoomModeLinkSource();
-    linkSrc.items = pruneOrphanedCustomWindowsForExport(linkSrc.items);
+    linkSrc.items = window.VRC.state.customWindowWalls.pruneForExport(linkSrc.items);
     let strUrlQuery2 = VRC.io.shareableUrl.encodeRoomHeader({
         unit: roomObj.unit,
         roomWidth: linkSrc.roomWidth,
@@ -16009,7 +15966,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                 const w = shape.width();
                 const h = shape.height();
                 const runUnit = h / scale;
-                const segments = computeCustomWindowSegments(runUnit, shape.data_customWindows);
+                const segments = window.VRC.state.customWindowWalls.computeSegments(runUnit, shape.data_customWindows);
                 const solidFill = shape.data_fill || 'gray';
                 segments.forEach(seg => {
                     const y0 = seg.start * scale;
@@ -31370,7 +31327,7 @@ function exportRoomObjToWorkspace() {
             workspaceObjWallPush(synth);
         };
 
-        const segments = computeCustomWindowSegments(runTotal, parent.data_customWindows);
+        const segments = window.VRC.state.customWindowWalls.computeSegments(runTotal, parent.data_customWindows);
         segments.forEach(seg => {
             const spanH = seg.end - seg.start;
             if (seg.kind === 'solid') {
@@ -31733,7 +31690,7 @@ function buildRoomObjJsonPayload() {
     let roomObj2 = structuredClone(roomObj);
     delete roomObj2.room;
     delete roomObj2.trNodes;
-    roomObj2.items = pruneOrphanedCustomWindowsForExport(roomObj2.items);
+    roomObj2.items = window.VRC.state.customWindowWalls.pruneForExport(roomObj2.items);
     let roomItems = {};
     roomItems.room = {};
     roomItems.name = roomObj.name;
