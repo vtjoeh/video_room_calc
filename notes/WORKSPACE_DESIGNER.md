@@ -22,8 +22,10 @@ passes its room snapshot and rounding helper to that module. `wdText`, display, 
 live in `js/io/workspaceDesignerExport.js`; the app supplies room dimensions,
 display constants, catalogue data, center and transform helpers, validation,
 SVG normalization, display child encoding, and layer/group attachment helpers.
-Room-level orchestration and feature-specific child expansion remain in
-`roomcalc.js`.
+Room-level orchestration and remaining item dispatch stay in `roomcalc.js`.
+Synthetic child builders for Parent Items, Ceiling Grids, Custom Window Walls,
+and Room Part default walls live in
+`js/io/workspaceDesignerExportChildren.js` and receive an explicit context.
 
 Companion files:
 - `../CLAUDE.md` — user-facing dev reference (has a short stub linking
@@ -397,9 +399,9 @@ shading — orthogonal to the round-trip.
 |---------|----------|
 | Device registration (parent) | Whatever array the device naturally belongs to — e.g. `genericSecurityCamera` is in the `microphones` array in `js/roomcalc.js` |
 | `workspaceKey` mapping | `workspaceKey.<deviceid> = { parentItem: true, childItemParts: [...] }` in `js/data/workspaceKey.js` |
-| Export — pre-pass | `exportRoomObjToWorkspace()` in `js/roomcalc.js`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket, invokes `pushParentItemChildren()` for flagged items, collects metadata into `workspaceObj.data.vrc.parentItems` |
-| Export — children dispatcher | `pushParentItemChildren(parent, wsKey)` (function declaration nested inside `exportRoomObjToWorkspace()` so it hoists above the call site). Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'` — `displaySngl_2`, `displayScreen_2`, `projector`, etc.) go through `workspaceObjDisplayPush()`, which sizes the panel from `data_diagonalInches` (defaulted to the device-def `diagonalInches` when the template omits it) and ignores width/height; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Both paths tag the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Display children carry `data_diagonalInches` / `data_role` / `data_color` / `data_mount` from the template (these are in the orange-button whitelist AND the `synth` field copy). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
-| Export — parent metadata | `buildParentItemExportRecord(item)` (also nested in `exportRoomObjToWorkspace()`). Mirrors the `data.vrc.customItems[]` builder — meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields |
+| Export — pre-pass | `exportRoomObjToWorkspace()` in `js/roomcalc.js`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket, invokes `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` for flagged items, collects metadata into `workspaceObj.data.vrc.parentItems` |
+| Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'` — `displaySngl_2`, `displayScreen_2`, `projector`, etc.) go through `workspaceObjDisplayPush()`, which sizes the panel from `data_diagonalInches` (defaulted to the device-def `diagonalInches` when the template omits it) and ignores width/height; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Both paths tag the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Display children carry `data_diagonalInches` / `data_role` / `data_color` / `data_mount` from the template (these are in the orange-button whitelist AND the `synth` field copy). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
+| Export — parent metadata | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder, meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields |
 | Import — drop children | `workspaceDesignerImport.convertDocument()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |
 | Import — restore parents | `workspaceDesignerImport.convertDocument()`, block immediately after the `data.vrc.dimensionLines` restore and BEFORE the `data.vrc.groups` restore (so groupMembers / customItemMembers rebuild passes pick up the restored parent items). Resolves `layerName` to a layerid via `workspaceDesignerImport.resolveImportLayerName()`, maps `group` → `data_groupId`, `customItem` → `data_customItemId` |
 | Hidden VRC layer drop | `removeHiddenLayerItemsForExport()` (unchanged) — drops the parent before the parentItem pre-pass runs, so children are never emitted |
@@ -442,8 +444,8 @@ Each grid-line box in `customObjects[]`:
 | Concern | Location |
 |---------|----------|
 | Device def | `boxes` array in `js/roomcalc.js` (`id:'ceilingGrid'`, `key:'WS'`, `configurableColor:true`, `wdOpacity:true`, `default_vHeight:2500`) |
-| Export — dispatch | `wdBuckets.boxes` loop in `exportRoomObjToWorkspace()` — `ceilingGrid` branch calls `pushCeilingGridChildren(item)` instead of `workspaceObjWallPush` |
-| Export — children | `pushCeilingGridChildren(parent)` (nested in `exportRoomObjToWorkspace()`, beside `pushParentItemChildren`) — synthesizes one `box` per line and dispatches through `workspaceObjWallPush` |
+| Export — dispatch | `wdBuckets.boxes` loop in `exportRoomObjToWorkspace()` — `ceilingGrid` branch calls `VRC.io.workspaceDesignerExportChildren.pushCeilingGridChildren(item)` instead of `workspaceObjWallPush` |
+| Export — children | `VRC.io.workspaceDesignerExportChildren.pushCeilingGridChildren(parent, context)` synthesizes one `box` per line and dispatches through the supplied wall encoder |
 | Export — verbatim record | `workspaceDesignerRoomMetadata.append()`, right after the `data.vrc.dimensionLines` emit |
 | Import — drop boxes | `workspaceDesignerImport.convertDocument()` scoring loop — `if (wdItem.id.startsWith('gridLines~')) { delete; continue; }` next to the `vrcParent` drop |
 | Import — restore | block after the `data.vrc.dimensionLines` restore and BEFORE the groups / customItems restore |
@@ -489,8 +491,8 @@ push a solid-below piece simply never fires.
 |---------|----------|
 | Device def | `tables` array in `js/roomcalc.js` (`id:'wallCustomWindow'`, `key:'WY'`, `family:'wallBox'`, `configurableColor:true`, `wdOpacity:true`) |
 | Segment derivation (shared scene/export) | `VRC.state.customWindowWalls.computeSegments(runUnit, windows)` in `js/state/customWindowWalls.js` |
-| Export — dispatch | `wdBuckets.tables` loop in `exportRoomObjToWorkspace()` — `wallCustomWindow` branch calls `pushCustomWindowWallChildren(item)`. MUST be checked before the generic `data_deviceid.startsWith('wall')` branch, which `wallCustomWindow` would otherwise also match |
-| Export — children | `pushCustomWindowWallChildren(parent)` (nested in `exportRoomObjToWorkspace()`, beside `pushCeilingGridChildren`) |
+| Export — dispatch | `wdBuckets.tables` loop in `exportRoomObjToWorkspace()` — `wallCustomWindow` branch calls `VRC.io.workspaceDesignerExportChildren.pushCustomWindowWallChildren(item, context)`. MUST be checked before the generic `data_deviceid.startsWith('wall')` branch, which `wallCustomWindow` would otherwise also match |
+| Export — children | `VRC.io.workspaceDesignerExportChildren.pushCustomWindowWallChildren(parent, context)` |
 | Export — verbatim record | `workspaceDesignerRoomMetadata.append()`, right after the `data.vrc.ceilingGrids` emit |
 | Import — drop segments | `workspaceDesignerImport.convertDocument()` scoring loop — `if (wdItem.id.startsWith('customWindow~')) { delete; continue; }` next to the `gridLines~` drop |
 | Import — restore | block after the `data.vrc.ceilingGrids` restore and BEFORE the groups / customItems restore |

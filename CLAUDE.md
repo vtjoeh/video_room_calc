@@ -104,7 +104,7 @@ The eager-loaded `<script>` order is `version.js` → `konva.min.js` →
 `io/workspaceDesignerRoomMetadata.js` →
 `io/workspaceDesignerExport.js` → `state/customItemLibrary.js` →
 `state/roomItems.js` → `state/layers.js` → `state/customWindowWalls.js` →
-`render/customItemThumbnail.js` →
+`io/workspaceDesignerExportChildren.js` → `render/customItemThumbnail.js` →
 `render/customItemMenu.js` → `util/units.js` →
 `migrations/ceilingKitMounts.js` → `undoApply.js` → `idbStorage.js` →
 `templates.js` → `roomcalc.js`. The full current list is in
@@ -1376,7 +1376,7 @@ Two numeric normalizations run before serialization:
 |---------|----------|
 | Button HTML | `#customItemEditCopyAsParentBtn` in `RoomCalculator.html` (next to `#customItemEditExportBtn` / `#customItemEditRemoveBtn`; `display: none` by default; orange `#ff8c00` background with black text and `#d97400` border) |
 | Visibility wire-up | `openEditCustomItemDialog()` in `js/roomcalc.js` — toggles `display` based on `localStorage.getItem('test') === 'true'` on every open, then rewires `onclick` to the captured `baseId` |
-| Conversion handler | `copyCustomItemAsParentTemplate(baseId)` in `js/roomcalc.js`, just below `openEditCustomItemDialog`. Reads from the Quick Add cache (`_customItemQuickAddRecordsCache`) when populated; falls back to a fresh `idbStore.customItemGet(baseId)`. Field whitelist mirrors the set read by `pushParentItemChildren()` |
+| Conversion handler | `copyCustomItemAsParentTemplate(baseId)` in `js/roomcalc.js`, just below `openEditCustomItemDialog`. Reads from the Quick Add cache (`_customItemQuickAddRecordsCache`) when populated; falls back to a fresh `idbStore.customItemGet(baseId)`. Field whitelist mirrors the set read by `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` |
 
 ### What is intentionally NOT in scope
 
@@ -1396,8 +1396,8 @@ Two numeric normalizations run before serialization:
 |---------|----------|
 | `workspaceKey` definition (new schema fields) | `parentItem: true` + `childItemParts: [...]` in `js/data/workspaceKey.js` |
 | Export — pre-pass | `exportRoomObjToWorkspace()` in `js/roomcalc.js`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
-| Export — children dispatcher | `pushParentItemChildren(parent, wsKey)` (function declaration nested in `exportRoomObjToWorkspace()` so it hoists above the call site). Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) use `workspaceObjDisplayPush()`, which adapts `VRC.io.workspaceDesignerExport.encodeDisplayItem()` to emit the WD object; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
-| Export — parent metadata builder | `buildParentItemExportRecord(item)` (also nested in `exportRoomObjToWorkspace()`). Mirrors the `data.vrc.customItems[]` builder pattern; emits meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields (`data_tilt`, `data_slant`, `data_vHeight`, `data_fill`, `data_opacity`, `data_color`, `data_role`, `data_mount`, `data_hiddenInDesigner`, `data_labelField`) when present |
+| Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) use `workspaceObjDisplayPush()`, which adapts `VRC.io.workspaceDesignerExport.encodeDisplayItem()` to emit the WD object; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
+| Export — parent metadata builder | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder pattern; emits meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields (`data_tilt`, `data_slant`, `data_vHeight`, `data_fill`, `data_opacity`, `data_color`, `data_role`, `data_mount`, `data_hiddenInDesigner`, `data_labelField`) when present |
 | Import — drop children | `workspaceDesignerImport.convertDocument()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |
 | Import — restore parents | `workspaceDesignerImport.convertDocument()`, block immediately after the `data.vrc.dimensionLines` restore and BEFORE the `data.vrc.groups` / `data.vrc.customItems` restore (so the bundle-membership rebuild passes pick up the restored parent items). Resolves `layerName` via `workspaceDesignerImport.resolveImportLayerName()`, maps `group` → `data_groupId`, `customItem` → `data_customItemId` |
 
@@ -1503,7 +1503,7 @@ letters; `width` / `height` ride `c` / `e`.
 
 ### Workspace Designer round-trip (hybrid)
 - **Export** — the `wdBuckets.boxes` dispatch routes `ceilingGrid` to
-  `pushCeilingGridChildren(item)` instead of the single-box
+  `VRC.io.workspaceDesignerExportChildren.pushCeilingGridChildren(item, context)` instead of the single-box
   `workspaceObjWallPush`. That helper emits one thin box per grid line
   (`id: gridLines~v~<row>~<itemId>` for verticals, `gridLines~h~<row>~…`
   for horizontals; footprint 24 mm × extent; WD Y height 0.05 m; parent
@@ -1870,8 +1870,7 @@ encoding" for the full format table and worked examples.
   round-trips verbatim (meters, `layerName` for non-Default layer,
   including the full `data_customWindows` array converted to meters).
   Source of truth for lossless round-trip.
-- **Children**: `pushCustomWindowWallChildren(parent)` (next to
-  `pushCeilingGridChildren`, nested in `exportRoomObjToWorkspace()`)
+- **Children**: `VRC.io.workspaceDesignerExportChildren.pushCustomWindowWallChildren(parent, context)`
   walks `VRC.state.customWindowWalls.computeSegments()` and pushes each span via the
   shared `workspaceObjWallPush()` with a synthetic `wallStd`-typed
   item. A window/frame band can yield up to 3 children: solid-below
