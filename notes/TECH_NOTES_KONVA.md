@@ -1,7 +1,7 @@
 # Konva Traps & Gotchas (VRC-specific)
 
 A reference of every Konva.js footgun that has bitten — or is likely to
-bite — work on `roomcalc.js`. Read this **before** touching anything
+bite — work on canvas modules. Read this **before** touching anything
 that uses `Konva.*`, especially selectors, transforms, custom node
 attributes, or the `roomObj` ↔ canvas sync.
 
@@ -38,7 +38,7 @@ It does **NOT** support any of:
 ### VRC-specific traps from this rule
 
 The IDs `#audio~<uuid>`, `#fov~<uuid>`, `#dispDist~<uuid>`,
-`#label~<uuid>`, `#speaker~<uuid>` (used at e.g. `roomcalc.js:260-280,
+`#label~<uuid>`, `#speaker~<uuid>` (used at e.g. `canvas modules listed in notes/MODULE_MAP.md,
 9788-9792`) work **only because Konva does literal string matching on
 the id attribute** — not because `~` is a CSS combinator. Do NOT
 "normalize" or "fix" these IDs without thinking; you would break every
@@ -286,7 +286,7 @@ Common mistake: writing `e.stopPropagation()` inside a Konva listener
 will silently throw `TypeError: e.stopPropagation is not a function`
 or be a no-op depending on the wrapper version.
 
-Note: `roomcalc.js:789` calls `e.stopPropagation()` and that works
+Note: The canvas pointer handler calls `e.stopPropagation()` and that works
 *only* because that handler is bound to a native DOM element, not a
 Konva node. Do not copy that pattern into a Konva listener.
 
@@ -602,10 +602,10 @@ step 3. On a 50-item rotation this is the difference between
 ### Where VRC uses this pattern
 
 - `rotateTrNodeItems()` — bulk 90° rotations
-  (`roomcalc.js:19694–19711`).
+  (`canvas modules listed in notes/MODULE_MAP.md`).
 - The zoom handler — `nodesCopy` snapshot at
-  `roomcalc.js:17693–17695`, reattach at `:17771`.
-- The arrow-key nudge handler — `roomcalc.js:18991–19053`
+  `canvas modules listed in notes/MODULE_MAP.md`, reattach at `:17771`.
+- The arrow-key nudge handler — `canvas modules listed in notes/MODULE_MAP.md`
   (`trNodesCopy` variant).
 
 ### Companion mitigation: hide coverage groups for very large selections

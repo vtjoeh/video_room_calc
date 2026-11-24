@@ -458,7 +458,7 @@
          * document.activeElement as document.body — NOT a descendant of `dlg` — and a
          * keydown dispatched there bubbles straight from body to document, completely
          * bypassing this listener. The main app's OWN document-level keydown handler
-         * (`onKeyDown` in roomcalc.js) is still listening at that point, and — since
+         * (`onKeyDown` in js/input/keyboard.js) is still listening at that point, and — since
          * `tr.nodes()` on the MAIN canvas still holds the wall the whole time this
          * editor is open — a bare Delete/Backspace press deleted the wall itself.
          * Confirmed live: insert 2 windows, click the 2nd to select it, press Delete —
@@ -478,7 +478,7 @@
                 /* Handle Escape ourselves (closing just the confirm, as Cancel would)
                  * rather than leaving it alone for the browser's native cancel-on-Escape
                  * dialog behavior — that native behavior turned out to be NOT reliable
-                 * here: main app's own onKeyDown Escape branch (roomcalc.js) also
+                 * here: main app's own onKeyDown Escape branch (js/input/keyboard.js) also
                  * receives it if it's left to bubble/reach the default-action stage
                  * (confirmed live), and that branch calls e.preventDefault() among other
                  * disruptive things (closeAllDialogModals(), clearing tr.nodes()) — that

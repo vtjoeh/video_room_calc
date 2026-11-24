@@ -17,7 +17,7 @@ That file is lazy-loaded — open it on demand when touching Konva code.
 
 ### Symptom
 
-There are many `setTimeout(...)` calls scattered throughout `roomcalc.js`
+There are many `setTimeout(...)` calls scattered throughout the editor modules
 that exist purely to delay an operation until "the canvas catches up".
 Examples (non-exhaustive):
 
@@ -81,98 +81,24 @@ fix is the only justification for a behavior change.
 
 ---
 
-## 2. Single-file architecture
+## 2. JavaScript architecture
 
-### Current state
+The editor is organized by responsibility under `js/`. The design object
+catalog and images live together under `js/items/`. See
+[MODULE_MAP.md](MODULE_MAP.md) for ownership and load order.
 
-`roomcalc.js` is one ~36,000-line file containing every concern:
-state, rendering, input handling, URL encoding, file I/O, exporters,
-importers, layer system, etc.
-
-### Direction (Phases 2 + 3)
-
-Split into focused modules under `js/` using a `window.VRC` namespace
-(no build step required). Suggested order:
-
-1. Pure data: `js/items/workspaceKey.js`
-2. Self-contained leaves: `js/util/uuid.js`, `js/util/geometry.js`,
-   `js/util/units.js`
-3. Saved-data migrations: one module per migration under
-   `js/migrations/`, exposed through `window.VRC.migrations`.
-4. State + I/O: `js/state/layers.js`, `js/state/url.js`,
-   `js/io/dxfExport.js`, `js/io/workspaceExport.js`,
-   `js/io/workspaceImport.js`, `js/io/xconfig.js`
-5. Rendering: `js/render/itemRender.js`, `js/render/wallBuilder.js`
-6. Glue: a slim `js/main.js` that wires everything together.
-
-### Status (May 2026)
-
-Shipped to `next`:
-
-- `js/constants.js` — global constants + `window.VRC` namespace bootstrap
-- `js/items/workspaceKey.js` — Workspace Designer device map (~270 lines)
-- `js/util/units.js` — `convertToUnit`, `convertToMeters`, `convertMetersFeet`
-
-(`js/util/uuid.js` / `createUuid()` were reverted at some point after this
-snapshot — the codebase-wide convention is `crypto.randomUUID()` called
-directly. See the "Latent bug fixed in passing" note in
-`notes/MULTI_ROOM_FLOOR_PLAN.md`.)
-
-Net ~244 lines came out of `roomcalc.js`. Pattern (IIFE + `window.VRC.<ns>`,
-plus a thin alias block at the top of `roomcalc.js`) is documented in
-those files and proven to work across classic `<script>` tags without
-the top-level `const` collision that bit the first `workspaceKey`
-attempt.
-
-**Paused after `util/units.js`.** The remaining Phase 2 leaves
-(`js/util/geometry.js` for `round` / `getDistanceA` /
-the `pointAtDistanceFromP2TowardP1` cluster / `polylineSelfIntersects`,
-and a possible `js/data/devices.js` for the ~1,300-line device-spec
-arrays) are **deferred** because they don't unblock the next planned
-feature (Groups). Refactor without a forcing function tends to
-over-design; better to let Groups pull on selection / iteration / undo
-and refactor *those* areas in the same change. Resume Phase 2 leaf
-work opportunistically — when a future feature happens to need it, or
-between features.
-
-### Current extraction status (November 2026)
-
-The refactor branch has resumed with a behavior-preserving Workspace
-Designer import extraction. `js/io/workspaceDesignerImport.js` owns WD
-document mapping and returns a staged room result. `importWorkspaceDesignerFile()`
-in `js/roomcalc.js` retains live state changes, UI updates, unit restoration,
-and redraw. `notes/MODULE_MAP.md` is the current inventory and must be updated
-with each extraction, along with `CLAUDE.md`, the affected feature note, script
-loading, and service worker precache references.
-
-### Convention
-
-```javascript
-window.VRC = window.VRC || {};
-window.VRC.<module> = (function () {
-    function publicFn() { /* ... */ }
-    function privateFn() { /* ... */ }
-    return { publicFn };
-})();
-```
-
-Inside `roomcalc.js` (or its successor), bring locals back via aliasing so
-the rest of the body barely changes:
-
-```javascript
-const layers = VRC.layers;
-```
-
-This keeps the diff per extraction small and reviewable.
-
----
+Classic scripts still share the live editor bindings in
+`js/app/runtime.js`. That seam preserves the ordering relied on by Konva,
+inline handlers, and the existing snapshot model. The catalog, URL codecs,
+Workspace Designer converters, and focused state rules accept explicit
+inputs. `js/main.js` starts IndexedDB hydration after the runtime is ready.
 
 ## 3. Lazy loading
 
 ### Current
 
 `qrcode.js` and `drpDownOverride.js` are lazy-loaded via
-`setExternalScripts()` in `roomcalc.js`. Other large optional code
+the `setExternalScripts` flag in `js/app/runtime.js`. Other large optional code
 (`dxfWriter.js`, `dxfBlockLibrary.js`, `templates.js`) is eager-loaded
 even though most users never use those features.
 
@@ -190,7 +116,7 @@ double-load protection and error handling.
 
 The `templates.js` lazy-load was reverted in May 2026. It now ships in
 the eager `<script>` block of `RoomCalculator.html` (just before
-`roomcalc.js`), and `ensureTemplatesPopulated()` runs synchronously
+`js/ui/templates.js`), and `ensureTemplatesPopulated()` runs synchronously
 from the top of `onLoad()`. Rationale: the New Room dialog opens on
 every fresh page load with no `?x=` URL params, and opening it with
 blurred placeholder tiles that wait for a separate script fetch felt

@@ -352,7 +352,7 @@
     }
 
     window.VRC.io.workspaceDesignerExportChildren = {
-        buildRoomPartDefaultWalls: pushRoomPartDefaultWalls,
+        pushRoomPartDefaultWalls: pushRoomPartDefaultWalls,
         buildParentItemExportRecord: buildParentItemExportRecord,
         pushParentItemChildren: pushParentItemChildren,
         pushCeilingGridChildren: pushCeilingGridChildren,

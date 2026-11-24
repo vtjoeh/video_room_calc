@@ -31,7 +31,7 @@ const templates = [
 Templates are loaded via the `loadTemplate(url)` function. The
 `templates` array lives in `js/templates.js`, which is now
 **eager-loaded** with the other scripts in `RoomCalculator.html` (it
-sits just before `roomcalc.js` in the bottom `<script>` block).
+loads before the editor scripts in the bottom `<script>` block).
 `ensureTemplatesPopulated()` is invoked synchronously from the top of
 `onLoad()` (single-flight via the `_templatesPopulationPromise`
 guard) so the dialog's tiles are already in the DOM by the time the
@@ -39,7 +39,7 @@ first `openNewRoomDialog()` call paints — the `.templates-loading`
 blur and `.room-template-placeholder` tiles in
 `RoomCalculator.html` / `style.css` are now a defensive fallback
 only (visible only if `populateTemplates()` ever throws). See
-`populateTemplates()` in `js/roomcalc.js` for the placeholder-swap
+`populateTemplates()` in `js/ui/templates.js` for the placeholder-swap
 and "Reload last design" tile insertion details.
 
 Template thumbnail images live under

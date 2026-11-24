@@ -1,12 +1,12 @@
 # Keyboard Shortcuts
 
-Canonical list of every keyboard shortcut bound in `js/roomcalc.js`.
+Canonical list of every keyboard shortcut handled by `js/input/keyboard.js`.
 This file is a **lazy-loaded reference** — it is intentionally NOT in
 the always-applied workspace rules. Open it on demand when adding,
 renaming, or debugging a shortcut.
 
 The current bindings live in the keyboard handler near `onkeydown` /
-`addEventListener('keydown', …)` in `js/roomcalc.js`.
+`addEventListener('keydown', …)` in `js/app/runtime.js`.
 
 | Shortcut | Action |
 |----------|--------|

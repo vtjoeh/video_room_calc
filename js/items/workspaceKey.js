@@ -386,7 +386,7 @@ workspaceKey.ceilingFan = {
 
 
 
-/* Generated from Custom Item "Security Camera (generic)" — paste into js/data/workspaceKey.js. */
+/* Generated from Custom Item "Security Camera (generic)" — paste into js/items/workspaceKey.js. */
 workspaceKey.genericSecurityCamera = {
     parentItem: true,
     childItemParts: [

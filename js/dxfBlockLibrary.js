@@ -37,7 +37,7 @@
  * Why this is non-obvious: the VRC canvas uses Konva's Y-down screen
  * coordinates, while CAD viewers (AutoCAD, Autodesk Viewer, BricsCAD,
  * QCAD, FreeCAD, …) all use Y-up math coordinates. The DXF orchestrator
- * (`emitToDxfFile()` in `roomcalc.js`) flips the Y axis (and the rotation
+ * (`emitToDxfFile()` in `js/io/dxfExport.js`) flips the Y axis (and the rotation
  * sign) once at insertion time via `flipY()` / `flipRot()`, so block
  * geometry is authored in CAD-viewer space — not Konva space.
  *

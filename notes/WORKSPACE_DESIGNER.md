@@ -10,10 +10,10 @@ WD export/import code or debugging a round-trip.
 
 WD import mapping and staged room construction live in
 `js/io/workspaceDesignerImport.js`. `importWorkspaceDesignerFile()` in
-`js/roomcalc.js` retains the app workflow: it resets and prepares live room
+`js/io/workspaceDesignerBridge.js` owns the import workflow: it resets and prepares live room
 state, applies the returned draft and UI flags, restores the previous unit,
-and redraws. WD export orchestration and most object creation remain in
-`roomcalc.js`. See
+and redraws. The export workflow lives in
+`js/io/workspaceDesignerRoomExport.js`. See
 `notes/MODULE_MAP.md` for the extraction status.
 
 VRC-only room metadata serialization for WD export lives in
@@ -22,7 +22,7 @@ passes its room snapshot and rounding helper to that module. `wdText`, display, 
 live in `js/io/workspaceDesignerExport.js`; the app supplies room dimensions,
 display constants, catalogue data, center and transform helpers, validation,
 SVG normalization, display child encoding, and layer/group attachment helpers.
-Room-level orchestration and remaining item dispatch stay in `roomcalc.js`.
+Room export orchestration and item dispatch live in `js/io/workspaceDesignerRoomExport.js`.
 Synthetic child builders for Parent Items, Ceiling Grids, Custom Window Walls,
 and Room Part default walls live in
 `js/io/workspaceDesignerExportChildren.js` and receive an explicit context.
@@ -44,7 +44,7 @@ place. The standalone tab opens with its own Workspace Designer preference.
 [Cisco Workspace Designer](https://designer.webex.com/)
 
 The app exports to Cisco's Workspace Designer using `workspaceKey`
-mappings (lines 223-427 of `js/roomcalc.js`). Each device type maps to
+mappings in `js/items/workspaceKey.js`. Each device type maps to
 a Workspace Designer object:
 
 ```javascript
@@ -367,8 +367,8 @@ all-elevated assembly (ceiling fan) actually shifts. (2) `x` / `y` /
 | Concern | Location |
 |---------|----------|
 | Button HTML | `#customItemEditCopyAsParentBtn` in `RoomCalculator.html` |
-| Visibility wire-up | `openEditCustomItemDialog()` in `js/roomcalc.js` |
-| Conversion handler | `copyCustomItemAsParentTemplate(baseId)` in `js/roomcalc.js` |
+| Visibility wire-up | `openEditCustomItemDialog()` in `js/ui/customItems.js` |
+| Conversion handler | `copyCustomItemAsParentTemplate(baseId)` in `js/ui/customItems.js` |
 
 ### Coverage / canvas behaviour
 
@@ -397,9 +397,9 @@ shading — orthogonal to the round-trip.
 
 | Concern | Location |
 |---------|----------|
-| Device registration (parent) | Whatever array the device naturally belongs to — e.g. `genericSecurityCamera` is in the `microphones` array in `js/roomcalc.js` |
+| Device registration (parent) | Whatever array the device naturally belongs to — e.g. `genericSecurityCamera` is in the `microphones` array in `js/items/microphones.js` |
 | `workspaceKey` mapping | `workspaceKey.<deviceid> = { parentItem: true, childItemParts: [...] }` in `js/items/workspaceKey.js` |
-| Export — pre-pass | `exportRoomObjToWorkspace()` in `js/roomcalc.js`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket, invokes `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` for flagged items, collects metadata into `workspaceObj.data.vrc.parentItems` |
+| Export — pre-pass | `exportRoomObjToWorkspace()` in `js/io/workspaceDesignerRoomExport.js`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket, invokes `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` for flagged items, collects metadata into `workspaceObj.data.vrc.parentItems` |
 | Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'` — `displaySngl_2`, `displayScreen_2`, `projector`, etc.) go through `workspaceObjDisplayPush()`, which sizes the panel from `data_diagonalInches` (defaulted to the device-def `diagonalInches` when the template omits it) and ignores width/height; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Both paths tag the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Display children carry `data_diagonalInches` / `data_role` / `data_color` / `data_mount` from the template (these are in the orange-button whitelist AND the `synth` field copy). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
 | Export — parent metadata | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder, meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields |
 | Import — drop children | `workspaceDesignerImport.convertDocument()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |
@@ -443,7 +443,7 @@ Each grid-line box in `customObjects[]`:
 
 | Concern | Location |
 |---------|----------|
-| Device def | `boxes` array in `js/roomcalc.js` (`id:'ceilingGrid'`, `key:'WS'`, `configurableColor:true`, `wdOpacity:true`, `default_vHeight:2500`) |
+| Device def | `boxes` array in `js/items/shapes.js` (`id:'ceilingGrid'`, `key:'WS'`, `configurableColor:true`, `wdOpacity:true`, `default_vHeight:2500`) |
 | Export — dispatch | `wdBuckets.boxes` loop in `exportRoomObjToWorkspace()` — `ceilingGrid` branch calls `VRC.io.workspaceDesignerExportChildren.pushCeilingGridChildren(item)` instead of `workspaceObjWallPush` |
 | Export — children | `VRC.io.workspaceDesignerExportChildren.pushCeilingGridChildren(parent, context)` synthesizes one `box` per line and dispatches through the supplied wall encoder |
 | Export — verbatim record | `workspaceDesignerRoomMetadata.append()`, right after the `data.vrc.dimensionLines` emit |
@@ -489,7 +489,7 @@ push a solid-below piece simply never fires.
 
 | Concern | Location |
 |---------|----------|
-| Device def | `tables` array in `js/roomcalc.js` (`id:'wallCustomWindow'`, `key:'WY'`, `family:'wallBox'`, `configurableColor:true`, `wdOpacity:true`) |
+| Device def | `tables` array in `js/items/furniture.js` (`id:'wallCustomWindow'`, `key:'WY'`, `family:'wallBox'`, `configurableColor:true`, `wdOpacity:true`) |
 | Segment derivation (shared scene/export) | `VRC.state.customWindowWalls.computeSegments(runUnit, windows)` in `js/state/customWindowWalls.js` |
 | Export — dispatch | `wdBuckets.tables` loop in `exportRoomObjToWorkspace()` — `wallCustomWindow` branch calls `VRC.io.workspaceDesignerExportChildren.pushCustomWindowWallChildren(item, context)`. MUST be checked before the generic `data_deviceid.startsWith('wall')` branch, which `wallCustomWindow` would otherwise also match |
 | Export — children | `VRC.io.workspaceDesignerExportChildren.pushCustomWindowWallChildren(parent, context)` |
@@ -553,7 +553,7 @@ and the import branches are gated on `deviceType.colors` vs
 
 | Concern | Location |
 |---------|----------|
-| Color name → hex normalization (cached) | `normalizeColorToHex()` near `_layerUrlEncodeMap`, in `js/roomcalc.js` |
+| Color name → hex normalization (cached) | `normalizeColorToHex()` `js/io/workspaceDesignerBridge.js` |
 | Export — color override | `VRC.io.workspaceDesignerExport.encodeWallItem()` — block immediately after the existing `data_color` color override |
 | Export — opacity emit | Same function, right after the color override |
 | Import — hex / named color | `workspaceDesignerImport.convertItem()` (around the existing `'color' in wdItem` block) — new branch gated on `deviceType.configurableColor` |
@@ -564,7 +564,7 @@ and the import branches are gated on `deviceType.colors` vs
 ## Box vs. Stage Floor Disambiguation
 
 Both `workspaceKey.box` and `workspaceKey.stageFloor` map to WD
-`objectType: 'box'`, so the import scoring loop (`js/roomcalc.js`
+`objectType: 'box'`, so the import scoring loop (`js/io/workspaceDesignerImport.js`
 around line 28412) gives both candidates the same +200 from the
 `objectType` match. The tie is broken by `workspaceKey.stageFloor`'s
 `idRegex` field, which adds another +100 when the WD item's id
@@ -597,7 +597,7 @@ VRC-emitted prefix is stripped.
 
 | Concern | Location |
 |---------|----------|
-| Export — `stageFloor~` prefix add | `(wdBuckets.stageFloors \|\| []).forEach()` in `exportRoomObjToWorkspace()` — `wdBuckets` is the one-shot result of `VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)` populated at the top of the function (see `js/roomcalc.js`) |
+| Export — `stageFloor~` prefix add | `(wdBuckets.stageFloors \|\| []).forEach()` in `exportRoomObjToWorkspace()` — `wdBuckets` is the one-shot result of `VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)` populated at the top of the function (see `js/io/workspaceDesignerRoomExport.js`) |
 | Import — scoring regex | `workspaceKey.stageFloor.idRegex` in `js/items/workspaceKey.js` (`'(^stage$)|(^step-)|(^stageFloor~)'`) |
 | Import — prefix strip | `workspaceDesignerImport.convertItem()` in `js/io/workspaceDesignerImport.js`, just after the `item.id = wdItem.id.replace(...)` sanitisation |
 
@@ -704,7 +704,7 @@ preserved; everything VRC understands continues to win.
 
 | Concern | Location |
 |---------|----------|
-| Device registration | `js/roomcalc.js` `boxes[]` (wdText entry with `key: 'WR'`, `family: 'wdText'`, `configurableColor: true`, `default_fontSize: 20`) |
+| Device registration | `js/items/shapes.js` `boxes[]` (wdText entry with `key: 'WR'`, `family: 'wdText'`, `configurableColor: true`, `default_fontSize: 20`) |
 | `workspaceKey` mapping | `workspaceKey.wdText = { objectType: 'text' }` in `js/items/workspaceKey.js` |
 | Export push function | `VRC.io.workspaceDesignerExport.encodeTextItem()` in `js/io/workspaceDesignerExport.js`; app wrapper `workspaceObjTextPush()` pushes the returned record |
 | Export routing | `(wdBuckets.boxes \|\| []).forEach()` branches on `item.data_deviceid === 'wdText'` to call `workspaceObjTextPush()` instead of `workspaceObjWallPush()` |

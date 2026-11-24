@@ -17,7 +17,7 @@ reference maps. `VRC.io.shareableUrlState.applyRoomEntityToken()` maps room
 header, visibility, wall, layer, Group, and Custom Item records.
 `applyItemToken()` maps item
 records, and `finishRoomFromTokens()` rebuilds Group and Custom Item
-membership. `js/roomcalc.js` coordinates decode and retains share-link creation
+membership. `js/io/shareableLink.js` coordinates decode and retains share-link creation
 policy.
 
 This file is a **lazy-loaded reference** — it is intentionally NOT in
@@ -320,7 +320,7 @@ needs no `encodeURIComponent`/`+`-escaping at all — a further
 simplification over the old blob, which had to round-trip through
 `replaceAll('%20', '+')` on encode and the reverse on decode.
 
-**Backward compatibility**: `decodeCustomWindowsToken()` (js/roomcalc.js,
+**Backward compatibility**: `decodeCustomWindowsToken()` (js/io/shareableUrlValues.js,
 near `hexToUrlRgb()`) auto-detects which format a `cw` value is in —
 the legacy JSON blob always decodes to a string starting with `[`; the
 compact format always starts with an uppercase `W`/`F`/`D`. Links
@@ -525,7 +525,7 @@ and vice versa.
 
 | Concern | Location |
 |---------|----------|
-| Default constants | `DEFAULT_CHAIR_SPACING_FEET` / `DEFAULT_CHAIR_SPACING_METERS` near the top of `js/roomcalc.js` |
+| Default constants | `DEFAULT_CHAIR_SPACING_FEET` / `DEFAULT_CHAIR_SPACING_METERS` in `js/app/runtime.js` |
 | Helper | `getChairSpacing(item, unit)` — central source for "what spacing does this row use right now" |
 | Encoder | `VRC.io.shareableUrl.encodeItem()` — block immediately after the dimensionLine `y`/`z` emission and before the `~label~` block |
 | Decoder | `VRC.io.shareableUrlState.applyItemToken()`: maps dimensionLine `y`/`z` values |

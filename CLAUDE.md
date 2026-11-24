@@ -70,7 +70,8 @@ video_room_calculator/
 │   ├── render/
 │   │   ├── customItemThumbnail.js # Konva thumbnail rendering for Custom Item library records
 │   │   └── customItemMenu.js # Named record filtering, newest-first ordering, and library menu population
-│   ├── roomcalc.js          # App entry and remaining application logic (~33,000 lines; modular refactor in progress)
+│   ├── main.js              # Restore saved state and start the app
+│   ├── app/runtime.js       # Shared editor state and synchronous startup wiring
 │   ├── templates.js         # Pre-built room templates             (eager-loaded so the New Room dialog opens with tiles populated)
 │   ├── qrcode.js            # QR code generation                   (lazy-loaded — first QR render)
 │   ├── drpDownOverride.js   # Dropdown UI for RoomOS               (lazy-loaded — RoomOS only)
@@ -91,33 +92,22 @@ video_room_calculator/
 │   └── favicon.ico
 ```
 
-The current module inventory, loading order, and planned extraction status
+The current module inventory and loading order
 live in [notes/MODULE_MAP.md](notes/MODULE_MAP.md). Update it whenever logic
-moves out of `roomcalc.js`.
+moves between modules.
 
 There is no build step. Open `RoomCalculator.html` directly in a browser.
 
-The eager-loaded `<script>` order is `version.js` → `konva.min.js` →
-`constants.js` → object catalog and definitions under `items/` → `items/workspaceKey.js` → `items/certifiedDisplays.js` →
-`items/menuItemsAndMessages.js` → `io/workspaceDesignerImport.js` →
-`io/shareableUrlValues.js` → `io/shareableUrl.js` → `io/shareableUrlState.js` →
-`io/workspaceDesignerRoomMetadata.js` →
-`io/workspaceDesignerExport.js` → `state/customItemLibrary.js` →
-`state/roomItems.js` → `state/layers.js` → `state/customWindowWalls.js` →
-`io/workspaceDesignerExportChildren.js` → `render/customItemThumbnail.js` →
-`render/customItemMenu.js` → `util/units.js` →
-`migrations/ceilingKitMounts.js` → `undoApply.js` → `idbStorage.js` →
-`templates.js` → `roomcalc.js`. The full current list is in
-`notes/MODULE_MAP.md`. `version.js` is the
-single source of truth for `APP_VERSION` (also read by `sw.js` via
+See [notes/MODULE_MAP.md](notes/MODULE_MAP.md) for the script order and module owners.
+`js/version.js` is the single source of truth for `APP_VERSION` (also read by `sw.js` via
 `importScripts()` — see "PWA / Service Worker caching" in
 `notes/DEPENDENCIES_AND_ISSUES.md`); it carries no `VRC` surface and
 loads first because everything else may want it. Every other module
-before `roomcalc.js` attaches to the shared `window.VRC` namespace
-(per the convention in `notes/TECH_NOTES.md`); `roomcalc.js` then aliases
+before `js/app/runtime.js` attaches to the shared `window.VRC` namespace
+(per the convention in `notes/TECH_NOTES.md`); `js/app/runtime.js` then aliases
 the public names back into local `const` bindings near the top of the
 file so existing call sites stay unchanged. See the Phase 2 header
-comment in `roomcalc.js` and the IIFE pattern note in
+comment in `js/app/runtime.js` and the IIFE pattern note in
 `js/items/workspaceKey.js`. `templates.js` is plain data (`const templates
 = [...]`) and carries no `VRC` surface — it is eager-loaded so the New
 Room dialog can render its tiles synchronously the first time it opens.
@@ -149,7 +139,7 @@ before doing structural changes. `notes/GIT_WORKFLOW.md` describes the
 
 ### Core Data Structure: `roomObj`
 
-The entire room state is stored in a single object (`roomObj`) defined near the top of `js/roomcalc.js`:
+The entire room state is stored in a single object (`roomObj`) defined in `js/app/runtime.js`:
 
 ```javascript
 roomObj = {
@@ -241,8 +231,8 @@ the legacy shape:
 
 | Load path | Where | Behaviour |
 |-----------|-------|-----------|
-| `.vrc.json` file import | `importJson()` in `js/roomcalc.js` | Inline shape check; if legacy, lazy-loads `js/migrations/legacyItemsShape.js` via `loadScriptOnce(VRC.constants.SCRIPT_MIGRATE_LEGACY_ITEMS)`, runs the migration, then continues the import. |
-| IndexedDB undo/redo hydration | Boot IIFE in `js/roomcalc.js` (after `idbReady.then(...)`) | Walks `undoArray` + `redoArray`; if any entry has the legacy shape, lazy-loads the helper and runs `window.VRC.migrations.migrateLegacyItemsShape(entry)` across both arrays before `onLoad()`. |
+| `.vrc.json` file import | `importJson()` in `js/io/roomFile.js` | Inline shape check; if legacy, lazy-loads `js/migrations/legacyItemsShape.js` via `loadScriptOnce(VRC.constants.SCRIPT_MIGRATE_LEGACY_ITEMS)`, runs the migration, then continues the import. |
+| IndexedDB undo/redo hydration | `bootHydrateThenOnLoad()` in `js/main.js` (after `idbReady.then(...)`) | Walks `undoArray` + `redoArray`; if any entry has the legacy shape, lazy-loads the helper and runs `window.VRC.migrations.migrateLegacyItemsShape(entry)` across both arrays before `onLoad()`. |
 | Shareable URL parser and item encoder | `VRC.io.shareableUrl.parseTokens()` / `encodeItem()` and `VRC.io.shareableUrlState.applyItemToken()` | Parses and encodes compact token records, then maps decoded records into the flat array; no migration needed. |
 
 `js/migrations/legacyItemsShape.js` exposes a single function
@@ -279,7 +269,7 @@ the room and device catalogue explicitly:
    in July 2026 as dead code — the Reach coverage menus are the live
    per-item toggle surface.)
 
-The canvas uses multiple Konva layers for rendering (defined near the top of `js/roomcalc.js`):
+The canvas uses multiple Konva layers for rendering (defined in `js/app/runtime.js`):
 
 | Layer | Purpose |
 |-------|---------|
@@ -425,7 +415,7 @@ re-routed to `cone` after the scoring loop in `workspaceDesignerImport.convertIt
 | WD export | `VRC.io.workspaceDesignerExport.encodeWallItem()` cone branch: `objectType: 'cylinder'`, `radius`, `radius2`, `length` (from `data_vHeight` or room height), and the standard tilt/rotation/slant rotation triple. `width`/`height` are deleted before push. WD JSON is meters-only, so `convertToMeters()` (in [js/util/units.js](js/util/units.js)) MUST scale `data_radius2` by `ratio = 1/3.28084` in feet mode — same as it does for `width`/`height`/`data_vHeight`. The companion `convertItemUnitBasedOnRatio()` (used by the in-app feet↔meters toggle) already includes `data_radius2`; the two paths must stay in sync. |
 | WD import | Post-scoring override at the end of the WD import loop converts `wdItem.objectType === 'cylinder' && 'radius2' in wdItem` to `candidateKeyName = 'cone'`. The width/height/data_vHeight/position branches all extend the existing cylinder cases to cover cone, and a final block deletes both `wdItem.radius` and `wdItem.radius2` so they don't survive into `roomObj.items`. |
 | Defaults | Radius = 0.1 m (0.33 ft), Radius2 = 0.3 m (0.98 ft), Height (data_vHeight) = 0.8 m (2.63 ft). Defaults are applied in three places: (1) `insertTable()` width default (`width = 0.2 × scale` → diameter 0.2 m → radius1 0.1 m); (2) the cone `else if` branch in `insertTable()` (sets `tblWallFlr.data_radius2` when `attrs.data_radius2 == null`); (3) the cone device-def has `default_vHeight: 800` (mm), which `insertItemFromMenu()` reads and writes to `attrs.data_vHeight` BEFORE the `roomObj.items.push(attrs)` so the value survives the first canvasToJson cycle. **Why no insertTable() default for `data_vHeight`?** Because `updateRoomObjFromTrNode()`'s patch branch (the map-hit code that runs when an item is already in `roomObjItemsMap`) does NOT mirror `data_vHeight` from the Konva node back into the roomObj item — only the push branch carries `data_vHeight` forward via the initial `attrs`. A Konva-node-only `data_vHeight` default in `insertTable()` would be lost on the very next canvasToJson, leaving the Details panel showing a blank Height field with the room-height placeholder. The Equipment menu does NOT expose a cone tile (see "Menu absence" below); these defaults fire on Quick Add insertion and on `.vrc.json` / URL / WD import paths. |
-| Menu absence | Cone is **not** in the `wallsMenu` array in `createItemsOnMenu` — the user cannot add a fresh cone from the Equipment menu. The device definition remains in `allDeviceTypes` so cones loaded from existing `.vrc.json` files, shareable URLs (`WQ` prefix), and WD imports (the `cylinder + radius2` post-scoring override in `workspaceDesignerImport.convertItem()`) continue to render and round-trip cleanly. To re-enable the menu tile, add `'cone'` back to `wallsMenu` in `js/roomcalc.js`. |
+| Menu placement | Cone is listed in Walls / Objects in `js/items/equipmentMenu.js`. The design object definition is in `js/items/furniture.js` and retains URL key `WQ`. |
 | 0.999 opacity sentinel | Inherited from pathShape — see "cone-only WD opacity sentinel (`0.999`)" above. Same export clamp, same import-side snap-back. |
 
 ### Ceiling Pole (`cylinderPole`)
@@ -574,7 +564,7 @@ purely on which rotational direction the user happened to draw each
 sub-path — "sometimes works great, sometimes fails."
 
 Fix: `normalizeSvgPathWindingForWd(pathStr)` (next to
-`parsePathShapeLabelFieldJson` in `js/roomcalc.js`) normalizes winding
+`parsePathShapeLabelFieldJson` in `js/io/workspaceDesignerRoomExport.js`) normalizes winding
 by CONTAINMENT, applied at the WD-export boundary only (in the
 `VRC.io.workspaceDesignerExport.encodeFurnitureItem()`, right after
 `parseDataLabelFieldJson()` puts `path` on
@@ -891,7 +881,7 @@ Otherwise returns **false** and the fast path runs.
    (matches the original "new edit invalidates redo" behaviour).
 
 The trNodes-only branch is the reason `roomObj.trNodes` ("Does not need
-to be saved in URL" — see the comment at the top of `roomcalc.js`) never
+to be saved in URL" — see the comment in `js/app/runtime.js`) never
 makes it into the undo stack as a standalone entry. Snapshots pushed for
 real edits still capture whatever `trNodes` was current at push time —
 the snapshot *shape* is unchanged. Selection IS restored on undo/redo
@@ -918,7 +908,7 @@ branch falls through).
 #### Module surface ([js/undoApply.js](js/undoApply.js))
 
 `window.VRC.undoApply` is a Konva-free pure-data module loaded eagerly
-before `js/roomcalc.js`. It exposes:
+before `js/app/runtime.js`. It exposes:
 
 ```js
 VRC.undoApply.requiresFullRedraw(prev, next)        -> boolean
@@ -1375,8 +1365,8 @@ Two numeric normalizations run before serialization:
 | Concern | Location |
 |---------|----------|
 | Button HTML | `#customItemEditCopyAsParentBtn` in `RoomCalculator.html` (next to `#customItemEditExportBtn` / `#customItemEditRemoveBtn`; `display: none` by default; orange `#ff8c00` background with black text and `#d97400` border) |
-| Visibility wire-up | `openEditCustomItemDialog()` in `js/roomcalc.js` — toggles `display` based on `localStorage.getItem('test') === 'true'` on every open, then rewires `onclick` to the captured `baseId` |
-| Conversion handler | `copyCustomItemAsParentTemplate(baseId)` in `js/roomcalc.js`, just below `openEditCustomItemDialog`. Reads from the Quick Add cache (`_customItemQuickAddRecordsCache`) when populated; falls back to a fresh `idbStore.customItemGet(baseId)`. Field whitelist mirrors the set read by `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` |
+| Visibility wire-up | `openEditCustomItemDialog()` in `js/ui/customItems.js` — toggles `display` based on `localStorage.getItem('test') === 'true'` on every open, then rewires `onclick` to the captured `baseId` |
+| Conversion handler | `copyCustomItemAsParentTemplate(baseId)` in `js/ui/customItems.js`, just below `openEditCustomItemDialog`. Reads from the Quick Add cache (`_customItemQuickAddRecordsCache`) when populated; falls back to a fresh `idbStore.customItemGet(baseId)`. Field whitelist mirrors the set read by `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` |
 
 ### What is intentionally NOT in scope
 
@@ -1395,7 +1385,7 @@ Two numeric normalizations run before serialization:
 | Concern | Location |
 |---------|----------|
 | `workspaceKey` definition (new schema fields) | `parentItem: true` + `childItemParts: [...]` in `js/items/workspaceKey.js` |
-| Export — pre-pass | `exportRoomObjToWorkspace()` in `js/roomcalc.js`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
+| Export — pre-pass | `exportRoomObjToWorkspace()` in `js/io/workspaceDesignerRoomExport.js`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
 | Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) use `workspaceObjDisplayPush()`, which adapts `VRC.io.workspaceDesignerExport.encodeDisplayItem()` to emit the WD object; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
 | Export — parent metadata builder | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder pattern; emits meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields (`data_tilt`, `data_slant`, `data_vHeight`, `data_fill`, `data_opacity`, `data_color`, `data_role`, `data_mount`, `data_hiddenInDesigner`, `data_labelField`) when present |
 | Import — drop children | `workspaceDesignerImport.convertDocument()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |
@@ -1535,7 +1525,7 @@ letters; `width` / `height` ride `c` / `e`.
 **locked** to a Cisco-certified display model the user picks on insert.
 The catalogue lives in `js/items/certifiedDisplays.js`
 (`window.VRC.certifiedDisplays`, aliased as the `certifiedDisplays`
-const in `roomcalc.js`).
+const in `js/app/runtime.js`).
 
 ### Catalogue data shape (`certifiedDisplays.js`)
 
@@ -1750,7 +1740,7 @@ sites (`insertTable()` writer, `updateNodeAttributes()` mirror,
 `crypto.randomUUID()`s for every sub-record so pasted/duplicated walls
 don't share array references). The array's four numeric fields
 (`distFromLeft`, `width`, `height`, `baseZ`) are also walked in BOTH
-unit-conversion loops: `convertItemUnitBasedOnRatio()` (roomcalc.js,
+unit-conversion loops: `convertItemUnitBasedOnRatio()` (js/ui/roomSettings.js,
 feet/meters toggle) and `convertToMeters()` (`js/util/units.js`, WD
 export path) — a new per-item array field needs both, not just one.
 
@@ -1822,7 +1812,7 @@ blob cost ~150–250+ chars PER RECORD — full UUID, JSON punctuation,
 spelled-out field/type names — the dominant contributor to a Custom
 Window Wall shareable link's length). `encodeCustomWindowsCompact()` /
 `decodeCustomWindowsToken()` / `decodeCustomWindowsCompact()` (js/
-roomcalc.js, next to `hexToUrlRgb()`/`urlRgbToHex()`) implement it.
+js/io/shareableUrlValues.js, next to `hexToUrlRgb()`/`urlRgbToHex()`) implement it.
 Mimics the outer `x=` link's own conventions: each record is a
 self-delimiting UPPERCASE type letter (`W`=window, `F`=windowFrame/
 "Open Window", `D`=doorFrame/"Open Doorway") followed by the IMPLICIT
@@ -1895,7 +1885,7 @@ Lazy-loaded mini-app for editing `data_customWindows`, architecturally
 identical to the Path Editor (`js/pathEditor/`): a `<dialog>`-based
 modal with its own Konva stage, `window.VRC.windowEditor = { open(opts)
 }`, loaded via `loadScriptOnce(VRC.constants.SCRIPT_WINDOW_EDITOR)`
-from `openWindowEditor()` in `js/roomcalc.js` (mirrors
+from `openWindowEditor()` in `js/input/shapeTools.js` (mirrors
 `openSvgPathEditor()`: resolves the item, converts to meters going in,
 writes the result back through the Details-field + `updateItem()`
 pipeline — Wall Height into the existing `#itemVheight` field, the
@@ -2081,7 +2071,7 @@ own descendants.** The editor's keydown handling used to be a plain
 `document.body` — NOT a descendant of `dlg` — and a keydown dispatched
 there bubbles straight from `body` to `document`, completely bypassing
 that listener. The MAIN APP's own document-level keydown handler
-(`onKeyDown` in roomcalc.js) was still listening at that point, and —
+(`onKeyDown` in js/input/keyboard.js) was still listening at that point, and —
 since `tr.nodes()` on the MAIN canvas still holds the wall the entire
 time this editor is open (by design, for easy re-selection on close) —
 a bare Delete/Backspace press deleted the WALL ITSELF from the main
@@ -2363,7 +2353,7 @@ edges.
 | Image Height | `IH = diagonal / √(1 + aspect²)` (inches → current unit) |
 
 All math lives in `discasResolveSettings()` / `discasComputeGeometry()`
-in `js/roomcalc.js` (near the certifiedDisplay helpers). Numbers were
+in `js/ui/reachDialogs.js`. Numbers were
 validated against AVIXA's published example: 75″ 16:9 → IH 36.8″, FV
 18.4 ft @3 %EH, CV 63.7″ (IO = 0).
 
@@ -2598,8 +2588,7 @@ There is no explicit mode button — the selection IS the mode. Zoomed
 into a Room Part, all Room Part nodes are hidden/unlistening, so
 editing is naturally impossible there.
 
-- **Module**: the `polyRoomEdit` block in `js/roomcalc.js` right after
-  `convertPointsToPixel()`. State: `polyRoomEditNodeId` (re-resolved
+- **Module**: the `polyRoomEdit` functions in `js/input/shapeTools.js`. State in `js/app/runtime.js`: `polyRoomEditNodeId` (re-resolved
   via `stage.findOne` on every use — full redraws leave stale node refs
   in `tr.nodes()`), `_polyRoomEditSuppressed`,
   `_polyRoomEditPreDragPoints`.
@@ -2785,7 +2774,7 @@ editor code lives in `js/pathEditor/` (`pathEditor.js` +
 `pathEditor.css`) so it stays separable from core VRC;
 `window.VRC.pathEditor.open(opts)` is the only surface, Konva (already
 global) the only dependency, and nothing in the module reads VRC
-globals — the roomcalc.js glue passes everything in through `opts`.
+globals. `openSvgPathEditor()` in `js/input/shapeTools.js` supplies `opts`.
 
 ### Entry points & modes
 
@@ -2872,7 +2861,7 @@ labelField JSON (path coords are meters; the Konva render multiplies
 by `scale × (feet ? 3.28084 : 1)`). (Center axis lines were removed
 per feedback — plain grid only.) The background image and the room
 wall outline are translated by **minus the item anchor** so they sit
-at their true positions relative to the path. `openSvgPathEditor()` (roomcalc.js) converts on
+at their true positions relative to the path. `openSvgPathEditor()` (js/input/shapeTools.js) converts on
 the way in: item `x/y` (room units, floor coords) → anchor meters
 (passed for the bg/walls translation); labelField JSON `"scale"`
 multipliers and item `rotation` are **baked into the path
@@ -3153,7 +3142,7 @@ Implementation cross-reference:
 
 | Site | Where | Behaviour |
 |------|-------|-----------|
-| Device def | `boxes` array in `js/roomcalc.js` (`id: 'vrcText'`, `key: 'XA'`, `family: 'wdText'`) | URL prefix `XA`; family aligned with wdText so any family-gated code path (currently the WD-import position-math skip) treats them identically |
+| Device def | `boxes` array in `js/items/shapes.js` (`id: 'vrcText'`, `key: 'XA'`, `family: 'wdText'`) | URL prefix `XA`; family aligned with wdText so any family-gated code path (currently the WD-import position-math skip) treats them identically |
 | Menu | `wallsMenu` array in `createItemsOnMenu` setup | **NOT included** — cone has no menu surface (see "Menu absence" row in the cone section above). The device-def stays in `allDeviceTypes` for round-trip support; only the menu tile is suppressed |
 | Render | `insertTable()` text branch | Single branch (`isTextItem(insertDevice.id)`) with `isVrcText` boolean choosing tag fill/opacity |
 | WD export — skip | `(wdBuckets.boxes || []).forEach` dispatch | Explicit `else if (item.data_deviceid === 'vrcText') { /* skip */ }` branch sits between wdText and the default wallPush |
@@ -3166,12 +3155,11 @@ The pattern is now centralized:
 
 1. Add the device-def with `family: 'wdText'` and (typically) a unique
    2-char URL key.
-2. Add the device id to `isTextItem(deviceId)` near the top of
-   `js/roomcalc.js`.
+2. Add the device id to `isTextItem(deviceId)` in
+   `js/items/itemKinds.js`.
 3. Add the device id to the `insertTable()` text branch with the
    appropriate tag fill / opacity override.
-4. Add the device id to the appropriate `wallsMenu` (or other menu)
-   array.
+4. Add the device id to its Equipment section in `js/items/equipmentMenu.js`.
 5. If the device should be VRC-only like vrcText, mirror the
    `data.vrc.vrcTexts` skip/emit/restore pattern; otherwise add a
    matching `workspaceObjTextPush`-style export branch.
@@ -3197,7 +3185,7 @@ Room-level prefixes: `A` (unit/version), `B` (visibility flags),
 `H{n}` (groups), and `J{n}` (Custom Items). The room header, `D`/`E`/`F`/`G`
 room surface, `L`/`H`/`J` entity block, and item token encoders live in
 `js/io/shareableUrl.js`; remaining room URL composition and decode state
-mapping remain in `js/roomcalc.js`.
+mapping live in `js/io/shareableLink.js` and `js/io/shareableUrlState.js`.
 
 See `notes/URL_ENCODING.md` for the full attribute table, the
 complete item-prefix tables, the `B` visibility-flag positions, the
@@ -3920,7 +3908,7 @@ Thumbnail rendering lives in
 unnamed-record filtering and newest-first ordering, lives in
 `js/render/customItemMenu.js`. Tile construction, drag and insert behavior,
 the dialog, IndexedDB writes, and room editing workflow remain in
-`js/roomcalc.js` and `js/idbStorage.js`. See
+`js/ui/customItems.js` and `js/idbStorage.js`. See
 `notes/MODULE_MAP.md` for the current split.
 
 ### Strict-family model: one template, many instances
@@ -3977,7 +3965,7 @@ Constants:
 ### In-memory library membership cache
 
 The membership `Set` and IDB hydration live in
-`VRC.state.customItemLibrary`. `roomcalc.js` supplies the button-state
+`VRC.state.customItemLibrary`. `js/ui/customItems.js` supplies the button-state
 callback and owns the sidebar tile removal when a record is deleted.
 
 Module-level `Set<string>` of every `customItemBaseId` present in IDB.
@@ -4029,8 +4017,8 @@ Implementation cross-reference:
 | Helper | `VRC.state.customItemLibrary.getRecordName(rec)` | `String(rec.customItemName \|\| rec.data_labelField \|\| '')` — single source of truth for the read path |
 | Write — file export | `VRC.state.customItemLibrary.buildExportRecord()` | Emits `customItemName` only |
 | Write — IDB | `customItemPut` in `js/idbStorage.js` | Reads either key, persists `customItemName` only (no `data_labelField` in the stored entry) |
-| Write — Edit dialog | `confirmEditCustomItemFromDialog` in `js/roomcalc.js` | Sets `rec.customItemName` and `delete rec.data_labelField` before `customItemPut`; the Quick Add cache merge mirrors the same drop |
-| Write — Export-from-Library | `exportCustomItemRecordFromLibrary` in `js/roomcalc.js` | Normalises the fetched copy before `JSON.stringify` so never-edited legacy rows still produce a clean output file |
+| Write — Edit dialog | `confirmEditCustomItemFromDialog` in `js/ui/customItems.js` | Sets `rec.customItemName` and `delete rec.data_labelField` before `customItemPut`; the Quick Add cache merge mirrors the same drop |
+| Write — Export-from-Library | `exportCustomItemRecordFromLibrary` in `js/ui/customItems.js` | Normalises the fetched copy before `JSON.stringify` so never-edited legacy rows still produce a clean output file |
 
 If you add a NEW consumer that reads the customItem name from a
 library/export record, route it through
@@ -4193,7 +4181,7 @@ A VRC Layer lets the user:
 The Layers tab uses a 5-column row layout: `[hide/show btn] [lock/unlock btn] [name] [select items btn] [delete btn]`.
 The layer data rules for reserved layers, visibility and lock queries, hidden-item
 export filtering, and URL layer numbering live in `js/state/layers.js`. The
-canvas effects and Layers tab workflow remain in `js/roomcalc.js`.
+canvas effects and Layers tab workflow live in `js/ui/layerPanel.js`.
 
 A **header row** at the top of the list mirrors the same columns and exposes global actions across **all** layers:
 - **Global hide/show button** — if any layer is hidden, shows all; otherwise hides all (and clears the canvas selection).
@@ -4340,7 +4328,7 @@ but opens with no floor plan is what happens when they do not.
 
 | Concern | Where |
 |---------|-------|
-| What actually paints the canvas | The module-level `backgroundImageFloor` `<img>` (`js/roomcalc.js`), which `insertKonvaBackgroundImageFloor()` hands to the `Konva.Image`. It is **independent of `roomObj`**, so the picture stays on screen no matter what happens to `backgroundImageFile`. That is exactly why losing the field is invisible until the file is reopened |
+| What actually paints the canvas | The module-level `backgroundImageFloor` `<img>` (`js/render/floorPlans.js`), which `insertKonvaBackgroundImageFloor()` hands to the `Konva.Image`. It is **independent of `roomObj`**, so the picture stays on screen no matter what happens to `backgroundImageFile`. That is exactly why losing the field is invisible until the file is reopened |
 | Recovery after an undo | `rehydrateBackgroundImageFromIdb()` re-reads the blob from the "Recent Floor Plans" IDB library by `bgImageId`, and only that. It cannot help once the entry is gone, which the 10-entry FIFO (`MAX_BG_IMAGES`) and the library's own delete button both arrange, and it does nothing at all when `bgImageId` was never stamped (IDB unavailable) |
 | **Carry the bytes across a restore** | `restoreSnapshotToCanvas()` copies `prev.backgroundImageFile` onto `next` when `next` has a `backgroundImage` and the two `bgImageId`s match, which is the same test `requiresFullRedraw()` uses to decide the picture did not change. Gating on the id is what stops a genuine image swap inheriting the wrong bytes on undo |
 | **Anything visible is saveable** | `currentBackgroundImageDataUrl()` is the one reader the `.vrc.json` save goes through (`buildRoomObjJsonPayload()`, its only caller). It prefers `backgroundImageFloor.src`, then `roomObj.backgroundImageFile`, then **re-encodes the loaded `<img>` through a canvas**. The last step is the backstop: the `<img>` is what the user is looking at, so if the picture is on screen the save has something to write. It stamps the result back onto `roomObj` so the next save and the rehydrate skip the work |
@@ -4399,7 +4387,7 @@ VRC sanitizes anyway, for two reasons that survive that guarantee:
    feature would silently void it; sanitizing at ingest makes the
    property structural.
 
-| Helper (`js/roomcalc.js`, just above `processBackgroundImageFile()`) | Role |
+| Helper (`js/io/floorPlanFiles.js`, just above `processBackgroundImageFile()`) | Role |
 |---|---|
 | `sanitizeSvgMarkup(svgText)` | The single policy point. `DOMPurify.sanitize` with `USE_PROFILES: { svg: true, svgFilters: true }` plus `ADD_TAGS: ['use']`. The SVG profile already forbids `<script>` and `<foreignObject>` and allows no `on*` attributes. Returns `''` (⇒ reject) when DOMPurify is missing or the result contains no `<svg` — **fails closed**. Logs a count to the console whenever anything was stripped. |
 | `svgSelfContainedUriHook(node, data)` | `uponSanitizeAttribute` hook, added and removed around each sanitize call. Drops `href` / `xlink:href` / `src` unless the value is a `#fragment` or a `data:image/…` URI, so an embedded raster survives but an external reference cannot become a tracking pixel / IP leak in any consumer that renders the file outside secure static mode. |
@@ -4439,7 +4427,7 @@ Exports the room as an AutoCAD R12 (AC1009) `.dxf` file via the
 **Save** dialog → **Export CAD DXF (meters)** menu item, or
 **`Ctrl/Cmd+Shift+D`**. Always meters, always AIA / NCS layer scheme.
 Implementation lives in `js/dxfWriter.js`, `js/dxfBlockLibrary.js`,
-and `exportDxfFile()` in `js/roomcalc.js`.
+and `exportDxfFile()` in `js/io/dxfExport.js`.
 
 See `notes/DXF_EXPORT.md` for the full layer table, block library,
 coordinate transform, and instructions for adding a new device block.
@@ -4466,9 +4454,9 @@ state CSS contract.
 ## Keyboard Shortcuts
 
 See `notes/KEYBOARD_SHORTCUTS.md` for the canonical list of every
-keyboard shortcut bound by `js/roomcalc.js` (Cmd is accepted in place
+keyboard shortcut bound by `js/input/keyboard.js` (Cmd is accepted in place
 of Ctrl on macOS). The handler lives near the `keydown` listener
-registration in `js/roomcalc.js`.
+registration in `js/app/runtime.js`.
 
 ### Canvas focus invariant
 
@@ -4502,7 +4490,7 @@ Comment and wording rules are in `AGENTS.md` under "Every change".
 
 ### To Make Changes:
 
-1. **Modify roomcalc.js** for logic changes
+1. **Find the owning module** in `notes/MODULE_MAP.md`
 2. **Modify style.css** for styling changes
 3. **Modify RoomCalculator.html** for layout changes
 4. Refresh browser to see changes (no build step needed)
@@ -4560,7 +4548,7 @@ and a short troubleshooting cheat sheet.
 
 | To Change... | Edit This File |
 |--------------|----------------|
-| App behavior/logic | `js/roomcalc.js` |
+| App behavior and module ownership | `notes/MODULE_MAP.md` |
 | Visual styling | `style.css` |
 | Page structure | `RoomCalculator.html` |
 | Room templates | `js/templates.js` |

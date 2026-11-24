@@ -2,18 +2,18 @@
  *
  * The diff functions here classify the differences between two roomObj
  * snapshots so that `btnUndoClicked()` / `btnRedoClicked()` in
- * roomcalc.js can apply only the changed Konva nodes instead of running
+ * the editor can apply only the changed Konva nodes instead of running
  * a full `drawRoom(true, true, true)`. The orchestrator that actually
- * touches Konva (`applyRoomObjDelta`) lives in roomcalc.js next to
+ * touches Konva (`applyRoomObjDelta`) lives in js/state/canvasSync.js next to
  * `roomObjToCanvas()` — this file is intentionally Konva-free so it
  * stays testable in isolation and forms a clean primitive for a future
  * delta-storage refactor (notes/TECH_NOTES.md "Phase 5").
  *
- * Loaded BEFORE roomcalc.js via a <script> tag in RoomCalculator.html
+ * Loaded before the editor runtime via a <script> tag in RoomCalculator.html
  * and attached to `window.VRC.undoApply` per the namespace convention
  * documented in notes/TECH_NOTES.md and CLAUDE.md.
  *
- * Contract (consumed by the orchestrator in roomcalc.js):
+ * Contract (consumed by the orchestrator in js/state/canvasSync.js):
  *
  *   VRC.undoApply.requiresFullRedraw(prev, next) -> boolean
  *     true  => fall back to drawRoom(true, true, true)
@@ -63,7 +63,7 @@ window.VRC = window.VRC || {};
      * is still much faster than the global teardown for moderate
      * counts, but at some point the per-node bookkeeping cost catches
      * up. 50 is a safe starting heuristic (median undo touches 1-5
-     * items); tune in roomcalc.js if real-world rooms exceed it. */
+     * items); tune in the canvas sync module if real-world rooms exceed it. */
     var MAX_PATCHABLE_ITEM_DELTAS = 50;
 
     /* Stable JSON-string compare. Property-order differences could
@@ -226,7 +226,7 @@ window.VRC = window.VRC || {};
      * sides. */
     /* Stringify with numeric snap to 2 decimal places. Item x/y/width/
      * height/rotation are stored at the URL encoder's 0.01-unit / 0.1°
-     * precision (see createShareableLinkItem in roomcalc.js), but
+     * precision (see encodeItem in js/io/shareableUrl.js), but
      * legacy undoArray entries hydrated from IndexedDB, unit-converted
      * values (m <-> ft via 3.28084), and various Konva-derived
      * recomputations can land tiny float-precision artifacts in

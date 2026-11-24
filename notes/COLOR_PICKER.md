@@ -14,16 +14,16 @@ hex and opacity stay **separate values**.
 ## Source of truth
 
 `#itemFill*` (hex, e.g. `#FFFFFF`) and `#itemOpacity*` (blank = no override,
-defaults to 1) are `type="hidden"` inputs. Every existing read in `roomcalc.js`
+defaults to 1) are `type="hidden"` inputs. Every existing read in the item editing modules
 (`updateFormatDetails`, the save pipeline, the Wall Builder insert) keeps using
 `.value` unchanged. `#FFFFFF` is the "no color override" sentinel; an explicit
 white needs e.g. `#FEFEFE`.
 
 ## Inline swatch
 
-`updateFillSwatch(fillId, opacityId, swatchId)` in `roomcalc.js` paints the
+`updateFillSwatch(fillId, opacityId, swatchId)` in `js/ui/itemDetails.js` paints the
 swatch: the chosen hex shown at the chosen opacity over a CSS checkerboard. It
-lives in `roomcalc.js` (not the lazy picker) so swatches render on item-select
+lives in `js/ui/itemDetails.js` so swatches render on item-select
 before the picker is ever loaded. Exposed on `window` so the picker can refresh
 it live.
 

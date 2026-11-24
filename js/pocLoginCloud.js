@@ -91,7 +91,7 @@
 
         /* UMD bundle for the Webex JS SDK. Lazy-loaded on first
          * sign-in attempt (never at page load) via the global
-         * loadScriptOnce() helper exported by roomcalc.js. */
+         * loadScriptOnce() helper exported by js/util/browser.js. */
         sdkUrl: C.WEBEX_SDK_URL || 'https://unpkg.com/webex@3/umd/webex.min.js',
 
         /* Hydra (REST API gateway) URL override. SDK default is
@@ -361,12 +361,12 @@
      * ---------------------------------------------------------------- */
 
     /* Inject the Webex SDK <script> tag the first time we need it.
-     * Idempotent: roomcalc.js's loadScriptOnce() caches the load
+     * Idempotent: loadScriptOnce() in js/util/browser.js caches the load
      * promise so repeat calls are free. */
     async function ensureSdkLoaded() {
         if (window.Webex && typeof window.Webex.init === 'function') return;
         if (typeof window.loadScriptOnce !== 'function') {
-            throw new Error('loadScriptOnce() not available — roomcalc.js must load before pocLoginCloud.js.');
+            throw new Error('loadScriptOnce() not available — the editor must load before pocLoginCloud.js.');
         }
         await window.loadScriptOnce(CONFIG.sdkUrl);
         if (!window.Webex || typeof window.Webex.init !== 'function') {
@@ -603,7 +603,7 @@
 
     function buildVrcJsonPayload() {
         if (!VRC.roomFile || typeof VRC.roomFile.buildRoomObjJsonPayload !== 'function') {
-            throw new Error('VRC.roomFile.buildRoomObjJsonPayload not available (roomcalc.js not loaded yet)');
+            throw new Error('VRC.roomFile.buildRoomObjJsonPayload not available (editor runtime not loaded yet)');
         }
         return VRC.roomFile.buildRoomObjJsonPayload();
     }

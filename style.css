@@ -1519,7 +1519,7 @@ textarea:focus {
  * The new layout puts an inline search input at the top of #Insert and
  * a horizontally-scrolling pill row right below it. Search filters
  * tiles across ALL category panels in-place (see onEquipmentSearchChange
- * in js/roomcalc.js); the pill row scales to arbitrarily many
+ * in js/ui/equipment.js); the pill row scales to arbitrarily many
  * categories without breaking on narrow widths thanks to overflow-x.
  *
  * The Space-bar Quick Add modal still exists; it just no longer has a
@@ -1751,7 +1751,7 @@ textarea:focus {
    * when the scrollbar appears/disappears. */
   scrollbar-gutter: stable;
   /* No dedicated right-edge "touch scroll lane" — the long-press gate
-   * in js/roomcalc.js touchStart/touchMove already lets touch users
+   * in js/js/input/equipmentDrag.js touchStart/touchMove already lets touch users
    * swipe directly on a tile to scroll the list (touchstart does NOT
    * preventDefault on touch devices; a >10px move within 300ms cancels
    * the arming timer and the browser scrolls natively). A previous
@@ -2009,7 +2009,7 @@ textarea:focus {
 }
 
 /* Touch long-press "drag armed" cue. Applied by the touchStart timer
- * callback in js/roomcalc.js once the 300 ms long-press threshold
+ * callback in js/js/input/equipmentDrag.js once the 300 ms long-press threshold
  * fires, removed on touchend/touchcancel. Communicates that the tile
  * is now in drag mode (the floating preview is following the finger)
  * and that releasing will drop on the canvas. The subtle scale-down
@@ -3054,7 +3054,7 @@ hr.rightClickHorizontalLine {
 /* Per-item ellipse menu (Group / CustomItem actions)             */
 /* Sits next to #btnUpdateItemId and #btnMultiUpdateItemId in the */
 /* Details / Multiple-Item Details panels. Opens itemActionsMenu  */
-/* (built in roomcalc.js → toggleItemActionsMenu()).              */
+/* (built in js/ui/dialogs.js → toggleItemActionsMenu()).              */
 /* -------------------------------------------------------------- */
 .itemEllipseHostRow {
   position: relative;
@@ -3137,7 +3137,7 @@ hr.rightClickHorizontalLine {
 /* an overflowing .subtabcontent / .subtabcontent2 panel.  Click      */
 /* scrolls the panel down by ~80% of its visible height; the button   */
 /* hides automatically when the user reaches the end of the panel.    */
-/* See initScrollHints() in roomcalc.js for the wiring.               */
+/* See initScrollHints() in js/ui/shell.js for the wiring.               */
 /* ----------------------------------------------------------------- */
 .scrollHintBtn {
   position: sticky;
@@ -4340,7 +4340,7 @@ body.svBp405 .ContainerHeader > button:not(.primary) i {
 /* ---- Equipment tab sidebar: Custom Item Library tile cursor ----
  *
  * The Equipment-tab Custom Items pill renders each library tile as a
- * <button> element (see buildCustomItemTile() in js/roomcalc.js), but
+ * <button> element (see buildCustomItemTile() in js/ui/customItems.js), but
  * the surrounding regular device tiles in `.containerItems` are <div>
  * elements that inherit `cursor: move` from their parent. Browser UA
  * stylesheets set an explicit cursor on <button>, which overrides the

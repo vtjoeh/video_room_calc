@@ -1961,7 +1961,7 @@
       dialog. They remain here purely so the dialog still has a
       sensibly-sized grid if `templates.js` ever fails to parse. See
       `populateTemplates()`, `ensureTemplatesPopulated()`, and the call
-      from the top of `onLoad()` in js/roomcalc.js.
+      from `onLoad()` in js/main.js.
     -->
     <main id="room-templates" class="templates-loading" style="max-height: none; min-height: 600px;">
       <div class="room-template room-template-placeholder" aria-hidden="true">
@@ -2725,7 +2725,7 @@
     insert (insertItemFromMenu early branch) and from the Details panel's
     "DISCAS Settings..." button. Computed Image size / Closest / Farthest
     outputs update live; Apply stores only non-default inputs on the item
-    (see the discas* helpers in js/roomcalc.js). Closing without Apply
+    (see the discas* helpers in js/ui/reachDialogs.js). Closing without Apply
     during an insert lands the display with the standard defaults.
   -->
   <dialog id="dialogDiscas" class='dialogWhiteBox dialogAlertModal' onclick="onDialogClick(event)">
@@ -3063,7 +3063,7 @@
   <!--
     Reusable confirm modal used by Multi-Room Floor Plan Mode (entry prompt
     on first roomPart insert, and the warn-before-off toggle in Settings).
-    Header / body / confirm-label are set by vrcConfirm() in roomcalc.js,
+    Header / body / confirm-label are set by vrcConfirm() in js/ui/dialogs.js,
     which also wires the confirm button's onConfirm callback per call.
   -->
   <dialog id="dialogVrcConfirm" class='dialogWhiteBox dialogAlertModal' onclick="onDialogClick(event)">
@@ -3093,7 +3093,7 @@
                     to the base URL (drops ?x=… shareable-link params)
                     so the user lands on a fresh default room.
     See CLAUDE.md "Storage settings modal" section (the plan that introduced
-    this dialog) and js/roomcalc.js openStorageDialog() for behaviour.
+    this dialog) and js/ui/storage.js openStorageDialog() for behaviour.
   -->
   <dialog id="dialogStorage" class='dialogWhiteBox dialogAlertModal' onclick="onDialogClick(event)">
     <header class="dialogWhiteBoxHeader">Storage and Local Data</header>
@@ -3430,7 +3430,7 @@
   </div>
 
 
-  <!-- version.js has zero dependencies and is read by both roomcalc.js and sw.js
+  <!-- version.js has zero dependencies and is read by both the app runtime and sw.js
        (via importScripts), so it loads first. -->
   <script src="./js/version.js"></script>
   <script src="./js/konva.min.js"></script>
@@ -3447,8 +3447,8 @@
   <script src="./js/items/certifiedDisplays.js"></script>
   <script src="./js/items/menuItemsAndMessages.js"></script>
   <script src="./js/io/workspaceDesignerImport.js"></script>
-  <script src="./js/io/shareableUrlValues.js"></script>
-  <script src="./js/io/shareableUrl.js"></script>
+  <script defer src="./js/io/shareableUrlValues.js"></script>
+  <script defer src="./js/io/shareableUrl.js"></script>
   <script src="./js/io/shareableUrlState.js"></script>
   <script src="./js/io/workspaceDesignerRoomMetadata.js"></script>
   <script src="./js/io/workspaceDesignerExport.js"></script>
@@ -3456,7 +3456,7 @@
   <script src="./js/state/roomItems.js"></script>
   <script src="./js/state/layers.js"></script>
   <script src="./js/state/customWindowWalls.js"></script>
-  <script src="./js/io/workspaceDesignerExportChildren.js"></script>
+  <script defer src="./js/io/workspaceDesignerExportChildren.js"></script>
   <script src="./js/render/customItemThumbnail.js"></script>
   <script src="./js/render/customItemMenu.js"></script>
   <script src="./js/util/units.js"></script>
@@ -3466,11 +3466,57 @@
        on first DXF export. See notes/TECH_NOTES.md (Phase 1) for the rationale. -->
   <script src="./js/idbStorage.js"></script>
   <script src="./js/templates.js"></script>
-  <script src="./js/roomcalc.js"></script>
+  <script defer src="./js/app/diagnostics.js"></script>
+  <script defer src="./js/input/canvasPointer.js"></script>
+  <script defer src="./js/input/equipmentDrag.js"></script>
+  <script defer src="./js/input/keyboard.js"></script>
+  <script defer src="./js/input/shapeTools.js"></script>
+  <script defer src="./js/input/snapping.js"></script>
+  <script defer src="./js/input/wallBuilder.js"></script>
+  <script defer src="./js/io/dxfExport.js"></script>
+  <script defer src="./js/io/floorPlanFiles.js"></script>
+  <script defer src="./js/io/imageExport.js"></script>
+  <script defer src="./js/io/inventory.js"></script>
+  <script defer src="./js/io/roomFile.js"></script>
+  <script defer src="./js/io/shareableLink.js"></script>
+  <script defer src="./js/io/workspaceDesignerBridge.js"></script>
+  <script defer src="./js/io/workspaceDesignerRoomExport.js"></script>
+  <script defer src="./js/io/xconfig.js"></script>
+  <script defer src="./js/items/itemKinds.js"></script>
+  <script defer src="./js/render/coverage.js"></script>
+  <script defer src="./js/render/deviceNodes.js"></script>
+  <script defer src="./js/render/floorPlans.js"></script>
+  <script defer src="./js/render/itemGeometry.js"></script>
+  <script defer src="./js/render/itemImages.js"></script>
+  <script defer src="./js/render/proceduralShapes.js"></script>
+  <script defer src="./js/render/roomCanvas.js"></script>
+  <script defer src="./js/state/bundles.js"></script>
+  <script defer src="./js/state/canvasSync.js"></script>
+  <script defer src="./js/state/clipboard.js"></script>
+  <script defer src="./js/state/itemCommands.js"></script>
+  <script defer src="./js/state/roomHistory.js"></script>
+  <script defer src="./js/state/roomParts.js"></script>
+  <script defer src="./js/ui/customItems.js"></script>
+  <script defer src="./js/ui/dialogs.js"></script>
+  <script defer src="./js/ui/equipment.js"></script>
+  <script defer src="./js/ui/itemDetails.js"></script>
+  <script defer src="./js/ui/layerPanel.js"></script>
+  <script defer src="./js/ui/quickSetup.js"></script>
+  <script defer src="./js/ui/reachDialogs.js"></script>
+  <script defer src="./js/ui/roomSettings.js"></script>
+  <script defer src="./js/ui/shell.js"></script>
+  <script defer src="./js/ui/splitView.js"></script>
+  <script defer src="./js/ui/storage.js"></script>
+  <script defer src="./js/ui/templates.js"></script>
+  <script defer src="./js/util/browser.js"></script>
+  <script defer src="./js/util/geometry.js"></script>
+  <script defer src="./js/util/values.js"></script>
+  <script defer src="./js/app/runtime.js"></script>
+  <script defer src="./js/main.js"></script>
   <!-- Webex cloud-storage proof of concept (only active when the page
-       is loaded with ?testLogin=1). Loads after roomcalc.js so it can
+       is loaded with ?testLogin=1). Loads after main.js so it can
        reach roomObj / routeUploadedFileText() etc. -->
-  <script src="./js/pocLoginCloud.js"></script>
+  <script defer src="./js/pocLoginCloud.js"></script>
   <!-- <script src="./js/drpDownOverride.js"></script> -->
 
   <!--
@@ -3482,21 +3528,7 @@
 
   -->
 
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').then((registration) => {
-        console.log('Service Worker registered:', registration);
-        /* Force an immediate byte-compare check against sw.js (and its
-         * importScripts, i.e. js/version.js) on every load, rather than
-         * waiting on the browser's internal (~24h) background check. Cheap:
-         * this is a network HEAD/GET-equivalent check, not a full re-cache --
-         * the cache refreshes when APP_VERSION or BUILD_VERSION changes. */
-        registration.update();
-      }).catch((error) => {
-        console.log('Service Worker registration failed:', error);
-      });
-    }
-  </script>
+
 
 </body>
 

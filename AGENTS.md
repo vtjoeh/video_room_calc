@@ -16,8 +16,8 @@ folder with any local web server bound to 127.0.0.1 and open
 | Where | What |
 |-------|------|
 | `RoomCalculator.html`, `style.css` | Page structure and styles |
-| `js/roomcalc.js` | App entry and remaining application logic during the modular refactor |
-| `js/io/`, `js/state/`, `js/render/`, `js/input/` | Focused modules as they are extracted; see `notes/MODULE_MAP.md` for current status |
+| `js/main.js`, `js/app/runtime.js` | Startup, shared editor state, and event wiring |
+| `js/io/`, `js/state/`, `js/render/`, `js/input/` | Feature modules by responsibility. See `notes/MODULE_MAP.md` for current status |
 | `js/version.js` | `APP_VERSION` and `BUILD_VERSION`, read by the page and by `sw.js` |
 | `js/items/` | Built-in design objects, menu placement, artwork, and Workspace Designer mappings |
 | `js/util/` | Shared helpers |
@@ -36,6 +36,7 @@ count.
 
 | Working on | Read first |
 |------------|-----------|
+| Domain terminology | `CONTEXT.md` |
 | Architecture, module locations, persistence, refactor direction | `notes/MODULE_MAP.md`, `notes/TECH_NOTES.md` |
 | Adding or retiring a design object | `js/items/README.md`, then `notes/MODULE_MAP.md` |
 | Anything Konva | `notes/TECH_NOTES_KONVA.md`, then `notes/KONVA.md` |

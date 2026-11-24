@@ -1,6 +1,6 @@
 /* Constants and the global namespace for the Video Room Calculator.
  *
- * Loaded BEFORE roomcalc.js so that everything else can read from
+ * Loaded BEFORE the editor runtime so that everything else can read from
  * `window.VRC` (and its sub-namespaces) without needing to set up
  * defaults first.
  *

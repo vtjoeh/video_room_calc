@@ -26,22 +26,11 @@ precache (`js/purify.min.js` is in `PRECACHE_ASSETS`), and cannot be
 affected by a third-party CDN outage or compromise. Upgrading it means
 replacing the file, not editing a URL.
 
-There is **no**
-build step — every JS file under `js/` is loaded directly from disk.
-The eager-loaded `<script>` order is `version.js` → `konva.min.js` →
-`constants.js` → `data/workspaceKey.js` → `data/certifiedDisplays.js` →
-`data/menuItemsAndMessages.js` → `io/workspaceDesignerImport.js` →
-`io/shareableUrl.js` → `io/workspaceDesignerRoomMetadata.js` →
-`state/customItemLibrary.js` → `state/roomItems.js` →
-`render/customItemThumbnail.js` → `util/units.js` →
-`migrations/ceilingKitMounts.js` → `undoApply.js` →
-`idbStorage.js` → `templates.js` → `roomcalc.js`. Lazy-loaded modules
-(`qrcode.js`, `drpDownOverride.js`, `dxfWriter.js`, `dxfBlockLibrary.js`,
-`migrations/legacyItemsShape.js`) are pulled in on demand by
-`loadScriptOnce()`.
-
-The module map at `notes/MODULE_MAP.md` records which responsibilities have
-moved and which still live in the app entry.
+The browser loads the vendored libraries and editor scripts directly.
+[MODULE_MAP.md](MODULE_MAP.md) lists their order and responsibilities.
+`loadScriptOnce()` in `js/util/browser.js` loads optional modules on demand,
+including QR codes, RoomOS dropdown overrides, DXF support, and the legacy
+item migration.
 
 ## PWA / Service Worker caching
 
@@ -58,7 +47,7 @@ It carries TWO constants: `APP_VERSION` (the user-visible version) and
 `BUILD_VERSION` (a free-form build tag — bump it INSTEAD of
 `APP_VERSION` for small pushes that shouldn't change the visible
 version number; empty string = no build). Changing EITHER one forces
-clients to update. `roomcalc.js`'s `const version = APP_VERSION;`
+clients to update. `js/app/runtime.js` reads `APP_VERSION`. Its `version` binding
 (line 1) reads the version on the page side and logs
 `[VRC] <version> build <build>` to the console at boot so you can
 check which build a client is actually running; `sw.js` reads the same
@@ -76,7 +65,7 @@ load, `registration.update()` call, or the browser's background
 Before this fix (`CACHE_VERSION` was a hardcoded `'v1'` that no commit
 ever bumped since PWA support was added), the browser had **no signal
 that anything changed** on ordinary app deploys — editing
-`roomcalc.js` alone doesn't touch `sw.js`'s bytes, so the SW update
+An editor script change alone doesn't touch `sw.js`'s bytes, so the SW update
 check never fires, and the cache-first fetch handler serves the
 original install-time copy of every precached file indefinitely. This
 is also why `Ctrl+Shift+R` doesn't fix it: hard-reload bypasses the

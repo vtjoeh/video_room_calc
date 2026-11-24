@@ -1,6 +1,6 @@
 # Comment Notes
 
-Extended explanations moved out of inline `roomcalc.js` comments to keep the
+Extended explanations moved out of inline editor comments to keep the
 source terse. Referenced from the code as `See notes/COMMENT_NOTES.md`.
 
 ## `customItemLibrary` local-frame geometry
