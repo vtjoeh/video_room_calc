@@ -59,7 +59,7 @@ video_room_calculator/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
 │   │   ├── shareableUrl.js # ?x= token parser and per-item encoder (window.VRC.io.shareableUrl)
 │   │   ├── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
-│   │   └── workspaceDesignerExport.js # WD text and display object encoding (window.VRC.io.workspaceDesignerExport)
+│   │   └── workspaceDesignerExport.js # WD text, display, and table object encoding (window.VRC.io.workspaceDesignerExport)
 │   ├── state/
 │   │   ├── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
 │   │   └── roomItems.js # Flat roomObj.items category reads, bucketing and deduplication
@@ -3074,7 +3074,7 @@ prefix (because for those items the rendered glyph slot is unused, so
 becomes the prefix, the early `comment` extraction is skipped for
 wdText so `wdItem.comment` falls into the late "unused keys" merger
 which PREPENDS the captured text to `JSON.stringify(wdItem)`) and on
-export (`workspaceObjTextPush()` parses `/{.*}/` out of the labelField
+export (`VRC.io.workspaceDesignerExport.encodeTextItem()` parses `/{.*}/` out of the labelField
 and spreads `...extras` onto `workspaceItem` BEFORE the known fields so
 VRC-authoritative `text/position/rotation/size/color/opacity` always
 win). Full table + cross-reference rows in

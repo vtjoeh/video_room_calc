@@ -189,10 +189,154 @@
         context.setLayerOnWorkspaceItem(workspaceItem, item);
         context.setGroupOnWorkspaceItem(workspaceItem, item);
         return workspaceItem;
+    }
+
+    function encodeTableItem(item, context) {
+
+        let x, y, z, verticalHeight, workspaceItem;
+        z = 0;
+        verticalHeight = 0;
+
+        let xy = context.getItemCenter(item);
+
+        let attr = context.workspaceKey[item.data_deviceid];
+
+        x = (xy.x - context.roomWidth / 2);
+        y = (xy.y - context.roomLength / 2);
+
+        if ('yOffset' in attr || 'xOffset' in attr || 'data_labelField' in item) {
+            let yOffset = 0;
+            let xOffset = 0;
+
+            if ('yOffset' in attr) yOffset = attr.yOffset;
+            if ('xOffset' in attr) xOffset = attr.xOffset;
+
+            if ('data_labelField' in item) {
+                let labelParsed = context.parseDataLabelFieldJson(item);
+                if (labelParsed) {
+                    xOffset = labelParsed.xOffset || xOffset;
+                    yOffset = labelParsed.yOffset || yOffset;
+                }
+            }
+
+            let newXY = context.findNewTransformationCoordinate({ x: x, y: y, rotation: item.rotation }, xOffset, yOffset);
+
+            y = newXY.y;
+            x = newXY.x;
         }
+
+        if ('data_zPosition' in item) {
+            if (item.data_zPosition != "") z = item.data_zPosition;
+        } else {
+            z = 0;
+        }
+
+        if ('data_vHeight' in item) {
+            if (item.data_vHeight != "") {
+                verticalHeight = item.data_vHeight + verticalHeight;
+            } else {
+                verticalHeight = null;
+            }
+        }
+
+        workspaceItem = {
+            id: item.id,
+            "position": [
+                (context.swapXY ? x : y),
+                z,
+                (context.swapXY ? y : x)
+            ],
+            "rotation": [
+                ((item.data_tilt) * (Math.PI / 180)) || 0,
+                ((item.rotation) * -(Math.PI / 180)),
+                ((item.data_slant) * (Math.PI / 180)) || 0,
+            ],
+            "width": item.width,
+            "length": item.height
+        }
+
+        // TODO: come back to this once the WD json api is set
+        // if(item.data_deviceid === 'tblBullet' && 'data_role' in item && item.data_role.index === 1){
+        //
+        //     workspaceItem.radius = 0;
+        // }
+
+
+        if (verticalHeight) {
+            workspaceItem.height = verticalHeight;
+        }
+
+        /* tblSchoolDesk does not support radius or radiusRight in the Workspace Designer, remove if present */
+        if ('tblRectRadius' in item && item.data_deviceid != 'tblSchoolDesk' && item.data_deviceid != 'tblDesk') {
+            workspaceItem.radius = item.tblRectRadius;
+        }
+
+        if ('tblRectRadiusRight' in item && item.data_deviceid != 'tblSchoolDesk' && item.data_deviceid != 'tblDesk') {
+            workspaceItem.radiusRight = item.tblRectRadiusRight;
+        }
+
+        /* flip school desks around when converting from the VRC to the Designer.  This way the desk is facing forward when rendered */
+        if (item.data_deviceid === 'tblSchoolDesk') {
+            workspaceItem.rotation[1] = ((item.rotation - 180) * -(Math.PI / 180));
+        }
+
+        /* turn the couch 90 deg when converting from VRC to Designer */
+        if (item.data_deviceid === 'couch') {
+            workspaceItem.scale = [item.height, 1, 1]
+            workspaceItem.rotation[1] = (item.rotation - 90) * -(Math.PI / 180);
+        }
+
+        /* The Workspace handles trapezoid/tappered tables differently than the VRC.  Make the conversion */
+        if (item.data_deviceid === 'tblTrap') {
+            if (item.data_trapNarrowWidth < item.width) {
+                workspaceItem.width = Number(item.data_trapNarrowWidth);
+                workspaceItem.taper = item.width - item.data_trapNarrowWidth;
+            }
+            else {
+                workspaceItem.width = Number(item.width); /* if data_trapNarrowWidth > table.width, just use the table.width */
+                workspaceItem.taper = 0;
+            }
+        }
+
+        workspaceItem = { ...workspaceItem, ...attr };
+        delete workspaceItem.idRegex;
+
+        if ('data_role' in item && item.data_role) {
+            workspaceItem.role = item.data_role.value;
+        }
+
+        if ('data_color' in item && item.data_color) {
+            workspaceItem.color = item.data_color.value;
+        }
+
+        if ('data_mount' in item && item.data_mount) {
+            workspaceItem.mount = item.data_mount.value;
+        }
+
+        if (item.data_hiddenInDesigner) {
+            workspaceItem.hidden = true;
+        }
+
+        if ('yOffset' in workspaceItem) {
+            delete workspaceItem.yOffset;
+        }
+
+        if ('xOffset' in workspaceItem) {
+            delete workspaceItem.xOffset;
+        }
+
+        if ('data_labelField' in item) {
+            workspaceItem = context.parseDataLabelFieldJson(item, workspaceItem);
+        }
+
+        context.setLayerOnWorkspaceItem(workspaceItem, item);
+        context.setGroupOnWorkspaceItem(workspaceItem, item);
+        return workspaceItem;
+    }
 
     window.VRC.io.workspaceDesignerExport = {
         encodeTextItem: encodeTextItem,
         encodeDisplayItem: encodeDisplayItem,
+        encodeTableItem: encodeTableItem,
     };
 })();
