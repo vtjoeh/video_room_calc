@@ -59,7 +59,7 @@ video_room_calculator/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
 │   │   ├── shareableUrl.js # ?x= token parser and per-item encoder (window.VRC.io.shareableUrl)
 │   │   ├── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
-│   │   └── workspaceDesignerExport.js # WD text, display, table, and furniture object encoding (window.VRC.io.workspaceDesignerExport)
+│   │   └── workspaceDesignerExport.js # WD text, display, table, furniture, and wall object encoding (window.VRC.io.workspaceDesignerExport)
 │   ├── state/
 │   │   ├── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
 │   │   └── roomItems.js # Flat roomObj.items category reads, bucketing and deduplication
@@ -415,7 +415,7 @@ re-routed to `cone` after the scoring loop in `workspaceDesignerImport.convertIt
 | `getSelfRect` override | The cone branch overrides `tblWallFlr.getSelfRect` to return `{x: -offset, y: -offset, width: d, height: d}` where `d = max(width, 2 × data_radius2 × scale)`. Without this, when `radius2 > radius1` the visible outer circle would extend beyond the Konva-default `{0, 0, width, height}` bounding box and the Transformer / hit detection would clip to the smaller width-derived box. Same `scale`-vs-`unitScale` rule as the `sceneFunc`. |
 | Resize handles | None. `enableCopyDelBtn()` routes cone selections to `tr.resizeEnabled(false)` (its own branch — sibling to the sphere/cylinder/columnRect branch that does enable a `bottom-right` anchor). Cones are resized exclusively by typing into the Radius / Radius2 inputs in the Details panel, since both radii are independent of each other (and either can be larger). |
 | Details panel | "Width" relabels to "Radius" (the input shows `width / 2`); "Length" hidden (a circle has no second axis); a new "Radius2" input is shown for cone, populated from `data_radius2`. `updateFormatDetails()` is split into TWO cone blocks: the early block (just below the panel-show switch) toggles label text + length-div / radius2-div visibility; the late block (immediately after the canonical `itemWidth.value = round(shape.width()/scale)` line and the dimensionLine override) writes the half-of-width value into the Radius input AND fills the Radius2 input. Splitting was required because the early block's value-write was being clobbered by the canonical assignment (the bug fixed in v0.1.65x). `updateItem()` reads the radius input and writes `item.width = 2 × radius1`, then forces `item.height = item.width` via the existing `sphere/cylinder/cone` branch. |
-| WD export | `workspaceObjWallPush()` cone branch: `objectType: 'cylinder'`, `radius`, `radius2`, `length` (from `data_vHeight` or room height), and the standard tilt/rotation/slant rotation triple. `width`/`height` are deleted before push. WD JSON is meters-only, so `convertToMeters()` (in [js/util/units.js](js/util/units.js)) MUST scale `data_radius2` by `ratio = 1/3.28084` in feet mode — same as it does for `width`/`height`/`data_vHeight`. The companion `convertItemUnitBasedOnRatio()` (used by the in-app feet↔meters toggle) already includes `data_radius2`; the two paths must stay in sync. |
+| WD export | `VRC.io.workspaceDesignerExport.encodeWallItem()` cone branch: `objectType: 'cylinder'`, `radius`, `radius2`, `length` (from `data_vHeight` or room height), and the standard tilt/rotation/slant rotation triple. `width`/`height` are deleted before push. WD JSON is meters-only, so `convertToMeters()` (in [js/util/units.js](js/util/units.js)) MUST scale `data_radius2` by `ratio = 1/3.28084` in feet mode — same as it does for `width`/`height`/`data_vHeight`. The companion `convertItemUnitBasedOnRatio()` (used by the in-app feet↔meters toggle) already includes `data_radius2`; the two paths must stay in sync. |
 | WD import | Post-scoring override at the end of the WD import loop converts `wdItem.objectType === 'cylinder' && 'radius2' in wdItem` to `candidateKeyName = 'cone'`. The width/height/data_vHeight/position branches all extend the existing cylinder cases to cover cone, and a final block deletes both `wdItem.radius` and `wdItem.radius2` so they don't survive into `roomObj.items`. |
 | Defaults | Radius = 0.1 m (0.33 ft), Radius2 = 0.3 m (0.98 ft), Height (data_vHeight) = 0.8 m (2.63 ft). Defaults are applied in three places: (1) `insertTable()` width default (`width = 0.2 × scale` → diameter 0.2 m → radius1 0.1 m); (2) the cone `else if` branch in `insertTable()` (sets `tblWallFlr.data_radius2` when `attrs.data_radius2 == null`); (3) the cone device-def has `default_vHeight: 800` (mm), which `insertItemFromMenu()` reads and writes to `attrs.data_vHeight` BEFORE the `roomObj.items.push(attrs)` so the value survives the first canvasToJson cycle. **Why no insertTable() default for `data_vHeight`?** Because `updateRoomObjFromTrNode()`'s patch branch (the map-hit code that runs when an item is already in `roomObjItemsMap`) does NOT mirror `data_vHeight` from the Konva node back into the roomObj item — only the push branch carries `data_vHeight` forward via the initial `attrs`. A Konva-node-only `data_vHeight` default in `insertTable()` would be lost on the very next canvasToJson, leaving the Details panel showing a blank Height field with the room-height placeholder. The Equipment menu does NOT expose a cone tile (see "Menu absence" below); these defaults fire on Quick Add insertion and on `.vrc.json` / URL / WD import paths. |
 | Menu absence | Cone is **not** in the `wallsMenu` array in `createItemsOnMenu` — the user cannot add a fresh cone from the Equipment menu. The device definition remains in `allDeviceTypes` so cones loaded from existing `.vrc.json` files, shareable URLs (`WQ` prefix), and WD imports (the `cylinder + radius2` post-scoring override in `workspaceDesignerImport.convertItem()`) continue to render and round-trip cleanly. To re-enable the menu tile, add `'cone'` back to `wallsMenu` in `js/roomcalc.js`. |
@@ -438,7 +438,7 @@ height changes just change the derived height.
 | Defaults | Insert seeds `data_zPosition = ceilingPoleDerivedHeight(3 ft)` = ceiling − 0.9144 m (the complement math is symmetric), so a fresh pole is 3 ft long under the current ceiling. Diameter 0.1524 m = 0.5 ft (own default in `insertTable()` — NOT the 0.45 m cylinder default). In the walls menu after `cylinder`. |
 | Details panel | Z input is EDITABLE (normal populate); the Height input is **disabled** and shows `ceilingPoleDerivedHeight(z)` = `activeRoomHeight() \|\| defaultWallHeight` − z (current unit, clamped ≥ 0.01), recomputed on every populate. The pole override sits right after the `startsWith('cylinder')` enable branch (which would otherwise re-enable it). |
 | URL key | `WU`. `b` carries z as usual; `j` (vHeight) is never emitted. |
-| WD export | Cylinder branch in `workspaceObjWallPush()`: `length = max(0.01, ceiling − z)`, `position[1] = z + length/2` (WD cylinder position y is the CENTER; ceiling = `roomObj2.room.roomHeight \|\| defaultWallHeight`, meters). Round-trip identity via the frontSpeaker pattern: dispatch prefixes the id `cylinderPole~`, `workspaceKey.cylinderPole = { objectType: 'cylinder', idRegex: '^cylinderPole~' }` sits BELOW `workspaceKey.cylinder` (tie rule), and the import strips the prefix, keeps the computed z (`position[1] − length/2`), and deletes `data_vHeight`. |
+| WD export | Cylinder branch in `VRC.io.workspaceDesignerExport.encodeWallItem()`: `length = max(0.01, ceiling − z)`, `position[1] = z + length/2` (WD cylinder position y is the CENTER; ceiling = `context.roomHeight \|\| context.defaultWallHeight`, meters, supplied through the explicit WD export context). Round-trip identity via the frontSpeaker pattern: dispatch prefixes the id `cylinderPole~`, `workspaceKey.cylinderPole = { objectType: 'cylinder', idRegex: '^cylinderPole~' }` sits BELOW `workspaceKey.cylinder` (tie rule), and the import strips the prefix, keeps the computed z (`position[1] − length/2`), and deletes `data_vHeight`. |
 | Group / CustomItem Z | No special case: `applyBundleDeltaZToMember(m, deltaZ)` (shared by `updateGroupItem` / `updateCustomItemItem`) moves the pole's stored z like any member; the derived height shrinks/grows automatically so the top stays at the ceiling. |
 
 ### Hanging on a wire: Ceiling Mic Pro and Ceiling Speaker Pro
@@ -599,7 +599,7 @@ direction-agnostic so it carries over.
 
 The `cone` device has the same pair of WD quirks as `pathShape`
 (opacity-1 + color drops the tint), so the same `0.999` sentinel
-applies. `workspaceObjWallPush()` defaults `opacity` to `"1"` whenever
+applies. `VRC.io.workspaceDesignerExport.encodeWallItem()` defaults `opacity` to `"1"` whenever
 `workspaceItem.color` is set, then clamps a final `opacity == 1` down to
 `"0.999"` for cone specifically. The WD-import `deviceType.wdOpacity`
 branch treats `opacity >= 0.999` on a `cone` (same condition that
@@ -649,7 +649,7 @@ but each unique hex only converts once per session.
 **Export** — two parallel push functions, each with a `data_fill` /
 `data_opacity` block gated on the device-def flags:
 
-- `workspaceObjWallPush()` (`wallStd` / `columnRect` / `cylinder` /
+- `VRC.io.workspaceDesignerExport.encodeWallItem()` (`wallStd` / `columnRect` / `cylinder` /
   `sphere` / `box` / `carpet` / `stageFloor`): `workspaceItem.color =
   data_fill` (hex), `workspaceItem.opacity = String(data_opacity)`
   (string to match the existing `wallGlass` / `circulationSpace`
@@ -1293,7 +1293,7 @@ placement offset between the two stacked instances).
 
 It also subsumes the earlier `genericSecurityCamera` ~62.5 mm offset
 fix (centre-vs-UL). The model is parent-item-only — it does not
-affect `workspaceObjWallPush()` for non-parent items, and the
+affect `VRC.io.workspaceDesignerExport.encodeWallItem()` for non-parent items, and the
 CustomItem export path is untouched (CustomItem members are real
 `roomObj.items` with their own absolute world coords, exported
 directly).
@@ -1705,12 +1705,12 @@ mid-thickness plane (`pushCustomWindowWallChildren()`'s
 0.04) / 2` passed into `pushPiece()`/`worldFromLocal()`). Solid
 segments and window/door jambs stay flush with the wall's full
 thickness (`localXOffset = 0`, the default). Because
-`workspaceObjWallPush()` positions boxes by CENTER
+`VRC.io.workspaceDesignerExport.encodeWallItem()` positions boxes by CENTER
 (`getItemCenter()`), a symmetric offset-and-narrow like this produces
 the *same* `position[0]`/center as a full-thickness piece at the same
 run-offset — don't mistake matching center coordinates for "the
 offset did nothing"; the thinner `length` field (in
-`workspaceObjWallPush()`, `workspaceItem.length = item.width` —
+`VRC.io.workspaceDesignerExport.encodeWallItem()`, `workspaceItem.length = item.width` —
 WD's `length` is the thickness axis, WD's `width` is the run-length
 axis; the two are swapped relative to what the names suggest) is what
 actually carries the gap. For the default 0.10 m

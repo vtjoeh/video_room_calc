@@ -18,11 +18,11 @@ and redraws. WD export orchestration and most object creation remain in
 
 VRC-only room metadata serialization for WD export lives in
 `js/io/workspaceDesignerRoomMetadata.js`. `exportRoomObjToWorkspace()`
-passes its room snapshot and rounding helper to that module. `wdText`, display, table, and general furniture object converters live in
-`js/io/workspaceDesignerExport.js`; the app supplies room dimensions, display
-constants, catalogue data, center and transform helpers, validation, SVG
-normalization, display child encoding, and layer/group attachment helpers.
-Other WD object creation and feature-specific child expansion remain in
+passes its room snapshot and rounding helper to that module. `wdText`, display, table, general furniture, and wall object converters
+live in `js/io/workspaceDesignerExport.js`; the app supplies room dimensions,
+display constants, catalogue data, center and transform helpers, validation,
+SVG normalization, display child encoding, and layer/group attachment helpers.
+Room-level orchestration and feature-specific child expansion remain in
 `roomcalc.js`.
 
 Companion files:
@@ -164,6 +164,7 @@ bundle on a hidden layer has no members left and is dropped on import.
 | Display object encoder | `VRC.io.workspaceDesignerExport.encodeDisplayItem()` in `js/io/workspaceDesignerExport.js`; `workspaceObjDisplayPush()` in the app supplies display constants, room dimensions, catalogue values, validation, geometry, and layer/group helpers before pushing the result |
 | Table object encoder | `VRC.io.workspaceDesignerExport.encodeTableItem()` in `js/io/workspaceDesignerExport.js`; `workspaceObjTablePush()` in the app supplies room dimensions and geometry, transform, and layer/group helpers before pushing the result |
 | General item encoder | `VRC.io.workspaceDesignerExport.encodeFurnitureItem()` in `js/io/workspaceDesignerExport.js`; `workspaceObjItemPush()` in the app supplies workspace mappings, room dimensions, helpers, and a display encoder for derived EQX screens, then pushes the returned objects in order |
+| Wall object encoder | `VRC.io.workspaceDesignerExport.encodeWallItem()` in `js/io/workspaceDesignerExport.js`; `workspaceObjWallPush()` in the app supplies room dimensions, default height, device data, geometry, and layer/group helpers before pushing the result |
 | `data.vrc.groups[]` / `data.vrc.customItems[]` encoders | `workspaceDesignerRoomMetadata.append()`. Reads the original room records because `convertToMeters()` drops bundles from the export clone, and scales feet to meters. The customItems block adds `customItemMembers` for nested members |
 | Per-object decoder | `workspaceDesignerImport.convertItem()`, right after the `layer` extraction |
 | Resolve and restore | `workspaceDesignerImport.convertDocument()` restores `data.vrc` groups and CustomItems; `importWorkspaceDesignerFile()` applies the returned room draft |
@@ -551,7 +552,7 @@ and the import branches are gated on `deviceType.colors` vs
 | Concern | Location |
 |---------|----------|
 | Color name → hex normalization (cached) | `normalizeColorToHex()` near `_layerUrlEncodeMap`, in `js/roomcalc.js` |
-| Export — color override | `workspaceObjWallPush()` — block immediately after the existing `data_color` color override |
+| Export — color override | `VRC.io.workspaceDesignerExport.encodeWallItem()` — block immediately after the existing `data_color` color override |
 | Export — opacity emit | Same function, right after the color override |
 | Import — hex / named color | `workspaceDesignerImport.convertItem()` (around the existing `'color' in wdItem` block) — new branch gated on `deviceType.configurableColor` |
 | Import — opacity | Same function, new `'opacity' in wdItem && deviceType.wdOpacity` block immediately after the color import |
