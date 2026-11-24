@@ -62,7 +62,9 @@ video_room_calculator/
 │   ├── state/
 │   │   ├── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
 │   │   └── roomItems.js # Flat roomObj.items category reads, bucketing and deduplication
-│   ├── roomcalc.js          # App entry and remaining application logic (~35,300 lines; modular refactor in progress)
+│   ├── render/
+│   │   └── customItemThumbnail.js # Konva thumbnail rendering for Custom Item library records
+│   ├── roomcalc.js          # App entry and remaining application logic (~35,000 lines; modular refactor in progress)
 │   ├── templates.js         # Pre-built room templates             (eager-loaded so the New Room dialog opens with tiles populated)
 │   ├── qrcode.js            # QR code generation                   (lazy-loaded — first QR render)
 │   ├── drpDownOverride.js   # Dropdown UI for RoomOS               (lazy-loaded — RoomOS only)
@@ -1242,7 +1244,7 @@ centre** of the icon, not its upper-left.
 > **The UL-vs-center decision keys off the device CLASS
 > (`parentGroup`), NOT off whether the instance carries `width` /
 > `height`.** This is the exact convention `partAnchorIsUL()` uses in
-> `createCustomItemMenuImage()`. An earlier cut keyed it off
+> `partAnchorIsUL()` in `js/render/customItemThumbnail.js`. An earlier cut keyed it off
 > `parent.width != null`, which broke on reload: a center-anchored
 > parent (e.g. `room55`, a `videoDevice`) has **no** `width` / `height`
 > when freshly inserted but **gains** them after any canvas round-trip
@@ -3857,7 +3859,7 @@ Same four-place rule as `data_groupId` and `data_layerId`:
 | `removeCustomItemFromLibrary(customItem)` | Explicit "Remove from Library" handler. `idbStore.customItemDelete` + `unmarkCustomItemInLibrary` + toast |
 | `exportCustomItem(customItem)` | "Export Custom Item" handler. Name-required precheck, builds record, generates menuImage, persists to library AND downloads `<safe-name>.vrcCustomItems.json` |
 | `VRC.state.customItemLibrary.buildExportRecord(customItem, roomObj, allDeviceTypes)` | Build the JSON record: meters, parts normalized to CustomItem-local frame (upper-left at 0,0, rotation 0), whitelisted fields only |
-| `createCustomItemMenuImage(record)` | 100×100 PNG thumbnail (parts fit in 90×90, centered). Spawns a temp Konva stage, awaits all part-image loads with `Promise.all`, then `stage.toDataURL({ pixelRatio: 1, mimeType: 'image/png' })` |
+| `VRC.render.customItemThumbnail.create(record, context)` | 100×100 PNG thumbnail (parts fit in 90×90, centered). Spawns a temp Konva stage, awaits all part-image loads with `Promise.all`, then `stage.toDataURL({ pixelRatio: 1, mimeType: 'image/png' })` |
 | `getPartRenderRect(item, customItem, unit, deviceTypes)` | Private helper in `js/state/customItemLibrary.js` that computes local-frame geometry for the export record |
 | `validateCustomItemRecord(rec)` | Strict schema validator for an incoming `.vrcCustomItems` entry. Returns `{ valid, error? }` |
 | `insertCustomItemAtRoomCenter(record)` | Inverse of `customItemLibrary.buildExportRecord` — materializes a customItem at room center from a library record. Used by the single-record auto-insert branch of `importCustomItemsFile` |
@@ -3896,10 +3898,11 @@ embedded customItems to the library. Library membership is **explicit**
 and per-template, gated on the actions in the table above.
 
 `js/state/customItemLibrary.js` owns the record name fallback, member lookup,
-part geometry normalization, meter conversion, and the allow-lists for fields
-that round-trip through the library format. The dialog, thumbnail rendering,
-IndexedDB lifecycle, and room editing workflow remain in `js/roomcalc.js`
-and `js/idbStorage.js`. See `notes/MODULE_MAP.md` for the current split.
+part geometry normalization, meter conversion, field allow-lists, and
+membership cache. Thumbnail rendering lives in
+`js/render/customItemThumbnail.js`. The dialog, IndexedDB writes, and room
+editing workflow remain in `js/roomcalc.js` and `js/idbStorage.js`. See
+`notes/MODULE_MAP.md` for the current split.
 
 ### Strict-family model: one template, many instances
 
@@ -4077,7 +4080,7 @@ Coordinate normalization on export (`customItemLibrary.buildExportRecord`):
   specially. Everything else is dropped — hand-edited files with
   arbitrary keys do NOT leak through to roomObj on import
 
-### Menu image generation (`createCustomItemMenuImage`)
+### Menu image generation (`VRC.render.customItemThumbnail.create`)
 
 Generates the `menuImage` data URL (PNG, 100×100). Mirrors the existing
 `createHighlightImage()` pattern: spawn a temp `<div>` → temp Konva
