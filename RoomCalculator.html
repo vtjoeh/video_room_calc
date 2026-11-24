@@ -132,17 +132,17 @@
 
 
         <button title="Wall Standard" id="btnWallBuilderStd" class="btnWallBuilderWall"
-          onclick="changeWallBuilderWall('s');"><img src="./assets/images/wallStd-front.png"><label>Wall Standard
+          onclick="changeWallBuilderWall('s');"><img src="./js/items/images/wallStd-front.png"><label>Wall Standard
             (s)</label>
         </button>
 
         <button title="Glass Wall" id="btnWallBuilderGlass" class="btnWallBuilderWall"
-          onclick="changeWallBuilderWall('g');"><img src="./assets/images/wallGlass-front.png"><label>Glass Wall
+          onclick="changeWallBuilderWall('g');"><img src="./js/items/images/wallGlass-front.png"><label>Glass Wall
             (g)</label>
         </button>
 
         <button title="Wall with Windows" id="btnWallBuilderWindow" class="btnWallBuilderWall"
-          onclick="changeWallBuilderWall('w');"><img src="./assets/images/wallWindow-front.png"><label>Wall with Windows
+          onclick="changeWallBuilderWall('w');"><img src="./js/items/images/wallWindow-front.png"><label>Wall with Windows
             (w)</label>
         </button>
 
@@ -399,11 +399,11 @@
 
                     <button id="doorNone" class="doorButton" style="left: 48px; bottom: 60px; position:absolute;"
                       onclick="doorSelected('none')">None</button>
-                    <img id="rightDoor" class="doors doorSelected" src="./assets/images/doorLeft-top.png"
+                    <img id="rightDoor" class="doors doorSelected" src="./js/items/images/doorLeft-top.png"
                       style="left: 5px; bottom: -6.5px;" onclick="doorSelected('right')">
-                    <img id="centerDoor" class="doors" src="./assets/images/doorLeft-top.png"
+                    <img id="centerDoor" class="doors" src="./js/items/images/doorLeft-top.png"
                       style="left: 53px; bottom: -6.5px; " onclick="doorSelected('center')">
-                    <img id="leftDoor" class="doors" src="./assets/images/doorRight-top.png"
+                    <img id="leftDoor" class="doors" src="./js/items/images/doorRight-top.png"
                       style="left: 100px; bottom: -6.5px; " onclick="doorSelected('left')">
                   </div>
                 </div>
@@ -3436,9 +3436,16 @@
   <script src="./js/konva.min.js"></script>
   <!-- <script src="https://unpkg.com/konva@9/konva.min.js"></script> -->
   <script src="./js/constants.js"></script>
-  <script src="./js/data/workspaceKey.js"></script>
-  <script src="./js/data/certifiedDisplays.js"></script>
-  <script src="./js/data/menuItemsAndMessages.js"></script>
+  <script src="./js/items/catalog.js"></script>
+  <script src="./js/items/videoDevices.js"></script>
+  <script src="./js/items/microphones.js"></script>
+  <script src="./js/items/furniture.js"></script>
+  <script src="./js/items/shapes.js"></script>
+  <script src="./js/items/displays.js"></script>
+  <script src="./js/items/equipmentMenu.js"></script>
+  <script src="./js/items/workspaceKey.js"></script>
+  <script src="./js/items/certifiedDisplays.js"></script>
+  <script src="./js/items/menuItemsAndMessages.js"></script>
   <script src="./js/io/workspaceDesignerImport.js"></script>
   <script src="./js/io/shareableUrlValues.js"></script>
   <script src="./js/io/shareableUrl.js"></script>

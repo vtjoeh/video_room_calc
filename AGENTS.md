@@ -19,7 +19,8 @@ folder with any local web server bound to 127.0.0.1 and open
 | `js/roomcalc.js` | App entry and remaining application logic during the modular refactor |
 | `js/io/`, `js/state/`, `js/render/`, `js/input/` | Focused modules as they are extracted; see `notes/MODULE_MAP.md` for current status |
 | `js/version.js` | `APP_VERSION` and `BUILD_VERSION`, read by the page and by `sw.js` |
-| `js/data/`, `js/util/` | Device and Workspace Designer data, unit helpers |
+| `js/items/` | Built-in design objects, menu placement, artwork, and Workspace Designer mappings |
+| `js/util/` | Shared helpers |
 | `sw.js` | Service worker, cache first. Why the version rule below matters |
 | `notes/` | Detailed references, one topic per file |
 | `scripts/` | Optional helper tools. The app does not depend on them and they are never deployed |
@@ -36,6 +37,7 @@ count.
 | Working on | Read first |
 |------------|-----------|
 | Architecture, module locations, persistence, refactor direction | `notes/MODULE_MAP.md`, `notes/TECH_NOTES.md` |
+| Adding or retiring a design object | `js/items/README.md`, then `notes/MODULE_MAP.md` |
 | Anything Konva | `notes/TECH_NOTES_KONVA.md`, then `notes/KONVA.md` |
 | Shareable links (`?x=`) | `notes/URL_ENCODING.md`, then `notes/MODULE_MAP.md` |
 | Workspace Designer import and export | `notes/WORKSPACE_DESIGNER.md`, then `notes/MODULE_MAP.md` |

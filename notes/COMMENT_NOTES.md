@@ -26,7 +26,7 @@ re-scale the mm→meter output to feet for parity with `item.x/y`.
 Test-mode helper (gated on `localStorage.test === 'true'`, set by the `?test`
 query param). Converts a CustomItem library record into a
 `workspaceKey.<id> = { parentItem: true, childItemParts: [...] }` snippet on the
-clipboard for paste into `js/data/workspaceKey.js`.
+clipboard for paste into `js/items/workspaceKey.js`.
 
 The IDB library record's `customItemParts` already hold parts in the canonical
 Parent-Item child frame (METERS, parent-local UL=0,0 origin, normalized
@@ -101,7 +101,7 @@ items, or the bundle rect drifts from its members on the next `drawRoom()`:
 unit's coordinate in the NEW unit's pixel grid. `convertItemUnitBasedOnRatio()`
 handles exactly those fields, so it's reused for both arrays.
 
-## Certified Displays catalogue (`js/data/certifiedDisplays.js`)
+## Certified Displays catalogue (`js/items/certifiedDisplays.js`)
 
 APPEND-ONLY array. Each entry's `index` equals its position in the array, and
 the per-item attribute `data_certifiedDisplayIndex` (stored in the shareable URL
@@ -112,7 +112,7 @@ display. Only append new entries at the end. Per-entry attributes: `index`
 (Workspace Designer model id, round-tripped via WD JSON), `aspect` (e.g.
 `"16:9"`), `name` (user-facing label; picker falls back to `model` when absent).
 
-## Workspace Designer keys (`js/data/workspaceKey.js`)
+## Workspace Designer keys (`js/items/workspaceKey.js`)
 
 Pure data mapping each VRC item type to the Workspace Designer object that
 represents it on import / export (no DOM, Konva, or functions). Attached to

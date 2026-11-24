@@ -94,7 +94,7 @@ importers, layer system, etc.
 Split into focused modules under `js/` using a `window.VRC` namespace
 (no build step required). Suggested order:
 
-1. Pure data: `js/data/workspaceKey.js`
+1. Pure data: `js/items/workspaceKey.js`
 2. Self-contained leaves: `js/util/uuid.js`, `js/util/geometry.js`,
    `js/util/units.js`
 3. Saved-data migrations: one module per migration under
@@ -110,7 +110,7 @@ Split into focused modules under `js/` using a `window.VRC` namespace
 Shipped to `next`:
 
 - `js/constants.js` — global constants + `window.VRC` namespace bootstrap
-- `js/data/workspaceKey.js` — Workspace Designer device map (~270 lines)
+- `js/items/workspaceKey.js` — Workspace Designer device map (~270 lines)
 - `js/util/units.js` — `convertToUnit`, `convertToMeters`, `convertMetersFeet`
 
 (`js/util/uuid.js` / `createUuid()` were reverted at some point after this

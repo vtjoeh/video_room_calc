@@ -180,7 +180,7 @@
                         layer.batchDraw();
                         resolveOne();
                     };
-                    imgObj.src = context.assetPath + dt.topImage;
+                    imgObj.src = context.itemImageUrl(dt.topImage);
                     return;
                 }
 

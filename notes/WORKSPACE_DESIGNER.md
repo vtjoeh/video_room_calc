@@ -398,7 +398,7 @@ shading — orthogonal to the round-trip.
 | Concern | Location |
 |---------|----------|
 | Device registration (parent) | Whatever array the device naturally belongs to — e.g. `genericSecurityCamera` is in the `microphones` array in `js/roomcalc.js` |
-| `workspaceKey` mapping | `workspaceKey.<deviceid> = { parentItem: true, childItemParts: [...] }` in `js/data/workspaceKey.js` |
+| `workspaceKey` mapping | `workspaceKey.<deviceid> = { parentItem: true, childItemParts: [...] }` in `js/items/workspaceKey.js` |
 | Export — pre-pass | `exportRoomObjToWorkspace()` in `js/roomcalc.js`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket, invokes `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` for flagged items, collects metadata into `workspaceObj.data.vrc.parentItems` |
 | Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'` — `displaySngl_2`, `displayScreen_2`, `projector`, etc.) go through `workspaceObjDisplayPush()`, which sizes the panel from `data_diagonalInches` (defaulted to the device-def `diagonalInches` when the template omits it) and ignores width/height; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Both paths tag the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Display children carry `data_diagonalInches` / `data_role` / `data_color` / `data_mount` from the template (these are in the orange-button whitelist AND the `synth` field copy). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
 | Export — parent metadata | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder, meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields |
@@ -598,7 +598,7 @@ VRC-emitted prefix is stripped.
 | Concern | Location |
 |---------|----------|
 | Export — `stageFloor~` prefix add | `(wdBuckets.stageFloors \|\| []).forEach()` in `exportRoomObjToWorkspace()` — `wdBuckets` is the one-shot result of `VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)` populated at the top of the function (see `js/roomcalc.js`) |
-| Import — scoring regex | `workspaceKey.stageFloor.idRegex` in `js/data/workspaceKey.js` (`'(^stage$)|(^step-)|(^stageFloor~)'`) |
+| Import — scoring regex | `workspaceKey.stageFloor.idRegex` in `js/items/workspaceKey.js` (`'(^stage$)|(^step-)|(^stageFloor~)'`) |
 | Import — prefix strip | `workspaceDesignerImport.convertItem()` in `js/io/workspaceDesignerImport.js`, just after the `item.id = wdItem.id.replace(...)` sanitisation |
 
 ---
@@ -705,7 +705,7 @@ preserved; everything VRC understands continues to win.
 | Concern | Location |
 |---------|----------|
 | Device registration | `js/roomcalc.js` `boxes[]` (wdText entry with `key: 'WR'`, `family: 'wdText'`, `configurableColor: true`, `default_fontSize: 20`) |
-| `workspaceKey` mapping | `workspaceKey.wdText = { objectType: 'text' }` in `js/data/workspaceKey.js` |
+| `workspaceKey` mapping | `workspaceKey.wdText = { objectType: 'text' }` in `js/items/workspaceKey.js` |
 | Export push function | `VRC.io.workspaceDesignerExport.encodeTextItem()` in `js/io/workspaceDesignerExport.js`; app wrapper `workspaceObjTextPush()` pushes the returned record |
 | Export routing | `(wdBuckets.boxes \|\| []).forEach()` branches on `item.data_deviceid === 'wdText'` to call `workspaceObjTextPush()` instead of `workspaceObjWallPush()` |
 | Canvas rendering | `insertTable()` `if (insertDevice.id === 'wdText')` branch — `Konva.Label` + blue `Konva.Tag` + white `Konva.Text` |

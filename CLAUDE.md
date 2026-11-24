@@ -45,7 +45,7 @@ video_room_calculator/
 │   ├── version.js           # APP_VERSION + BUILD_VERSION single source of truth (loaded first; also read by sw.js via importScripts — bumping EITHER forces the PWA cache refresh; bump BUILD_VERSION alone for small pushes that keep the visible version)
 │   ├── konva.min.js         # Canvas rendering library (third party, minified)
 │   ├── constants.js         # Global constants + window.VRC namespace bootstrap (loaded first)
-│   ├── data/
+│   ├── items/              # Design object catalog, definitions, menu settings, and images
 │   │   ├── workspaceKey.js  # Workspace Designer object map (Phase 2 extract; window.VRC.workspaceKey)
 │   │   └── certifiedDisplays.js # Certified-display catalogue (window.VRC.certifiedDisplays; APPEND-ONLY — see "Certified Display item" below)
 │   ├── util/
@@ -98,8 +98,8 @@ moves out of `roomcalc.js`.
 There is no build step. Open `RoomCalculator.html` directly in a browser.
 
 The eager-loaded `<script>` order is `version.js` → `konva.min.js` →
-`constants.js` → `data/workspaceKey.js` → `data/certifiedDisplays.js` →
-`data/menuItemsAndMessages.js` → `io/workspaceDesignerImport.js` →
+`constants.js` → object catalog and definitions under `items/` → `items/workspaceKey.js` → `items/certifiedDisplays.js` →
+`items/menuItemsAndMessages.js` → `io/workspaceDesignerImport.js` →
 `io/shareableUrlValues.js` → `io/shareableUrl.js` → `io/shareableUrlState.js` →
 `io/workspaceDesignerRoomMetadata.js` →
 `io/workspaceDesignerExport.js` → `state/customItemLibrary.js` →
@@ -118,7 +118,7 @@ before `roomcalc.js` attaches to the shared `window.VRC` namespace
 the public names back into local `const` bindings near the top of the
 file so existing call sites stay unchanged. See the Phase 2 header
 comment in `roomcalc.js` and the IIFE pattern note in
-`js/data/workspaceKey.js`. `templates.js` is plain data (`const templates
+`js/items/workspaceKey.js`. `templates.js` is plain data (`const templates
 = [...]`) and carries no `VRC` surface — it is eager-loaded so the New
 Room dialog can render its tiles synchronously the first time it opens.
 
@@ -1110,7 +1110,7 @@ the notes file is a quick map.
 ## Workspace Designer Integration
 
 The app exports to (and imports from) Cisco's Workspace Designer
-using `workspaceKey` mappings in `js/data/workspaceKey.js`. Quick
+using `workspaceKey` mappings in `js/items/workspaceKey.js`. Quick
 coordinate mapping: VRC x = WD x, VRC y = WD z, VRC `data_zPosition`
 = WD y, VRC degrees = `-1 * radians`.
 
@@ -1394,7 +1394,7 @@ Two numeric normalizations run before serialization:
 
 | Concern | Location |
 |---------|----------|
-| `workspaceKey` definition (new schema fields) | `parentItem: true` + `childItemParts: [...]` in `js/data/workspaceKey.js` |
+| `workspaceKey` definition (new schema fields) | `parentItem: true` + `childItemParts: [...]` in `js/items/workspaceKey.js` |
 | Export — pre-pass | `exportRoomObjToWorkspace()` in `js/roomcalc.js`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
 | Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) use `workspaceObjDisplayPush()`, which adapts `VRC.io.workspaceDesignerExport.encodeDisplayItem()` to emit the WD object; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
 | Export — parent metadata builder | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder pattern; emits meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields (`data_tilt`, `data_slant`, `data_vHeight`, `data_fill`, `data_opacity`, `data_color`, `data_role`, `data_mount`, `data_hiddenInDesigner`, `data_labelField`) when present |
@@ -1463,7 +1463,7 @@ the wire-shape table and additional context on the coordinate model.
   layer named **Ceiling Grid** (found by exact name, created unlocked
   via `addLayer()` on first use — replaces the old insertMessages
   recommendation alert, which was removed from
-  `js/data/menuItemsAndMessages.js`). A one-time `alertDialog` fires
+  `js/items/menuItemsAndMessages.js`). A one-time `alertDialog` fires
   only when the layer is created, telling the user the grid was placed
   on the new layer and to lock it via the Layers tab. Paste / URL / WD
   / `.vrc.json` imports keep their own stored layer.
@@ -1533,7 +1533,7 @@ letters; `width` / `height` ride `c` / `e`.
 
 `certifiedDisplay` is a `displays`-class device whose physical size is
 **locked** to a Cisco-certified display model the user picks on insert.
-The catalogue lives in `js/data/certifiedDisplays.js`
+The catalogue lives in `js/items/certifiedDisplays.js`
 (`window.VRC.certifiedDisplays`, aliased as the `certifiedDisplays`
 const in `roomcalc.js`).
 
@@ -3024,7 +3024,7 @@ removes the localStorage entry. Keyless calls hide the row.
 
 Current keys: `pathEditor` (Path Editor instructions),
 `simplePathEditor` (Draw Simple Path instructions), and the
-`insertMessages` entries in `js/data/menuItemsAndMessages.js` via their
+`insertMessages` entries in `js/items/menuItemsAndMessages.js` via their
 optional `dontShowAgainKey` field (`insertSwitch`,
 `insertCodecRoomVision`, `insertCodec`). The old ceilingGrid
 insertMessages entry was removed — the Ceiling Grid auto-layer flow
@@ -4510,7 +4510,7 @@ Comment and wording rules are in `AGENTS.md` under "Every change".
 
 ### Key Areas for Common Modifications:
 
-- **Add new device type:** Add to device arrays in `roomcalc.js`, add `workspaceKey`, add image to `assets/images/`
+- **Add a design object:** Follow `js/items/README.md` for definitions, menu placement, artwork, and Workspace Designer mappings.
 - **Change UI layout:** Edit HTML structure and CSS
 - **Modify coverage visualization:** Look for `*Coverage` / `overlayLabels` Konva.Groups (`cameraCoverage`, `microphoneCoverage`, `speakerCoverage`, `displayDistanceCoverage`, `overlayLabels`)
 - **Change toolbar:** Edit `#controlButtons` in HTML
@@ -4564,7 +4564,7 @@ and a short troubleshooting cheat sheet.
 | Visual styling | `style.css` |
 | Page structure | `RoomCalculator.html` |
 | Room templates | `js/templates.js` |
-| Device images | `assets/images/` |
+| Design object images | `js/items/images/` |
 | Icons | `assets/momentum-icons.css` |
 
 ---

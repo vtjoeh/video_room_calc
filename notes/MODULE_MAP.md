@@ -12,28 +12,35 @@ The eager scripts in `RoomCalculator.html` load in this order:
 1. `js/version.js`
 2. `js/konva.min.js`
 3. `js/constants.js`
-4. `js/data/workspaceKey.js`
-5. `js/data/certifiedDisplays.js`
-6. `js/data/menuItemsAndMessages.js`
-7. `js/io/workspaceDesignerImport.js`
-8. `js/io/shareableUrlValues.js`
-9. `js/io/shareableUrl.js`
-10. `js/io/shareableUrlState.js`
-11. `js/io/workspaceDesignerRoomMetadata.js`
-12. `js/io/workspaceDesignerExport.js`
-13. `js/state/customItemLibrary.js`
-14. `js/state/roomItems.js`
-15. `js/state/layers.js`
-16. `js/state/customWindowWalls.js`
-17. `js/io/workspaceDesignerExportChildren.js`
-18. `js/render/customItemThumbnail.js`
-19. `js/render/customItemMenu.js`
-20. `js/util/units.js`
-21. `js/migrations/ceilingKitMounts.js`
-22. `js/undoApply.js`
-23. `js/idbStorage.js`
-24. `js/templates.js`
-25. `js/roomcalc.js`
+4. `js/items/catalog.js`
+5. `js/items/videoDevices.js`
+6. `js/items/microphones.js`
+7. `js/items/furniture.js`
+8. `js/items/shapes.js`
+9. `js/items/displays.js`
+10. `js/items/equipmentMenu.js`
+11. `js/items/workspaceKey.js`
+12. `js/items/certifiedDisplays.js`
+13. `js/items/menuItemsAndMessages.js`
+14. `js/io/workspaceDesignerImport.js`
+15. `js/io/shareableUrlValues.js`
+16. `js/io/shareableUrl.js`
+17. `js/io/shareableUrlState.js`
+18. `js/io/workspaceDesignerRoomMetadata.js`
+19. `js/io/workspaceDesignerExport.js`
+20. `js/state/customItemLibrary.js`
+21. `js/state/roomItems.js`
+22. `js/state/layers.js`
+23. `js/state/customWindowWalls.js`
+24. `js/io/workspaceDesignerExportChildren.js`
+25. `js/render/customItemThumbnail.js`
+26. `js/render/customItemMenu.js`
+27. `js/util/units.js`
+28. `js/migrations/ceilingKitMounts.js`
+29. `js/undoApply.js`
+30. `js/idbStorage.js`
+31. `js/templates.js`
+32. `js/roomcalc.js`
 
 The service worker precaches every eager script. Keep its list in sync with
 the HTML. The app has no build step and uses classic script tags.
@@ -43,8 +50,9 @@ the HTML. The app has no build step and uses classic script tags.
 | Responsibility | Current module | Notes |
 |---|---|---|
 | Namespace and shared constants | `js/constants.js` | Boots `window.VRC`. |
-| Workspace Designer device mapping | `js/data/workspaceKey.js` | WD object keys and matching data. |
-| Certified display catalogue | `js/data/certifiedDisplays.js` | Append only because saved URLs use indexes. |
+| Design objects, images, and Equipment sections | `js/items/` | The catalog merges inherited camera and codec definitions and builds stable ID and URL lookups. See `js/items/README.md` for adding and retiring objects. |
+| Workspace Designer device mapping | `js/items/workspaceKey.js` | WD object keys and matching data. |
+| Certified display catalogue | `js/items/certifiedDisplays.js` | Append only because saved URLs use indexes. |
 | Workspace Designer import conversion | `js/io/workspaceDesignerImport.js` | Converts WD JSON into a staged VRC room result. It receives catalogs, geometry helpers, display values, layer helpers, and import-specific adapters through an explicit context. It does not update the live room, read the DOM, or draw the canvas. |
 | Workspace Designer import workflow | `js/roomcalc.js` | `importWorkspaceDesignerFile()` resets and prepares live state, applies returned UI flags and warnings, restores the original unit, then installs and draws the staged room. |
 | Workspace Designer derived child generation | `js/io/workspaceDesignerExportChildren.js` | Builds Workspace Designer primitives for Parent Items, Ceiling Grids, Custom Window Walls, and Room Part default walls. It receives catalogue, geometry, room, and push helpers through an explicit context. |
