@@ -128,7 +128,7 @@ const PRECACHE_ASSETS = [
   './build/js/io/shareableUrlState.js',
   './build/js/io/workspaceDesignerRoomMetadata.js',
   './js/io/workspaceDesignerExport.js',
-  './js/state/customItemLibrary.js',
+  './build/js/state/customItemLibrary.js',
   './build/js/state/roomItems.js',
   './build/js/state/layers.js',
   './build/js/state/customWindowWalls.js',

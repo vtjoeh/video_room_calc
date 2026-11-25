@@ -116,6 +116,7 @@ interface StartupIdbStore {
     undoCount?: () => Promise<number | null>;
     redoCount?: () => Promise<number | null>;
     customItemCount?: () => Promise<number | null>;
+    customItemGetAllIds?: () => Promise<string[]>;
     bgImagesCount?: () => Promise<number | null>;
     bgImagesUpdate?: (id: string, values: { scaledWidthMeters: number; scaledHeightMeters: number }) => Promise<unknown>;
     clearAllUndoRedo?: () => Promise<void>;

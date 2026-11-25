@@ -64,7 +64,7 @@ video_room_calculator/
 │   │   └── workspaceDesignerExport.js # WD text, display, table, furniture, and wall object encoding (window.VRC.io.workspaceDesignerExport)
 │   ├── state/
 │   │   ├── customWindowWalls.js # Custom Window Wall segment geometry and export pruning (window.VRC.state.customWindowWalls)
-│   │   ├── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
+│   │   ├── customItemLibrary.ts # Custom Item record naming, geometry and room-to-meter serialization
 │   │   ├── roomItems.ts # Flat roomObj.items category reads, bucketing and deduplication
 │   │   └── layers.ts # VRC layer defaults, lookups, visibility decisions, and URL numbering
 │   ├── render/
@@ -3838,7 +3838,7 @@ The renderers, canvas sync, and clipboard handle Custom Item membership.
 | `exportCustomItem(customItem)` | "Export Custom Item" handler. Name-required precheck, builds record, generates menuImage, persists to library AND downloads `<safe-name>.vrcCustomItems.json` |
 | `VRC.state.customItemLibrary.buildExportRecord(customItem, roomObj, allDeviceTypes)` | Build the JSON record: meters, parts normalized to CustomItem-local frame (upper-left at 0,0, rotation 0), whitelisted fields only |
 | `VRC.render.customItemThumbnail.create(record, context)` | 100×100 PNG thumbnail (parts fit in 90×90, centered). Spawns a temp Konva stage, awaits all part-image loads with `Promise.all`, then `stage.toDataURL({ pixelRatio: 1, mimeType: 'image/png' })` |
-| `getPartRenderRect(item, customItem, unit, deviceTypes)` | Private helper in `js/state/customItemLibrary.js` that computes local-frame geometry for the export record |
+| `getPartRenderRect(item, customItem, unit, deviceTypes)` | Private helper in `src/js/state/customItemLibrary.ts` that computes local-frame geometry for the export record |
 | `validateCustomItemRecord(rec)` | Strict schema validator for an incoming `.vrcCustomItems` entry. Returns `{ valid, error? }` |
 | `insertCustomItemAtRoomCenter(record)` | Inverse of `customItemLibrary.buildExportRecord` — materializes a customItem at room center from a library record. Used by the single-record auto-insert branch of `importCustomItemsFile` |
 | `importCustomItemsFile(jsonFile)` | Top-level import orchestrator. Validate → bucket (saved/already-had/unnamed/failed) → IDB upsert (new only) → optional auto-insert → summary dialog |
@@ -3873,7 +3873,7 @@ does NOT include the library; loading a room JSON does NOT auto-add its
 embedded customItems to the library. Library membership is **explicit**
 and per-template, gated on the actions in the table above.
 
-`js/state/customItemLibrary.js` owns the record name fallback, room array
+`src/js/state/customItemLibrary.ts` owns the record name fallback, room array
 initialization, template ID backfill, member lookup, part geometry
 normalization, meter conversion, field allow-lists, and membership cache.
 Thumbnail rendering lives in

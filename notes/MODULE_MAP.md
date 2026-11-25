@@ -62,7 +62,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/state/bundles.js`](../js/state/bundles.js) | Group and Custom Item membership, selection and transforms. |
 | [`js/state/canvasSync.js`](../js/state/canvasSync.js) | Reconcile room data and Konva nodes for save, redraw and history. |
 | [`src/js/state/clipboard.ts`](../src/js/state/clipboard.ts) | Keep distinct clipboard records for placed items and complete Groups or Custom Items, then remap their IDs during paste. Compiles to `build/js/state/clipboard.js`. |
-| [`js/state/customItemLibrary.js`](../js/state/customItemLibrary.js) | Own saved library records, meter conversion, and the membership cache. |
+| [`src/js/state/customItemLibrary.ts`](../src/js/state/customItemLibrary.ts) | Own typed saved Custom Item records, meter conversion, and the library membership cache. Compiles to `build/js/state/customItemLibrary.js`. |
 | [`src/js/state/customWindowWalls.ts`](../src/js/state/customWindowWalls.ts) | Derive window and wall spans from unknown records and prune out of range records on export. Compiles to `build/js/state/customWindowWalls.js`. |
 | [`js/state/itemCommands.js`](../js/state/itemCommands.js) | Insert, edit, delete, select and rotate placed items. |
 | [`src/js/state/layers.ts`](../src/js/state/layers.ts) | Own reserved layers, defaults, lock and visibility lookups, and URL numbering. Compiles to `build/js/state/layers.js`. |
@@ -215,7 +215,7 @@ in sync when adding or moving an eager script.
 42. `src/js/io/shareableUrlState.ts` → `build/js/io/shareableUrlState.js`
 43. `src/js/io/workspaceDesignerRoomMetadata.ts` → `build/js/io/workspaceDesignerRoomMetadata.js`
 44. `js/io/workspaceDesignerExport.js`
-45. `js/state/customItemLibrary.js`
+45. `src/js/state/customItemLibrary.ts` → `build/js/state/customItemLibrary.js`
 46. `src/js/state/roomItems.ts` → `build/js/state/roomItems.js`
 47. `src/js/state/layers.ts` → `build/js/state/layers.js`
 48. `src/js/state/customWindowWalls.ts` → `build/js/state/customWindowWalls.js`

@@ -16,7 +16,7 @@ localRotation = part.rotation - θ   (wrapped into (-180, 180])
 ```
 
 The private `getPartRenderRect()` helper in
-`js/state/customItemLibrary.js` performs this calculation. Fixed-size devices
+`src/js/state/customItemLibrary.ts` performs this calculation. Fixed-size devices
 resolve w/h from the device library (mm): device `.height`
 is the 3D vHeight, so `.depth` is used for the floor-plan height. Feet rooms
 re-scale the mm→meter output to feet for parity with `item.x/y`.

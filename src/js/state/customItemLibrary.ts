@@ -1,9 +1,66 @@
+interface CustomItemSourceItem extends Record<string, unknown> {
+    id: string;
+    data_deviceid?: string;
+    width?: number | string;
+    height?: number | string;
+    x?: number | string;
+    y?: number | string;
+    rotation?: number | string;
+    data_customWindows?: unknown;
+}
+
+interface CustomItemDefinition extends BundleEntityRecord {
+    customItemBaseId?: string;
+    customItemName?: string;
+    data_labelField?: string;
+    customItemMembers?: string[];
+    cornerRadius?: number | number[];
+}
+
+interface CustomItemRenderRect {
+    data_deviceid: string;
+    localX: number;
+    localY: number;
+    width: number;
+    height: number;
+    localRotation: number;
+}
+
+interface CustomItemPartExport extends Record<string, unknown> {
+    data_deviceid: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    rotation: number;
+}
+
+interface CustomItemLibraryRecord {
+    customItemBaseId: string;
+    customItemName: string;
+    author: string;
+    description: string;
+    version: string;
+    width: number;
+    height: number;
+    customItemParts: CustomItemPartExport[];
+    menuImage: string;
+}
+
+interface CustomItemIdStore {
+    customItemGetAllIds?: () => Promise<string[]>;
+}
+
+function isCustomItemRecord(value: unknown): value is Record<string, unknown> {
+    return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
 (function () {
     window.VRC = window.VRC || {};
     window.VRC.state = window.VRC.state || {};
 
     /* Compute a customItem member's geometry in the customItem's normalized local frame (UL at 0,0, rotation removed); null on invalid. See notes/COMMENT_NOTES.md for the math. */
-    function getPartRenderRect(item, customItem, unit, deviceTypes) {
+    function getPartRenderRect(item: CustomItemSourceItem | null | undefined, customItem: CustomItemDefinition | null | undefined, unit: RoomUnit, deviceTypes: Record<string, CatalogDefinition>): CustomItemRenderRect | null {
         if (!item || !customItem) return null;
         if (!item.data_deviceid) return null;
 
@@ -57,7 +114,7 @@
     }
 
     /* Look up a roomObj item entry by uuid (O(n) scan); for Konva nodes use roomObjItemsMap (O(1)) instead. */
-    function findRoomItemByUuid(uuid, room) {
+    function findRoomItemByUuid(uuid: string | null | undefined, room: RoomObject | null | undefined): PlacedItemRecord | null {
         if (!uuid || !room || !Array.isArray(room.items)) return null;
         return room.items.find(i => i && i.id === uuid) || null;
     }
@@ -87,16 +144,17 @@
     ];
 
     /* Read top-level customItem name; falls back to legacy data_labelField. */
-    function getCustomItemRecordName(rec) {
+    function getCustomItemRecordName(rec: unknown): string {
         if (!rec) return '';
+        if (!isCustomItemRecord(rec)) return '';
         return String(rec.customItemName || rec.data_labelField || '');
     }
 
-    function ensureCustomItems(room) {
+    function ensureCustomItems(room: RoomObject): void {
         if (!room.customItems) room.customItems = [];
     }
 
-    function ensureCustomItemBaseIds(room, randomUUID) {
+    function ensureCustomItemBaseIds(room: RoomObject | null | undefined, randomUUID: () => string): number {
         if (!room || !Array.isArray(room.customItems)) return 0;
         let assigned = 0;
         room.customItems.forEach(customItem => {
@@ -110,20 +168,20 @@
     }
 
     /* Build serializable export record for a customItem (METERS, menuImage empty); null on missing baseId or empty members. */
-    function buildExportRecord(customItem, room, deviceTypes) {
+    function buildExportRecord(customItem: CustomItemDefinition | null | undefined, room: RoomObject, deviceTypes: Record<string, CatalogDefinition>): CustomItemLibraryRecord | null {
         if (!customItem || !customItem.customItemBaseId) return null;
         if (!Array.isArray(customItem.customItemMembers) || !customItem.customItemMembers.length) return null;
 
         const unitToMeters = (room && room.unit === 'feet') ? (1 / 3.28084) : 1;
 
-        const parts = [];
+        const parts: CustomItemPartExport[] = [];
         customItem.customItemMembers.forEach(uuid => {
             const item = findRoomItemByUuid(uuid, room);
             if (!item) return;
             const rect = getPartRenderRect(item, customItem, room.unit, deviceTypes);
             if (!rect) return;
 
-            const part = {
+            const part: CustomItemPartExport = {
                 data_deviceid: rect.data_deviceid,
                 x: rect.localX * unitToMeters,
                 y: rect.localY * unitToMeters,
@@ -180,13 +238,13 @@
         };
     }
 
-    let libraryIds = new Set();
+    let libraryIds = new Set<string>();
 
-    function getLibraryIds() {
+    function getLibraryIds(): Set<string> {
         return libraryIds;
     }
 
-    function hydrateLibraryIds(idbStore, onChange) {
+    function hydrateLibraryIds(idbStore: CustomItemIdStore | null | undefined, onChange: () => void): Promise<void> {
         if (!idbStore || typeof idbStore.customItemGetAllIds !== 'function') {
             return Promise.resolve();
         }
@@ -201,18 +259,18 @@
             });
     }
 
-    function isInLibrary(customItemBaseId) {
+    function isInLibrary(customItemBaseId: string | null | undefined): boolean {
         return !!customItemBaseId && libraryIds.has(customItemBaseId);
     }
 
-    function markInLibrary(customItemBaseId, onChange) {
+    function markInLibrary(customItemBaseId: string | null | undefined, onChange?: () => void): void {
         if (!customItemBaseId) return;
         const before = libraryIds.size;
         libraryIds.add(customItemBaseId);
         if (libraryIds.size !== before && typeof onChange === 'function') onChange();
     }
 
-    function unmarkInLibrary(customItemBaseId, onChange) {
+    function unmarkInLibrary(customItemBaseId: string | null | undefined, onChange?: () => void): boolean {
         if (!customItemBaseId) return false;
         const before = libraryIds.size;
         libraryIds.delete(customItemBaseId);

@@ -96,7 +96,18 @@ interface VrcCustomWindowWallsApi {
 }
 
 interface VrcCustomItemLibraryApi {
-    hydrateLibraryIds(store: StartupIdbStore | undefined, onChange: () => void): void;
+    partVerbatimFields: string[];
+    partUnitScaledFields: string[];
+    getRecordName(record: unknown): string;
+    ensureCustomItems(room: RoomObject): void;
+    ensureCustomItemBaseIds(room: RoomObject | null | undefined, randomUUID: () => string): number;
+    findRoomItemByUuid(uuid: string | null | undefined, room: RoomObject | null | undefined): PlacedItemRecord | null;
+    buildExportRecord(customItem: BundleEntityRecord, room: RoomObject, deviceTypes: Record<string, CatalogDefinition>): CustomItemLibraryRecord | null;
+    getLibraryIds(): Set<string>;
+    hydrateLibraryIds(store: StartupIdbStore | undefined, onChange: () => void): Promise<void>;
+    isInLibrary(customItemBaseId: string | null | undefined): boolean;
+    markInLibrary(customItemBaseId: string | null | undefined, onChange?: () => void): void;
+    unmarkInLibrary(customItemBaseId: string | null | undefined, onChange?: () => void): boolean;
 }
 
 interface VrcUndoApplyApi {
