@@ -1,11 +1,94 @@
 /* Reconcile room data and Konva nodes for save, redraw and history. */
 
+interface CanvasSyncOverlayRecord extends Record<string, unknown> {
+    cameraCoverage?: boolean;
+    displayDistanceCoverage?: boolean;
+    microphoneCoverage?: boolean;
+    gridLines?: boolean;
+    speakerCoverage?: boolean;
+    overlayLabels?: boolean;
+}
+
+interface CanvasSyncNodeAttributes extends Record<string, unknown> {
+    id: string;
+    name?: string;
+    x: number;
+    y: number;
+    rotation?: number;
+    width?: number;
+    height?: number;
+    cornerRadius?: number[];
+    points?: number[];
+}
+
+interface CanvasSyncNode extends KonvaDrawNode {
+    attrs: CanvasSyncNodeAttributes;
+    data_type?: string;
+    data_deviceid?: string;
+    data_diagonalInches?: number;
+    data_zPosition?: number;
+    data_vHeight?: number | string;
+    data_labelField?: string;
+    data_fovHidden?: boolean;
+    data_audioHidden?: boolean;
+    data_dispDistHidden?: boolean;
+    data_trapNarrowWidth?: number;
+    data_role?: unknown;
+    data_color?: unknown;
+    data_mount?: unknown;
+    data_tilt?: number;
+    data_slant?: number;
+    data_layerId?: string;
+    data_groupId?: string;
+    data_customItemId?: string;
+}
+
+interface CanvasSyncItem extends PlacedItemRecord, Record<string, unknown> {
+    id: string;
+    name?: string;
+    type?: string;
+    data_deviceid?: string;
+    x: number;
+    y: number;
+    width?: number;
+    height?: number;
+    length?: number;
+    rotation: number;
+    points?: number[];
+    cornerRadius?: number[];
+    tblRectRadius?: number;
+    tblRectRadiusRight?: number;
+    data_zPosition?: number;
+    data_vHeight?: number | string;
+    data_trapNarrowWidth?: number;
+    data_layerId?: string;
+    data_groupId?: string;
+    data_customItemId?: string;
+}
+
+function isCanvasSyncRecord(value: unknown): value is Record<string, unknown> {
+    return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function currentCanvasRoomState(): CanvasSyncRoomState {
+    return roomObj as CanvasSyncRoomState;
+}
+
+function requiredValueElement(id: string): HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement {
+    const element = document.getElementById(id);
+    if (!(element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement)) {
+        throw new Error(`Expected a value control with id ${id}`);
+    }
+    return element;
+}
+
 /* Backward-compat: rename legacy `layersVisible` + `gr*` keys to new schema on load. */
-function migrateLegacyOverlayKeys(obj) {
-    if (!obj || typeof obj !== 'object') return;
+function migrateLegacyOverlayKeys(value: unknown): void {
+    if (!isCanvasSyncRecord(value)) return;
+    const obj = value;
     const src = obj.layersVisible;
-    if (!src || obj.overlaysVisible) return; /* already migrated */
-    const dst = {};
+    if (!isCanvasSyncRecord(src) || obj.overlaysVisible) return; /* already migrated */
+    const dst: Record<string, unknown> = {};
     if ('grShadingCamera' in src) dst.cameraCoverage = src.grShadingCamera;
     if ('grShadingMicrophone' in src) dst.microphoneCoverage = src.grShadingMicrophone;
     if ('grShadingSpeaker' in src) dst.speakerCoverage = src.grShadingSpeaker;
@@ -17,10 +100,11 @@ function migrateLegacyOverlayKeys(obj) {
 }
 
 /* Ensure obj.overlaysVisible exists with every required key; migrates legacy layersVisible and fills defaults. */
-function ensureOverlaysVisibleDefaulted(obj) {
-    if (!obj || typeof obj !== 'object') return;
+function ensureOverlaysVisibleDefaulted(value: unknown): void {
+    if (!isCanvasSyncRecord(value)) return;
+    const obj = value;
     migrateLegacyOverlayKeys(obj);
-    const defaults = {
+    const defaults: Record<string, boolean> = {
         cameraCoverage: true,
         displayDistanceCoverage: false,
         microphoneCoverage: false,
@@ -28,7 +112,7 @@ function ensureOverlaysVisibleDefaulted(obj) {
         speakerCoverage: false,
         overlayLabels: false
     };
-    if (!obj.overlaysVisible || typeof obj.overlaysVisible !== 'object') {
+    if (!isCanvasSyncRecord(obj.overlaysVisible)) {
         obj.overlaysVisible = Object.assign({}, defaults);
         return;
     }
@@ -39,30 +123,30 @@ function ensureOverlaysVisibleDefaulted(obj) {
     }
 }
 
-function createRoomId() {
-    let roomId = crypto.randomUUID();
-    return roomId;
+function createRoomId(): string {
+    return crypto.randomUUID();
 }
 
 function resetRoomObj() {
+    const state = currentCanvasRoomState();
 
-    roomObj.name = ''; /* Pre-creating objects now so the order shows up on top in JSON file. */
-    roomObj.trNodes = []; /* These are the selected shape items used for undo / redo. Does not need to be saved in URL */
-    roomObj.overlaysVisible.cameraCoverage = true;  /* true or false */
-    roomObj.overlaysVisible.displayDistanceCoverage = false; /* true or false */
-    roomObj.overlaysVisible.microphoneCoverage = false;  /* true or false */
-    roomObj.overlaysVisible.gridLines = true; /* true or false */
-    roomObj.overlaysVisible.speakerCoverage = false;  /* true or false */
-    roomObj.overlaysVisible.overlayLabels = false;
-    roomObj.layers = getDefaultLayers();
+    state.name = ''; /* Pre-creating objects now so the order shows up on top in JSON file. */
+    state.trNodes = []; /* These are the selected shape items used for undo / redo. Does not need to be saved in URL */
+    state.overlaysVisible.cameraCoverage = true;  /* true or false */
+    state.overlaysVisible.displayDistanceCoverage = false; /* true or false */
+    state.overlaysVisible.microphoneCoverage = false;  /* true or false */
+    state.overlaysVisible.gridLines = true; /* true or false */
+    state.overlaysVisible.speakerCoverage = false;  /* true or false */
+    state.overlaysVisible.overlayLabels = false;
+    state.layers = getDefaultLayers();
 
-    roomObj.items = [];
+    state.items = [];
 
-    roomObj.workspace.theme = 'standard';
+    state.workspace.theme = 'standard';
 
-    roomObj.software = '';
-    roomObj.authorVersion = '';
-    roomObj.room = {
+    state.software = '';
+    state.authorVersion = '';
+    state.room = {
         "roomWidth": 26,
         "roomLength": 20,
         "roomHeight": "",
@@ -74,12 +158,12 @@ function resetRoomObj() {
         "drpTvNum": 1,
     };
 
-    roomObj.groups = [];
-    roomObj.customItems = [];
+    state.groups = [];
+    state.customItems = [];
 
-    roomObj.multiRoomFloorPlanMode = false;
+    state.multiRoomFloorPlanMode = false;
 
-    roomObj.roomSurfaces =
+    state.roomSurfaces =
     {
         leftwall: { type: 'regular', acousticTreatment: false },
         videowall: { type: 'regular', acousticTreatment: false },
@@ -91,32 +175,33 @@ function resetRoomObj() {
     deleteBackgroundImage();
 
     disableRoomSettings(false);
-    document.getElementById('btnBackToFloorPlan').style.display = 'none';
+    const backToFloorPlan = document.getElementById('btnBackToFloorPlan');
+    if (backToFloorPlan) backToFloorPlan.style.display = 'none';
 
     activeRoomX = 0;
     activeRoomY = 0;
     isActiveRoomPart = false;
     activeRoomPartItem = null;
 
-    document.getElementById("tvDiag").value = "65";
+    requiredValueElement('tvDiag').value = '65';
 
-    document.getElementById('tableWidth').value = 4;
+    requiredValueElement('tableWidth').value = '4';
 
-    document.getElementById('tableLength').value = 10;
+    requiredValueElement('tableLength').value = '10';
 
-    document.getElementById('frntWallToTv').value = 0.5;
+    requiredValueElement('frntWallToTv').value = '0.5';
 
-    document.getElementById('distDisplayToTable').value = 5;
+    requiredValueElement('distDisplayToTable').value = '5';
 
-    document.getElementById('drpTvNum').value = '1';
+    requiredValueElement('drpTvNum').value = '1';
 
-    document.getElementById('drpVideoDevice').value = 'roomBarPro';
+    requiredValueElement('drpVideoDevice').value = 'roomBarPro';
 
-    document.getElementById('roomHeight').value = '';
+    requiredValueElement('roomHeight').value = '';
 
-    document.getElementById('drpSoftware').value = 'select';
+    requiredValueElement('drpSoftware').value = 'select';
 
-    document.getElementById('authorVersion').value = '';
+    requiredValueElement('authorVersion').value = '';
 
     wallBuilderOn(false);
     polyBuilderOn(false);
@@ -125,7 +210,8 @@ function resetRoomObj() {
 }
 
 /* draws the roomObjToCanvas and caches the canvas */
-function roomObjToCanvas(updateExisting = false) {
+function roomObjToCanvas(updateExisting = false): void {
+    const state = currentCanvasRoomState();
 
     if (!updateExisting) {
         roomObjItemsMap.clear();
@@ -138,7 +224,7 @@ function roomObjToCanvas(updateExisting = false) {
     layerTransform.data_pxOffset = pxOffset;
     layerTransform.data_pyOffset = pyOffset;
 
-    roomObj.items.forEach(item => {
+    state.items.forEach(item => {
         insertItem(item, item.id);
         if (!updateExisting) {
             roomObjItemsMap.set(item.id, item);
@@ -150,20 +236,20 @@ function roomObjToCanvas(updateExisting = false) {
     console.info('total Items Inserted or Updated:', itemCount);
 
     /* Recompute group bounds only when missing (async image load pitfall). */
-    if (roomObj.groups && roomObj.groups.length) {
-        roomObj.groups.forEach(g => {
+    if (state.groups && state.groups.length) {
+        state.groups.forEach(g => {
             insertGroupRect(g);
             if (!g.width || !g.height) {
-                measureGroupBoundsWhenDrawn(g.groupid, (g.groupMembers || []).length);
+                if (g.groupid) measureGroupBoundsWhenDrawn(g.groupid, (g.groupMembers || []).length);
             }
         });
     }
 
     /* Same gate for CustomItem rects. */
-    if (roomObj.customItems && roomObj.customItems.length) {
-        roomObj.customItems.forEach(c => {
+    if (state.customItems && state.customItems.length) {
+        state.customItems.forEach(c => {
             insertCustomItemRect(c);
-            if (!c.width || !c.height) {
+            if ((!c.width || !c.height) && c.customitemid) {
                 updateCustomItemBounds(c.customitemid);
             }
         });
@@ -172,7 +258,7 @@ function roomObjToCanvas(updateExisting = false) {
 }
 
 /* Incremental undo/redo Konva patcher — must not call saveToUndoArray(). */
-function applyRoomObjDelta(prev, next) {
+function applyRoomObjDelta(prev: RoomObject, next: RoomObject): void {
     const undoApply = window.VRC && window.VRC.undoApply;
     if (!undoApply) {
         /* Defensive: module missing — surrender to the full-redraw path. */
@@ -180,27 +266,27 @@ function applyRoomObjDelta(prev, next) {
         return;
     }
 
-    const safeArr = (x) => (Array.isArray(x) ? x : []);
+    const safeArr = <T>(value: unknown): T[] => Array.isArray(value) ? value as T[] : [];
 
     /* Detach tr before destroying nodes that may be selected. */
     tr.nodes([]);
 
-    const nextItemsById = new Map();
-    safeArr(next && next.items).forEach(i => {
+    const nextItemsById = new Map<string, PlacedItemRecord>();
+    safeArr<PlacedItemRecord>(next.items).forEach(i => {
         if (i && i.id) nextItemsById.set(i.id, i);
     });
-    const nextGroupsById = new Map();
-    safeArr(next && next.groups).forEach(g => {
+    const nextGroupsById = new Map<string, BundleEntityRecord>();
+    safeArr<BundleEntityRecord>(next.groups).forEach(g => {
         if (g && g.groupid) nextGroupsById.set(g.groupid, g);
     });
-    const nextCustomItemsById = new Map();
-    safeArr(next && next.customItems).forEach(c => {
+    const nextCustomItemsById = new Map<string, BundleEntityRecord>();
+    safeArr<BundleEntityRecord>(next.customItems).forEach(c => {
         if (c && c.customitemid) nextCustomItemsById.set(c.customitemid, c);
     });
 
     const itemDiff = undoApply.diffItems(prev, next);
 
-    function destroyItemNodeAndCoverage(id) {
+    function destroyItemNodeAndCoverage(id: string): void {
         const node = stage.find('#' + id)[0];
         if (!node) return;
         const audio = stage.find('#audio~' + id)[0]; if (audio) audio.destroy();
@@ -242,7 +328,7 @@ function applyRoomObjDelta(prev, next) {
             if (rect) rect.destroy();
         }
     });
-    const reinsertGroup = (gid) => {
+    const reinsertGroup = (gid: string): void => {
         const g = nextGroupsById.get(gid);
         if (g) insertGroupRect(g);
     };
@@ -256,7 +342,7 @@ function applyRoomObjDelta(prev, next) {
             if (rect) rect.destroy();
         }
     });
-    const reinsertCustomItem = (cid) => {
+    const reinsertCustomItem = (cid: string): void => {
         const c = nextCustomItemsById.get(cid);
         if (c) insertCustomItemRect(c);
     };
@@ -271,7 +357,7 @@ function applyRoomObjDelta(prev, next) {
 
     /* Overlays — explicit boolean skips saveToUndoArray in toggles. */
     const overlayChanges = undoApply.diffOverlays(prev, next);
-    const nextOv = (next && next.overlaysVisible) || {};
+    const nextOv = isCanvasSyncRecord(next.overlaysVisible) ? next.overlaysVisible : {};
     overlayChanges.forEach(key => {
         const v = !!nextOv[key];
         switch (key) {
@@ -293,7 +379,8 @@ function applyRoomObjDelta(prev, next) {
     roomObjItemsMap.clear();
     roomObj.items.forEach(it => { if (it && it.id) roomObjItemsMap.set(it.id, it); });
 
-    trNodesFromUuids(safeArr(next && next.trNodes), false);
+    const selectionIds = Array.isArray(next.trNodes) ? next.trNodes.filter((id): id is string => typeof id === 'string') : [];
+    trNodesFromUuids(selectionIds, false);
 
     /* The fallback branch gets this from drawRoom()'s tail; the fast path never redraws, so undoing or redoing
      * across the first or last Room Part would otherwise leave the labels, coverage buttons and menus in the
@@ -305,7 +392,8 @@ function applyRoomObjDelta(prev, next) {
         : 'Video Room Calculator by Joe Hughes';
 }
 
-function canvasToJson() {
+function canvasToJson(): void {
+    const state = currentCanvasRoomState();
     if (!addressBarUpdate) return;
 
     let overlapItemOutlines = layerTransform.find('#overlapItemOutline');
@@ -314,7 +402,8 @@ function canvasToJson() {
         node.destroy();
     });
 
-    document.getElementById('itemZposition').style.backgroundColor = '';
+    const itemZposition = document.getElementById('itemZposition');
+    if (itemZposition) itemZposition.style.backgroundColor = '';
 
     ensureCustomItemBaseIds(roomObj);
 
@@ -322,27 +411,29 @@ function canvasToJson() {
 
     let konvaBackgroundImageFloor = getKonvaBackgroundImageFloor();
 
-    if (konvaBackgroundImageFloor && konvaBackgroundImageFloor.attrs.name) {
+    if (konvaBackgroundImageFloor && typeof konvaBackgroundImageFloor.attrs.name === 'string') {
         /* Preserve bgImageId (IndexedDB ref, not inline bytes). */
-        const preservedBgImageId = (roomObj.backgroundImage && roomObj.backgroundImage.bgImageId) || undefined;
-        roomObj.backgroundImage = {};
-        roomObj.backgroundImage.name = konvaBackgroundImageFloor.attrs.name;
-        roomObj.backgroundImage.x = ((konvaBackgroundImageFloor.attrs.x - pxOffset) / scale) + activeRoomX;
-        roomObj.backgroundImage.y = ((konvaBackgroundImageFloor.attrs.y - pyOffset) / scale) + activeRoomY;
-        roomObj.backgroundImage.width = konvaBackgroundImageFloor.width() / scale;
-        roomObj.backgroundImage.height = konvaBackgroundImageFloor.height() / scale;
-        roomObj.backgroundImage.id = konvaBackgroundImageFloor.attrs.id;
-        roomObj.backgroundImage.opacity = document.getElementById('transparencySlider').value;
-        roomObj.backgroundImage.rotation = konvaBackgroundImageFloor.rotation();
-        if (preservedBgImageId) roomObj.backgroundImage.bgImageId = preservedBgImageId;
+        const preservedBgImageId = (state.backgroundImage && state.backgroundImage.bgImageId) || undefined;
+        state.backgroundImage = {};
+        state.backgroundImage.name = konvaBackgroundImageFloor.attrs.name;
+        state.backgroundImage.x = ((Number(konvaBackgroundImageFloor.attrs.x) - pxOffset) / scale) + activeRoomX;
+        state.backgroundImage.y = ((Number(konvaBackgroundImageFloor.attrs.y) - pyOffset) / scale) + activeRoomY;
+        state.backgroundImage.width = konvaBackgroundImageFloor.width() / scale;
+        state.backgroundImage.height = konvaBackgroundImageFloor.height() / scale;
+        if (typeof konvaBackgroundImageFloor.attrs.id === 'string') state.backgroundImage.id = konvaBackgroundImageFloor.attrs.id;
+        state.backgroundImage.opacity = requiredValueElement('transparencySlider').value;
+        state.backgroundImage.rotation = konvaBackgroundImageFloor.rotation();
+        if (preservedBgImageId) state.backgroundImage.bgImageId = preservedBgImageId;
     }
 
     trNodesUuidToRoomObj();
 
-    /* Sync Group rect Konva positions back to roomObj.groups */
-    if (groupGroupRects && roomObj.groups && roomObj.groups.length) {
-        groupGroupRects.getChildren().forEach(node => {
+    /* Sync Group rect Konva positions back to state.groups */
+    if (groupGroupRects && state.groups && state.groups.length) {
+        groupGroupRects.getChildren().forEach(baseNode => {
+            const node = baseNode as CanvasSyncNode;
             if (node.data_deviceid !== 'group') return;
+            if (!node.data_groupId) return;
             const g = getGroupById(node.data_groupId);
             if (!g) return;
             g.x = ((node.x() - pxOffset) / scale) + activeRoomX;
@@ -353,10 +444,12 @@ function canvasToJson() {
         });
     }
 
-    /* Sync CustomItem rect Konva positions back to roomObj.customItems */
-    if (groupCustomItemRects && roomObj.customItems && roomObj.customItems.length) {
-        groupCustomItemRects.getChildren().forEach(node => {
+    /* Sync CustomItem rect Konva positions back to state.customItems */
+    if (groupCustomItemRects && state.customItems && state.customItems.length) {
+        groupCustomItemRects.getChildren().forEach(baseNode => {
+            const node = baseNode as CanvasSyncNode;
             if (node.data_deviceid !== 'customItem') return;
+            if (!node.data_customItemId) return;
             const c = getCustomItemById(node.data_customItemId);
             if (!c) return;
             c.x = ((node.x() - pxOffset) / scale) + activeRoomX;
@@ -375,33 +468,38 @@ function canvasToJson() {
             createShareableLink();
             refreshRoomPartGhostState();
 
-            document.title = roomObj.name ? `VRC: ${roomObj.name}` : 'Video Room Calculator by Joe Hughes';
+            document.title = state.name ? `VRC: ${state.name}` : 'Video Room Calculator by Joe Hughes';
 
         }, undoArrayTimeDelta)
     } else {
         isRotatingRoom = false;
         tr.nodes([]);
-        roomObj.trNodes = [];
+        state.trNodes = [];
         drawRoom(true, true, true);
     }
 
 
 }
 
-function updateRoomObjFromTrNode() {
+function updateRoomObjFromTrNode(): void {
+    const state = currentCanvasRoomState();
 
-    tr.nodes().forEach(node => {
-        /* Group/customItem rects live in roomObj.groups/customItems, not items. */
+    tr.nodes().forEach(baseNode => {
+        const node = baseNode as CanvasSyncNode;
+        /* Group/customItem rects live in state.groups/customItems, not items. */
         if (node.data_deviceid === 'group' || node.data_deviceid === 'customItem') return;
 
-        let x, y;
+        let x: number;
+        let y: number;
         let attrs = node.attrs;
         if (!('rotation' in attrs)) {
             node.rotation(0);
         }
 
-        let rotation = attrs.rotation;
-        let parentGroup = allDeviceTypes[node.data_deviceid]?.parentGroup;
+        const rotation = Number(attrs.rotation ?? node.rotation());
+        const deviceId = node.data_deviceid;
+        if (!deviceId) return;
+        const parentGroup = allDeviceTypes[deviceId]?.parentGroup;
 
         if (!parentGroup) {
             console.error('parentGroup not found for node:', attrs);
@@ -418,17 +516,17 @@ function updateRoomObjFromTrNode() {
         }
 
         /* Round to URL encoder precision — avoids trNodes-only dedup false positives. */
-        const itemAttr = {
+        const itemAttr: CanvasSyncItem = {
             x: round(((x - pxOffset) / scale) + activeRoomX),
             y: round(((y - pyOffset) / scale) + activeRoomY),
             rotation: round(rotation, -1),
             type: node.data_type,
             data_deviceid: node.data_deviceid,
-            id: node.attrs.id,
+            id: node.id(),
             name: node.attrs.name,
         }
 
-        if ('cornerRadius' in attrs) {
+        if (Array.isArray(attrs.cornerRadius)) {
             if (attrs.cornerRadius.length > 1) {
                 itemAttr.tblRectRadius = round(attrs.cornerRadius[2] / scale);
                 if (attrs.cornerRadius[0] != attrs.cornerRadius[2]) {
@@ -437,7 +535,7 @@ function updateRoomObjFromTrNode() {
             }
         }
 
-        if ('points' in attrs) {
+        if (Array.isArray(attrs.points)) {
             itemAttr.points = attrs.points.map(point => point / scale);
         }
 
@@ -457,12 +555,12 @@ function updateRoomObjFromTrNode() {
 
         if (isTopLeftAnchoredGroup(parentGroup)) {
             /* Match URL encoder rounding. wdText/vrcText are Konva.Labels with auto-computed size (attrs.width undefined), so read node.width()/height() for the rendered bounds. */
-            if (isTextItem(node.data_deviceid)) {
+            if (isTextItem(node.data_deviceid || '')) {
                 itemAttr.width = round((node.width() || 0) / scale);
                 itemAttr.height = round((node.height() || 0) / scale);
             } else {
-                itemAttr.width = round(attrs.width / scale);
-                itemAttr.height = round(attrs.height / scale);
+                itemAttr.width = round(Number(attrs.width) / scale);
+                itemAttr.height = round(Number(attrs.height) / scale);
             }
         }
 
@@ -485,8 +583,9 @@ function updateRoomObjFromTrNode() {
         }
 
         if ('data_trapNarrowWidth' in node) {
-            if (!isNaN(node.data_trapNarrowWidth)) {
-                itemAttr.data_trapNarrowWidth = node.data_trapNarrowWidth;
+            const trapNarrowWidth = Number(node.data_trapNarrowWidth);
+            if (!isNaN(trapNarrowWidth)) {
+                itemAttr.data_trapNarrowWidth = trapNarrowWidth;
             } else {
                 itemAttr.data_trapNarrowWidth = 0;
             }
@@ -526,7 +625,7 @@ function updateRoomObjFromTrNode() {
 
         itemNodeData.readSettings(node, itemAttr);
 
-        let item = roomObjItemsMap.get(node.id());
+        const item = roomObjItemsMap.get(node.id()) as CanvasSyncItem | undefined;
 
         if (item) {
             item.x = itemAttr.x;
@@ -540,7 +639,7 @@ function updateRoomObjFromTrNode() {
                 item.height = itemAttr.height;
             }
 
-            if (item.itemAttr && itemAttr.points.length > 0) {
+            if (item.itemAttr && itemAttr.points && itemAttr.points.length > 0) {
                 item.points = itemAttr.points;
             }
 
@@ -569,7 +668,7 @@ function updateRoomObjFromTrNode() {
             itemNodeData.updateSettings(item, itemAttr);
         } else {
             /* New item — trust map, no findIndex scan. */
-            roomObj.items.push(itemAttr);
+            state.items.push(itemAttr);
             roomObjItemsMap.set(itemAttr.id, itemAttr);
             canvasNodesMap.set(itemAttr.id, itemAttr);
         }
@@ -577,9 +676,10 @@ function updateRoomObjFromTrNode() {
 }
 
 /* Save tr.nodes() UUIDs to roomObj.trNodes for undo/redo selection restore. */
-function trNodesUuidToRoomObj() {
-    let trNodes = tr.nodes();
-    let trNodesIdArray = [];
+function trNodesUuidToRoomObj(): void {
+    const state = currentCanvasRoomState();
+    const trNodes = tr.nodes();
+    const trNodesIdArray: string[] = [];
 
     if (trNodes.length > 0) {
         trNodes.forEach((node) => {
@@ -587,5 +687,5 @@ function trNodesUuidToRoomObj() {
         })
     }
 
-    roomObj.trNodes = trNodesIdArray;
+    state.trNodes = trNodesIdArray;
 }

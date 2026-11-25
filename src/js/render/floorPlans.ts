@@ -79,7 +79,7 @@ function getKonvaBackgroundImageFloor(): KonvaDrawNode | undefined {
     return stage.find('#konvaBackgroundImageFloor')[0] as KonvaDrawNode | undefined;
 }
 
-function updateFloorPlanOpacityControl(value = 50) {
+function updateFloorPlanOpacityControl(value: number | string = 50): void {
     const slider = requiredFloorPlanInput('transparencySlider');
     slider.value = String(value);
     const percentage = `${slider.value}%`;

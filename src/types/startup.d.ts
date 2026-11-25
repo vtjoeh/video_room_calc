@@ -14,7 +14,7 @@ interface RoomTemplate {
 }
 
 interface KonvaContainerLike {
-    getChildren(): KonvaContainerLike[];
+    getChildren(): KonvaDrawNode[];
 }
 
 interface KonvaStageLike extends KonvaContainerLike {
@@ -25,7 +25,7 @@ interface KonvaStageLike extends KonvaContainerLike {
     scaleY(): number;
     x(): number;
     y(): number;
-    find(selector: string): KonvaDrawNode[];
+    find(selector: string | ((node: KonvaDrawNode) => boolean)): KonvaDrawNode[];
     findOne(selector: string): KonvaDrawNode | null;
 }
 
@@ -41,6 +41,7 @@ interface InventoryCanvasNode extends TransformableKonvaNode {
 interface KonvaDrawNode extends InventoryCanvasNode {
     attrs: Record<string, unknown>;
     [key: string]: unknown;
+    getChildren(): KonvaDrawNode[];
     getClientRect(): { x: number; y: number; width: number; height: number };
     getParent(): { name(): string };
     destroy(): void;
@@ -63,8 +64,9 @@ interface KonvaLineLike extends KonvaDrawNode {
     getAbsoluteTransform(): { point(point: GeometryPoint): GeometryPoint };
 }
 
-interface KonvaLayerLike extends KonvaDrawNode {
+interface KonvaLayerLike extends KonvaDrawNode, KonvaContainerLike {
     add(node: KonvaDrawNode): this;
+    find(selector: string | ((node: KonvaDrawNode) => boolean)): KonvaDrawNode[];
 }
 
 interface KonvaGlobal {
@@ -161,7 +163,6 @@ declare let addressBarUpdate: boolean;
 declare const pageLoadTimeBeforeAddresBarUpdate: number;
 declare let snapToWallEnabled: boolean;
 declare let firstLoad: boolean;
-declare const tr: KeyboardTransformer;
 
 declare function updateExportCustomItemsButtonState(): void;
 declare function roomObjHasAnyItems(snapshot: unknown): boolean;
@@ -271,7 +272,23 @@ declare let layerTransform: KonvaLayerLike & { data_scale: number; data_pxOffset
 declare let movingBackgroundImage: boolean;
 declare let defaultWallHeight: number;
 declare let roomObjItemsMap: Map<string, PlacedItemRecord>;
+declare let canvasNodesMap: Map<string, KonvaDrawNode | PlacedItemRecord>;
+declare let groupGroupRects: KonvaLayerLike | undefined;
+declare let groupCustomItemRects: KonvaLayerLike | undefined;
+declare let tr: KeyboardTransformer;
+declare let isRotatingRoom: boolean;
+declare let undoArrayTimeDelta: number;
+declare function disableRoomSettings(disable: boolean): void;
+declare function measureGroupBoundsWhenDrawn(groupId: string, memberCount: number): void;
+declare function updateCustomItemBounds(customItemId: string): void;
+declare function applyAllLayerStates(): void;
+declare function renderLayersList(): void;
+declare function refreshRoomPartGhostState(): void;
+declare function overlayLabelsVisible(show: boolean): void;
+declare function gridLinesVisible(show: boolean): void;
+declare function speakerCoverageVisible(show: boolean): void;
 declare function activeRoomHeight(): number;
+declare function trNodesFromUuids(ids: string[], saveUndo?: boolean): void;
 declare const distanceLine: { points(): number[] };
 declare function getNodeCenter(node: KonvaDrawNode): GeometryPoint;
 declare function getGroupById(groupId: string): BundleEntityRecord | null;

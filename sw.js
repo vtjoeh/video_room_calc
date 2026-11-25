@@ -49,7 +49,7 @@ const PRECACHE_ASSETS = [
   './js/render/proceduralShapes.js',
   './js/render/roomCanvas.js',
   './js/state/bundles.js',
-  './js/state/canvasSync.js',
+  './build/js/state/canvasSync.js',
   './build/js/state/clipboard.js',
   './js/state/itemCommands.js',
   './build/js/state/roomHistory.js',

@@ -9,8 +9,8 @@ interface RoomDimensions {
     frntWallToTv: LooseMeasurement;
     tableLength: LooseMeasurement;
     distDisplayToTable: LooseMeasurement;
-    onePersonCrop: LooseMeasurement;
-    twoPersonCrop: LooseMeasurement;
+    onePersonCrop?: LooseMeasurement;
+    twoPersonCrop?: LooseMeasurement;
     [key: string]: unknown;
 }
 
@@ -132,13 +132,14 @@ interface WorkspaceDesignerRoomPayload {
 }
 
 interface RoomBackgroundImage {
+    id?: string;
     x: LooseMeasurement;
     y: LooseMeasurement;
     width: LooseMeasurement;
     height: LooseMeasurement;
     rotation?: number;
     name?: string;
-    opacity?: number;
+    opacity?: number | string;
     bgImageId?: string;
 }
 
@@ -156,6 +157,37 @@ interface RoomObject {
     customItems?: BundleEntityRecord[];
     layers?: VrcLayerRecord[];
     [key: string]: unknown;
+}
+
+interface CanvasRoomOverlayState {
+    cameraCoverage: boolean;
+    displayDistanceCoverage: boolean;
+    microphoneCoverage: boolean;
+    gridLines: boolean;
+    speakerCoverage: boolean;
+    overlayLabels: boolean;
+}
+
+interface CanvasRoomWorkspaceState {
+    theme: string;
+    addCeiling?: boolean;
+    removeDefaultWalls?: boolean;
+    [key: string]: unknown;
+}
+
+interface CanvasRoomSurfaceWall {
+    type?: string;
+    acousticTreatment?: boolean;
+    door?: string;
+}
+
+interface CanvasSyncRoomState extends RoomObject {
+    overlaysVisible: CanvasRoomOverlayState;
+    workspace: CanvasRoomWorkspaceState;
+    roomSurfaces: Record<'leftwall' | 'rightwall' | 'videowall' | 'backwall', CanvasRoomSurfaceWall>;
+    groups: BundleEntityRecord[];
+    customItems: BundleEntityRecord[];
+    trNodes?: string[];
 }
 
 interface MeterRoomDraft {
@@ -258,12 +290,12 @@ interface Window {
 
 declare let roomObj: RoomObject;
 declare let unit: RoomUnit;
-declare const activeRoomX: number;
-declare const activeRoomY: number;
+declare let activeRoomX: number;
+declare let activeRoomY: number;
 declare const activeRoomWidth: number;
 declare const activeRoomLength: number;
 declare const itemsOffStageId: string[];
-declare const isActiveRoomPart: boolean;
+declare let isActiveRoomPart: boolean;
 
 declare function wallBuilderOn(active: boolean): void;
 declare function polyBuilderOn(active: boolean): void;
