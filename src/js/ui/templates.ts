@@ -1,6 +1,24 @@
 /* Template selection and restore last design. */
 
-function createTemplateButton(template) {
+function requiredTemplateSelect(id: string): HTMLSelectElement {
+    const element = document.getElementById(id);
+    if (!(element instanceof HTMLSelectElement)) throw new Error(`Expected select element #${id}`);
+    return element;
+}
+
+function requiredTemplateDialog(id: string): HTMLDialogElement {
+    const element = document.getElementById(id);
+    if (!(element instanceof HTMLDialogElement)) throw new Error(`Expected dialog element #${id}`);
+    return element;
+}
+
+function requiredTemplateButton(id: string): HTMLButtonElement {
+    const element = document.getElementById(id);
+    if (!(element instanceof HTMLButtonElement)) throw new Error(`Expected button element #${id}`);
+    return element;
+}
+
+function createTemplateButton(template: RoomTemplate): HTMLDivElement {
     const { name, url, note, noteUrl, image } = template;
     const box = document.createElement('div');
     box.className = 'room-template';
@@ -23,7 +41,7 @@ function createTemplateButton(template) {
     if (note) {
         const a = document.createElement('a');
         a.innerText = note;
-        a.href = noteUrl;
+        if (noteUrl) a.href = noteUrl;
         a.target = '_blank';
         a.className = 'infoText';
         box.appendChild(a);
@@ -34,6 +52,7 @@ function createTemplateButton(template) {
 
 function populateTemplates() {
     const parent = document.querySelector('#room-templates');
+    if (!parent) return;
     const placeholders = Array.from(parent.querySelectorAll('.room-template-placeholder'));
     templates.forEach((template, idx) => {
         const tile = createTemplateButton(template);
@@ -120,24 +139,24 @@ function keepDefaultUnit() {
 
     if (!(defaultUnit === 'none')) {
         if (defaultUnit === 'feet' && roomObj.unit === 'meters') {
-            document.getElementById('drpMetersFeet').value = 'feet';
+            requiredTemplateSelect('drpMetersFeet').value = 'feet';
             convertMetersFeet('noDraw');
 
         }
         else if (defaultUnit === 'meters' && roomObj.unit === 'feet') {
-            document.getElementById('drpMetersFeet').value = 'meters';
+            requiredTemplateSelect('drpMetersFeet').value = 'meters';
             convertMetersFeet('noDraw');
         }
     }
 }
 
-function loadTemplate(x) {
+function loadTemplate(x: string): void {
     if (isLoadingTemplate) return;
 
     zoomInOut('reset');
     isLoadingTemplate = true;
 
-    document.getElementById('dialogLoadingTemplate').showModal();
+    requiredTemplateDialog('dialogLoadingTemplate').showModal();
 
     if (mobileDevice === 'RoomOS') {
 
@@ -157,11 +176,13 @@ function loadTemplate(x) {
 
     roomObj.roomId = createRoomId();
 
-    VRC.state.roomItems.dedupe(roomObj);
+    const roomItems = VRC.state.roomItems;
+    if (!roomItems) throw new Error('Room item state is unavailable');
+    roomItems.dedupe(roomObj);
     roomObj.items = reorderItemsForSharing(roomObj.items); /* pre-optimize URL order on load, same as the template-link click */
     drawRoom(true, true);
-    document.getElementById("defaultOpenTab").click();
-    document.getElementById("subTabRoomSetup").click();
+    requiredTemplateButton('defaultOpenTab').click();
+    requiredTemplateButton('subTabRoomSetup').click();
     setTimeout(() => {
         zoomInOut('reset');
         drawRoom();
@@ -176,7 +197,7 @@ function loadTemplate(x) {
 
     setTimeout(() => {
         isLoadingTemplate = false;
-        document.getElementById('dialogLoadingTemplate').close();
+        requiredTemplateDialog('dialogLoadingTemplate').close();
     }, loadTemplateTime)
 
     closeNewRoomDialog();

@@ -99,7 +99,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/ui/shell.js`](../js/ui/shell.js) | Browser controls, sidebar visibility and scrolling. |
 | [`js/ui/splitView.js`](../js/ui/splitView.js) | Workspace Designer split view controls and sizing. |
 | [`js/ui/storage.js`](../js/ui/storage.js) | Storage totals and clear controls. |
-| [`js/ui/templates.js`](../js/ui/templates.js) | Template selection and restore last design. |
+| [`src/js/ui/templates.ts`](../src/js/ui/templates.ts) | Typed template selection, room restoration, and default unit handling. Compiles to `build/js/ui/templates.js`. |
 
 ### Input
 
@@ -267,7 +267,7 @@ in sync when adding or moving an eager script.
 96. `js/ui/shell.js`
 97. `js/ui/splitView.js`
 98. `js/ui/storage.js`
-99. `js/ui/templates.js`
+99. `src/js/ui/templates.ts` → `build/js/ui/templates.js`
 100. `src/js/util/browser.ts` → `build/js/util/browser.js`
 101. `js/util/geometry.js`
 102. `src/js/util/values.ts` → `build/js/util/values.js`

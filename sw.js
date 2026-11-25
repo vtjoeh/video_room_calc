@@ -65,7 +65,7 @@ const PRECACHE_ASSETS = [
   './js/ui/shell.js',
   './js/ui/splitView.js',
   './js/ui/storage.js',
-  './js/ui/templates.js',
+  './build/js/ui/templates.js',
   './build/js/util/browser.js',
   './js/util/geometry.js',
   './build/js/util/values.js',

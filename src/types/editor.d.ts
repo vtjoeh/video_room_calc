@@ -238,6 +238,6 @@ declare function setItemForLocalStorage(key: string, value: string): void;
 declare function updateFeetMetersToggleBtn(): void;
 declare function getNumberValue(id: string): number;
 declare function convertItemUnitBasedOnRatio<T extends Record<string, unknown>>(item: T, ratio: number): T;
-declare function drawRoom(fullRedraw: boolean, preserveSelection?: boolean, skipSomething?: boolean): void;
+declare function drawRoom(fullRedraw?: boolean, preserveSelection?: boolean, skipSomething?: boolean): void;
 declare function isWallChairs(deviceId: string): boolean;
 declare function isRoomPart(deviceId: string): boolean;
