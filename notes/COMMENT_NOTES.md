@@ -26,7 +26,7 @@ re-scale the mm→meter output to feet for parity with `item.x/y`.
 Test-mode helper (gated on `localStorage.test === 'true'`, set by the `?test`
 query param). Converts a CustomItem library record into a
 `workspaceKey.<id> = { parentItem: true, childItemParts: [...] }` snippet on the
-clipboard for paste into `js/items/workspaceKey.js`.
+clipboard for paste into `src/js/items/workspaceKey.ts`.
 
 The IDB library record's `customItemParts` already hold parts in the canonical
 Parent-Item child frame (METERS, parent-local UL=0,0 origin, normalized
@@ -112,7 +112,7 @@ display. Only append new entries at the end. Per-entry attributes: `index`
 (Workspace Designer model id, round-tripped via WD JSON), `aspect` (e.g.
 `"16:9"`), `name` (user-facing label; picker falls back to `model` when absent).
 
-## Workspace Designer keys (`js/items/workspaceKey.js`)
+## Workspace Designer keys (`src/js/items/workspaceKey.ts`)
 
 Pure data mapping each VRC item type to the Workspace Designer object that
 represents it on import / export (no DOM, Konva, or functions). Attached to

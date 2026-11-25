@@ -143,6 +143,7 @@ interface WorkspaceDesignerRoomMetadataApi {
 interface VrcNamespace {
     items: VrcCatalogApi;
     dummyMenuKey: Record<string, string[]>;
+    workspaceKey: Record<string, WorkspaceDesignerKeyDefinition>;
     state: {
         roomItems?: VrcRoomItemsApi;
         layers?: VrcLayersApi;
@@ -154,6 +155,23 @@ interface VrcNamespace {
         [key: string]: unknown;
     };
     util: VrcUtilityApi;
+}
+
+interface WorkspaceDesignerKeyDefinition {
+    objectType?: string;
+    model?: string;
+    color?: string;
+    mount?: string;
+    size?: number;
+    role?: string;
+    yOffset?: number;
+    xOffset?: number;
+    scale?: number[];
+    aspect?: string;
+    shareSettings?: Record<string, number>;
+    parentItem?: boolean;
+    childItemParts?: Array<Record<string, unknown>>;
+    [key: string]: unknown;
 }
 
 interface Window {

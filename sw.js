@@ -119,7 +119,7 @@ const PRECACHE_ASSETS = [
   './build/js/items/objects/walls.js',
   './js/items/equipmentMenu.js',
   './build/js/items/itemTypeChoices.js',
-  './js/items/workspaceKey.js',
+  './build/js/items/workspaceKey.js',
   './js/items/certifiedDisplays.js',
   './js/items/menuItemsAndMessages.js',
   './js/io/workspaceDesignerImport.js',

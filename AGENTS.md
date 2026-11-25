@@ -22,7 +22,7 @@ static hosting. See `notes/MODULE_MAP.md` for the compile and startup rules.
 | `src/js/` | Editable TypeScript sources, mirrored to `build/js/` by `npm run build` |
 | `build/js/` | Generated browser scripts, ignored in source control and included in deployment output |
 | `src/js/items/objects/` | One TypeScript definition file per design object type, compiled to `build/js/items/objects/` |
-| `src/js/items/` | Catalog registration and item classification. Equipment rules, replacement choices, artwork, and Workspace Designer mappings remain under `js/items/` |
+| `src/js/items/` | Catalog registration and item classification. Equipment rules, replacement choices, artwork, and Workspace Designer mappings are under `src/js/items/workspaceKey.ts` |
 | `js/util/` | Shared helpers |
 | `sw.js` | Service worker, cache first. Why the version rule below matters |
 | `notes/` | Detailed references, one topic per file |

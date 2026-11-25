@@ -108,7 +108,7 @@ before `js/app/runtime.js` attaches to the shared `window.VRC` namespace
 the public names back into local `const` bindings near the top of the
 file so existing call sites stay unchanged. See the Phase 2 header
 comment in `js/app/runtime.js` and the IIFE pattern note in
-`js/items/workspaceKey.js`. `templates.js` is plain data (`const templates
+`src/js/items/workspaceKey.ts`. `templates.js` is plain data (`const templates
 = [...]`) and carries no `VRC` surface — it is eager-loaded so the New
 Room dialog can render its tiles synchronously the first time it opens.
 
@@ -1084,7 +1084,7 @@ the notes file is a quick map.
 ## Workspace Designer Integration
 
 The app exports to (and imports from) Cisco's Workspace Designer
-using `workspaceKey` mappings in `js/items/workspaceKey.js`. Quick
+using `workspaceKey` mappings in `src/js/items/workspaceKey.ts`. Quick
 coordinate mapping: VRC x = WD x, VRC y = WD z, VRC `data_zPosition`
 = WD y, VRC degrees = `-1 * radians`.
 
@@ -1368,7 +1368,7 @@ Two numeric normalizations run before serialization:
 
 | Concern | Location |
 |---------|----------|
-| `workspaceKey` definition (new schema fields) | `parentItem: true` + `childItemParts: [...]` in `js/items/workspaceKey.js` |
+| `workspaceKey` definition (new schema fields) | `parentItem: true` + `childItemParts: [...]` in `src/js/items/workspaceKey.ts` |
 | Export — pre-pass | `exportRoomObjToWorkspace()` in `js/io/workspaceDesignerRoomExport.js`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
 | Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) use `workspaceObjDisplayPush()`, which adapts `VRC.io.workspaceDesignerExport.encodeDisplayItem()` to emit the WD object; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
 | Export — parent metadata builder | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder pattern; emits meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields (`data_tilt`, `data_slant`, `data_vHeight`, `data_fill`, `data_opacity`, `data_color`, `data_role`, `data_mount`, `data_hiddenInDesigner`, `data_labelField`) when present |
