@@ -86,7 +86,13 @@ interface VrcCustomItemLibraryApi {
 
 interface VrcUndoApplyApi {
     requiresFullRedraw(previous: RoomObject, next: RoomObject): boolean;
-    isOnlyTrNodesChanged(next: RoomObject, previous: RoomObject): boolean;
+    diffItems(previous: RoomObject, next: RoomObject): UndoApplyDiffSet;
+    diffGroups(previous: RoomObject, next: RoomObject): UndoApplyDiffSet;
+    diffCustomItems(previous: RoomObject, next: RoomObject): UndoApplyDiffSet;
+    diffLayers(previous: RoomObject, next: RoomObject): boolean;
+    diffOverlays(previous: RoomObject, next: RoomObject): string[];
+    isOnlyTrNodesChanged(next: unknown, previous: unknown): boolean;
+    MAX_PATCHABLE_ITEM_DELTAS: number;
 }
 
 interface LayeredItemRecord {

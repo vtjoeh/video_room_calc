@@ -56,6 +56,16 @@
 
 window.VRC = window.VRC || {};
 
+interface UndoApplyDiffSet {
+    removedIds: Set<string>;
+    addedIds: Set<string>;
+    changedIds: Set<string>;
+}
+
+function isUndoApplyRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 (function () {
 
     /* If more than this many items differ between snapshots, fall back
@@ -70,7 +80,7 @@ window.VRC = window.VRC || {};
      * produce false positives, but every snapshot path in this app
      * comes from `structuredClone(roomObj)` so the key order is the
      * same insertion order on both sides. Cheap and sufficient. */
-    function jsonEq(a, b) {
+    function jsonEq(a: unknown, b: unknown): boolean {
         if (a === b) return true;
         try {
             return JSON.stringify(a) === JSON.stringify(b);
@@ -79,17 +89,17 @@ window.VRC = window.VRC || {};
         }
     }
 
-    function safeArr(x) {
-        return Array.isArray(x) ? x : [];
+    function safeArr(x: unknown): Record<string, unknown>[] {
+        return Array.isArray(x) ? x.filter(isUndoApplyRecord) : [];
     }
 
-    function safeObj(x) {
-        return (x && typeof x === 'object') ? x : {};
+    function safeObj(x: unknown): Record<string, unknown> {
+        return isUndoApplyRecord(x) ? x : {};
     }
 
     /* ---- diff classifier ---- */
 
-    function requiresFullRedraw(prev, next) {
+    function requiresFullRedraw(prev: RoomObject | null | undefined, next: RoomObject | null | undefined): boolean {
         if (!prev || !next) return true;
 
         /* Unit change reflows every coordinate in the room. */
@@ -138,24 +148,24 @@ window.VRC = window.VRC || {};
 
     /* ---- generic id-keyed diff ---- */
 
-    function diffByKey(prevArr, nextArr, keyName) {
+    function diffByKey(prevArr: unknown, nextArr: unknown, keyName: string): UndoApplyDiffSet {
         var prevList = safeArr(prevArr);
         var nextList = safeArr(nextArr);
-        var prevMap = new Map();
-        var nextMap = new Map();
+        var prevMap = new Map<string, Record<string, unknown>>();
+        var nextMap = new Map<string, Record<string, unknown>>();
         var i;
         for (i = 0; i < prevList.length; i++) {
             var pk = prevList[i] && prevList[i][keyName];
-            if (pk) prevMap.set(pk, prevList[i]);
+            if (typeof pk === 'string' && pk) prevMap.set(pk, prevList[i]);
         }
         for (i = 0; i < nextList.length; i++) {
             var nk = nextList[i] && nextList[i][keyName];
-            if (nk) nextMap.set(nk, nextList[i]);
+            if (typeof nk === 'string' && nk) nextMap.set(nk, nextList[i]);
         }
 
-        var removedIds = new Set();
-        var addedIds   = new Set();
-        var changedIds = new Set();
+        var removedIds = new Set<string>();
+        var addedIds   = new Set<string>();
+        var changedIds = new Set<string>();
 
         prevMap.forEach(function (entry, key) {
             if (!nextMap.has(key)) {
@@ -171,15 +181,15 @@ window.VRC = window.VRC || {};
         return { removedIds: removedIds, addedIds: addedIds, changedIds: changedIds };
     }
 
-    function diffItems(prev, next) {
+    function diffItems(prev: RoomObject | null | undefined, next: RoomObject | null | undefined): UndoApplyDiffSet {
         return diffByKey(prev && prev.items, next && next.items, 'id');
     }
 
-    function diffGroups(prev, next) {
+    function diffGroups(prev: RoomObject | null | undefined, next: RoomObject | null | undefined): UndoApplyDiffSet {
         return diffByKey(prev && prev.groups, next && next.groups, 'groupid');
     }
 
-    function diffCustomItems(prev, next) {
+    function diffCustomItems(prev: RoomObject | null | undefined, next: RoomObject | null | undefined): UndoApplyDiffSet {
         return diffByKey(prev && prev.customItems, next && next.customItems, 'customitemid');
     }
 
@@ -191,15 +201,15 @@ window.VRC = window.VRC || {};
      * applyAllLayerStates() to push state onto every node. There's no
      * win in returning the granular delta yet. */
 
-    function diffLayers(prev, next) {
+    function diffLayers(prev: RoomObject | null | undefined, next: RoomObject | null | undefined): boolean {
         return !jsonEq(safeArr(prev && prev.layers), safeArr(next && next.layers));
     }
 
-    function diffOverlays(prev, next) {
+    function diffOverlays(prev: RoomObject | null | undefined, next: RoomObject | null | undefined): string[] {
         var prevOv = safeObj(prev && prev.overlaysVisible);
         var nextOv = safeObj(next && next.overlaysVisible);
-        var changed = [];
-        var keys = new Set();
+        var changed: string[] = [];
+        var keys = new Set<string>();
         Object.keys(prevOv).forEach(function (k) { keys.add(k); });
         Object.keys(nextOv).forEach(function (k) { keys.add(k); });
         keys.forEach(function (k) {
@@ -239,15 +249,15 @@ window.VRC = window.VRC || {};
      * roomObj data is untouched. Confirmed via debug session c5ee79
      * (log line 5 of the second post-fix run showed exactly this
      * pattern for a table loaded from a stale IDB snapshot). */
-    function _snapNumbersReplacer(key, value) {
+    function _snapNumbersReplacer(key: string, value: unknown): unknown {
         if (typeof value === 'number' && isFinite(value)) {
             return Math.round(value * 100) / 100;
         }
         return value;
     }
 
-    function isOnlyTrNodesChanged(current, last) {
-        if (!current || !last) return false;
+    function isOnlyTrNodesChanged(current: unknown, last: unknown): boolean {
+        if (!isUndoApplyRecord(current) || !isUndoApplyRecord(last)) return false;
         var a = Object.assign({}, current); delete a.trNodes;
         var b = Object.assign({}, last);    delete b.trNodes;
         return JSON.stringify(a, _snapNumbersReplacer) ===

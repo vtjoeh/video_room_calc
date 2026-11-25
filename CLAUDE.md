@@ -53,7 +53,7 @@ video_room_calculator/
 │   ├── migrations/
 │   │   ├── ceilingKitMounts.ts # Legacy ceiling-kit mount normalization (compiled to build/js/migrations/ceilingKitMounts.js)
 │   │   └── legacyItemsShape.ts # Legacy bucketed items migration (compiled and lazy-loaded)
-│   ├── undoApply.js         # VRC.undoApply diff helpers for incremental undo/redo restore (Konva-free; see "Incremental undo/redo restore" below)
+│   ├── src/js/state/undoApply.ts # VRC.undoApply diff helpers for incremental undo/redo restore (Konva-free; see "Incremental undo/redo restore" below)
 │   ├── idbStorage.js        # IndexedDB wrapper (undo/redo + bg image library + VRC Custom Item Library)
 │   ├── io/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
@@ -893,7 +893,7 @@ branch falls through).
 | `roomObj` shape | Unchanged. |
 | Legacy items-shape migration | Unchanged ([src/js/migrations/legacyItemsShape.ts](src/js/migrations/legacyItemsShape.ts)). |
 
-#### Module surface ([js/undoApply.js](js/undoApply.js))
+#### Module surface ([src/js/state/undoApply.ts](src/js/state/undoApply.ts))
 
 `window.VRC.undoApply` is a Konva-free pure-data module loaded eagerly
 before `js/app/runtime.js`. It exposes:

@@ -68,6 +68,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/state/layers.ts`](../src/js/state/layers.ts) | Own reserved layers, defaults, lock and visibility lookups, and URL numbering. Compiles to `build/js/state/layers.js`. |
 | [`src/js/state/roomHistory.ts`](../src/js/state/roomHistory.ts) | Own undo/redo snapshots, validate restored room records, and navigate history. Compiles to `build/js/state/roomHistory.js`. |
 | [`src/js/state/roomItems.ts`](../src/js/state/roomItems.ts) | Read category views and deduplicate the flat placed item list. Compiles to `build/js/state/roomItems.js`. |
+| [`src/js/state/undoApply.ts`](../src/js/state/undoApply.ts) | Classify room snapshot diffs for incremental undo and redo. Compiles to `build/js/state/undoApply.js`. |
 | [`js/state/roomParts.js`](../js/state/roomParts.js) | Room Part mode, active room state and floor plan membership. |
 
 ### Canvas rendering
@@ -223,7 +224,7 @@ in sync when adding or moving an eager script.
 51. `src/js/render/customItemMenu.ts` → `build/js/render/customItemMenu.js`
 52. `src/js/util/units.ts` → `build/js/util/units.js`
 53. `src/js/migrations/ceilingKitMounts.ts` → `build/js/migrations/ceilingKitMounts.js`
-54. `js/undoApply.js`
+54. `src/js/state/undoApply.ts` → `build/js/state/undoApply.js`
 55. `js/idbStorage.js`
 56. `src/js/templates.ts` → `build/js/templates.js`
 57. `src/js/app/diagnostics.ts` → `build/js/app/diagnostics.js`
