@@ -1506,7 +1506,7 @@ letters; `width` / `height` ride `c` / `e`.
 
 `certifiedDisplay` is a `displays`-class device whose physical size is
 **locked** to a Cisco-certified display model the user picks on insert.
-The catalogue lives in `js/items/certifiedDisplays.js`
+The catalogue lives in `src/js/items/certifiedDisplays.ts`
 (`window.VRC.certifiedDisplays`, aliased as the `certifiedDisplays`
 const in `js/app/runtime.js`).
 

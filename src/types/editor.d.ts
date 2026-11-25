@@ -144,6 +144,7 @@ interface VrcNamespace {
     items: VrcCatalogApi;
     dummyMenuKey: Record<string, string[]>;
     workspaceKey: Record<string, WorkspaceDesignerKeyDefinition>;
+    certifiedDisplays: CertifiedDisplayDefinition[];
     state: {
         roomItems?: VrcRoomItemsApi;
         layers?: VrcLayersApi;
@@ -155,6 +156,14 @@ interface VrcNamespace {
         [key: string]: unknown;
     };
     util: VrcUtilityApi;
+}
+
+interface CertifiedDisplayDefinition {
+    index: number;
+    size: number;
+    model: string;
+    aspect: string;
+    name: string;
 }
 
 interface WorkspaceDesignerKeyDefinition {

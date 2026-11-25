@@ -101,7 +101,7 @@ items, or the bundle rect drifts from its members on the next `drawRoom()`:
 unit's coordinate in the NEW unit's pixel grid. `convertItemUnitBasedOnRatio()`
 handles exactly those fields, so it's reused for both arrays.
 
-## Certified Displays catalogue (`js/items/certifiedDisplays.js`)
+## Certified Displays catalogue (`src/js/items/certifiedDisplays.ts`)
 
 APPEND-ONLY array. Each entry's `index` equals its position in the array, and
 the per-item attribute `data_certifiedDisplayIndex` (stored in the shareable URL

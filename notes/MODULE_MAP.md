@@ -51,6 +51,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/items/equipmentMenu.js`](../js/items/equipmentMenu.js) | Map types to sidebar sections, applying each definition's placement settings. |
 | [`src/js/items/itemTypeChoices.ts`](../src/js/items/itemTypeChoices.ts) | Find supported replacements and variant picker options from catalog definitions. Compiles to `build/js/items/itemTypeChoices.js`. |
 | [`src/js/items/workspaceKey.ts`](../src/js/items/workspaceKey.ts) | Own Workspace Designer metadata mappings for catalog IDs. Compiles to `build/js/items/workspaceKey.js`. |
+| [`src/js/items/certifiedDisplays.ts`](../src/js/items/certifiedDisplays.ts) | Own append-only certified display entries and saved indexes. Compiles to `build/js/items/certifiedDisplays.js`. |
 | [`src/js/items/itemKinds.ts`](../src/js/items/itemKinds.ts) | Shared checks for item behavior used in editing, rendering, and persistence. Compiles to `build/js/items/itemKinds.js`. |
 | [`src/js/items/itemNodeData.ts`](../src/js/items/itemNodeData.ts) | Optional placed-item settings shared by node creation, canvas sync, and clipboard copy. Compiles to `build/js/items/itemNodeData.js`. |
 
@@ -204,7 +205,7 @@ in sync when adding or moving an eager script.
 34. `js/items/equipmentMenu.js`
 35. `src/js/items/itemTypeChoices.ts` → `build/js/items/itemTypeChoices.js`
 36. `src/js/items/workspaceKey.ts` → `build/js/items/workspaceKey.js`
-37. `js/items/certifiedDisplays.js`
+37. `src/js/items/certifiedDisplays.ts` → `build/js/items/certifiedDisplays.js`
 38. `js/items/menuItemsAndMessages.js`
 39. `js/io/workspaceDesignerImport.js`
 40. `src/js/io/shareableUrlValues.ts` → `build/js/io/shareableUrlValues.js`
