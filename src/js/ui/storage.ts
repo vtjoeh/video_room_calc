@@ -3,8 +3,8 @@
 /* ---- Storage and Local Data dialog (Room -> Settings). Per-bucket counts + Clear Undo/Redo and Clear All actions. See notes/COMMENT_NOTES.md. ---- */
 
 /* Format a byte count as a human-friendly string (KB/MB/GB). */
-function _formatStorageBytes(bytes) {
-    if (bytes == null || !isFinite(bytes) || bytes < 0) return '—';
+function _formatStorageBytes(bytes: unknown): string {
+    if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes < 0) return '—';
     const KB = 1024;
     const MB = KB * 1024;
     const GB = MB * 1024;
@@ -15,7 +15,7 @@ function _formatStorageBytes(bytes) {
 }
 
 /* Format "N / cap" for the per-bucket rows; shows just the count if cap is null/undefined. */
-function _formatStorageCount(count, cap) {
+function _formatStorageCount(count: unknown, cap: unknown): string {
     if (typeof count !== 'number' || !isFinite(count)) return '—';
     if (typeof cap === 'number' && isFinite(cap) && cap > 0) {
         return String(count) + ' / ' + String(cap);
@@ -24,12 +24,12 @@ function _formatStorageCount(count, cap) {
 }
 
 /* True when any WD iframe (split-view or Cisco-internal floating) is loaded in memory; reflects memory state, not panel visibility. */
-function _isWorkspaceDesignerIframeOpen() {
+function _isWorkspaceDesignerIframeOpen(): boolean {
     if (typeof splitViewState !== 'undefined' && splitViewState && splitViewState.iframeLoaded) {
         return true;
     }
     const floatIframe = document.getElementById('iFrameFloatingWorkspace');
-    if (floatIframe) {
+    if (floatIframe instanceof HTMLIFrameElement) {
         const src = floatIframe.getAttribute('src') || floatIframe.src || '';
         if (src && src !== 'about:blank') return true;
     }
@@ -37,22 +37,26 @@ function _isWorkspaceDesignerIframeOpen() {
 }
 
 /* Close any open WD iframe(s) and release the loaded page so the browser reclaims memory. No-op when nothing is loaded. */
-function _closeWorkspaceDesignerIframe() {
+function storageErrorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
+function _closeWorkspaceDesignerIframe(): void {
     if (typeof splitViewState !== 'undefined' && splitViewState
         && splitViewState.isActive && typeof splitViewClose === 'function') {
-        try { splitViewClose(); } catch (e) {
-            console.warn('[storageDialog] splitViewClose failed:', e && e.message);
+        try { splitViewClose(); } catch (error: unknown) {
+            console.warn('[storageDialog] splitViewClose failed:', storageErrorMessage(error));
         }
     }
     const splitIframe = document.getElementById('splitViewIframe');
-    if (splitIframe) {
+    if (splitIframe instanceof HTMLIFrameElement) {
         try { splitIframe.src = 'about:blank'; } catch (e) { /* ignore */ }
     }
     if (typeof splitViewState !== 'undefined' && splitViewState) {
         splitViewState.iframeLoaded = false;
     }
     const floatIframe = document.getElementById('iFrameFloatingWorkspace');
-    if (floatIframe) {
+    if (floatIframe instanceof HTMLIFrameElement) {
         const src = floatIframe.getAttribute('src') || floatIframe.src || '';
         if (src && src !== 'about:blank') {
             try { floatIframe.src = 'about:blank'; } catch (e) { /* ignore */ }
@@ -64,7 +68,7 @@ function _closeWorkspaceDesignerIframe() {
 }
 
 /* Refresh the per-bucket count cells and total/IDB lines; called on dialog open and after Clear Undo/Redo. */
-function _refreshStorageDialogCounts() {
+function _refreshStorageDialogCounts(): void {
     const totalLineEl = document.getElementById('storageDialogTotalLine');
     const idbLineEl = document.getElementById('storageDialogIdbLine');
     const undoCellEl = document.getElementById('storageCountUndo');
@@ -108,6 +112,7 @@ function _refreshStorageDialogCounts() {
 
     /* Pull all four counts in parallel; each helper resolves to 0 on failure so the table never blocks. */
     const idb = window.idbStore;
+    if (!idb) return;
     Promise.all([
         (typeof idb.undoCount === 'function') ? idb.undoCount() : Promise.resolve(null),
         (typeof idb.redoCount === 'function') ? idb.redoCount() : Promise.resolve(null),
@@ -118,8 +123,8 @@ function _refreshStorageDialogCounts() {
         if (redoCellEl) redoCellEl.textContent = _formatStorageCount(counts[1], caps.redo);
         if (customCellEl) customCellEl.textContent = _formatStorageCount(counts[2], caps.customItems);
         if (bgCellEl) bgCellEl.textContent = _formatStorageCount(counts[3], caps.bgImages);
-    }).catch(function (e) {
-        console.warn('[storageDialog] count refresh failed:', e && e.message);
+    }).catch(function (error: unknown) {
+        console.warn('[storageDialog] count refresh failed:', storageErrorMessage(error));
     });
 
     /* navigator.storage.estimate() is feature-detected; the total is per-origin (includes other apps at the same origin). */
@@ -147,7 +152,7 @@ function _refreshStorageDialogCounts() {
 }
 
 /* Open the Storage and Local Data dialog; refreshes counts, resets the inline-confirm row, disables actions when IDB is unavailable. */
-function openStorageDialog() {
+function openStorageDialog(): void {
     const dialog = document.getElementById('dialogStorage');
     if (!dialog) return;
 
@@ -159,7 +164,7 @@ function openStorageDialog() {
     const idbAvailable = !!(window.idbStore && typeof window.idbStore.isAvailable === 'function' && window.idbStore.isAvailable());
     const btnUndoRedo = document.getElementById('btnClearUndoRedoStorage');
     const btnAll = document.getElementById('btnClearAllStorage');
-    if (btnUndoRedo) {
+    if (btnUndoRedo instanceof HTMLButtonElement) {
         btnUndoRedo.disabled = !idbAvailable;
         btnUndoRedo.title = idbAvailable ? '' : 'IndexedDB unavailable in this browser';
     }
@@ -169,11 +174,11 @@ function openStorageDialog() {
     }
 
     _refreshStorageDialogCounts();
-    dialog.showModal();
+    if (dialog instanceof HTMLDialogElement) dialog.showModal();
 }
 
 /* "Clear Undo/Redo History" button handler; shows the inline confirm row. The actual clear runs from confirmClearUndoRedoInline(). */
-function onClearUndoRedoClicked() {
+function onClearUndoRedoClicked(): void {
     const idbAvailable = !!(window.idbStore && typeof window.idbStore.isAvailable === 'function' && window.idbStore.isAvailable());
     if (!idbAvailable) {
         showToast('IndexedDB unavailable — nothing to clear');
@@ -183,13 +188,13 @@ function onClearUndoRedoClicked() {
     if (inlineConfirm) inlineConfirm.style.display = '';
 }
 
-function cancelClearUndoRedoInline() {
+function cancelClearUndoRedoInline(): void {
     const inlineConfirm = document.getElementById('storageInlineConfirmUndo');
     if (inlineConfirm) inlineConfirm.style.display = 'none';
 }
 
 /* Clear undo/redo: wipes both IDB stores, resets in-memory arrays, re-syncs toolbar buttons, and closes the WD iframe. No page reload. */
-function confirmClearUndoRedoInline() {
+function confirmClearUndoRedoInline(): void {
     const inlineConfirm = document.getElementById('storageInlineConfirmUndo');
     if (inlineConfirm) inlineConfirm.style.display = 'none';
 
@@ -202,7 +207,12 @@ function confirmClearUndoRedoInline() {
     const wdWasOpen = _isWorkspaceDesignerIframeOpen();
     _closeWorkspaceDesignerIframe();
 
-    window.idbStore.clearAllUndoRedo().then(function () {
+    const clearAllUndoRedo = window.idbStore.clearAllUndoRedo;
+    if (!clearAllUndoRedo) {
+        showToast('IndexedDB unavailable — clear failed');
+        return;
+    }
+    clearAllUndoRedo.call(window.idbStore).then(function () {
         /* Reset in-memory mirrors; next real edit re-baselines, enableBtnUndoRedo() greys the toolbar buttons. */
         undoArray = [];
         redoArray = [];
@@ -212,22 +222,22 @@ function confirmClearUndoRedoInline() {
         showToast(wdWasOpen
             ? 'Cleared undo/redo history and closed Workspace Designer'
             : 'Cleared undo and redo history');
-    }).catch(function (e) {
-        console.warn('[storageDialog] clear undo/redo failed:', e && e.message);
+    }).catch(function (error: unknown) {
+        console.warn('[storageDialog] clear undo/redo failed:', storageErrorMessage(error));
         showToast('Clear failed — see console');
     });
 }
 
 /* "Clear All" button handler; opens a separate confirmation dialog since the action is irreversible and reloads the page. */
-function onClearAllClicked() {
+function onClearAllClicked(): void {
     const dialogConfirm = document.getElementById('dialogStorageClearAllConfirm');
     const main = document.getElementById('dialogStorageClearAllMain');
-    if (!dialogConfirm || !main) return;
+    if (!(dialogConfirm instanceof HTMLDialogElement) || !main) return;
 
     /* Fetch fresh counts so the warning text shows exactly what will be lost; resolves to 0 on failure. */
-    const idb = window.idbStore || {};
-    const customCountP = (typeof idb.customItemCount === 'function') ? idb.customItemCount() : Promise.resolve(0);
-    const bgCountP = (typeof idb.bgImagesCount === 'function') ? idb.bgImagesCount() : Promise.resolve(0);
+    const idb = window.idbStore;
+    const customCountP = (idb && typeof idb.customItemCount === 'function') ? idb.customItemCount() : Promise.resolve(0);
+    const bgCountP = (idb && typeof idb.bgImagesCount === 'function') ? idb.bgImagesCount() : Promise.resolve(0);
 
     Promise.all([customCountP, bgCountP]).then(function (counts) {
         const customCount = counts[0] || 0;
@@ -268,18 +278,19 @@ function onClearAllClicked() {
         main.appendChild(reloadNote);
 
         dialogConfirm.showModal();
-    }).catch(function (e) {
-        console.warn('[storageDialog] count fetch for Clear All failed:', e && e.message);
+    }).catch(function (error: unknown) {
+        console.warn('[storageDialog] count fetch for Clear All failed:', storageErrorMessage(error));
         /* Fall back to a generic warning if the count fetch failed. */
         main.textContent = 'This will permanently delete local room data, including history, libraries, and room settings. The page will reload to a fresh default room. Your current room layout will be lost.';
         dialogConfirm.showModal();
     });
 }
 
-function confirmClearAllStorage() {
+function confirmClearAllStorage(): void {
     /* Disable the button so the user can't double-click during the async IDB clear. */
     const btn = document.getElementById('btnConfirmClearAllStorage');
-    if (btn) btn.disabled = true;
+    const confirmButton = btn instanceof HTMLButtonElement ? btn : null;
+    if (confirmButton) confirmButton.disabled = true;
 
     const idbClearP = (window.idbStore && typeof window.idbStore.clearAllStores === 'function')
         ? window.idbStore.clearAllStores()
@@ -290,13 +301,13 @@ function confirmClearAllStorage() {
             for (const key of Object.keys(localStorage)) {
                 if (key !== THEME_STORAGE_KEY) localStorage.removeItem(key);
             }
-        } catch (e) {
-            console.warn('[storageDialog] clearing local room settings failed:', e && e.message);
+        } catch (error: unknown) {
+            console.warn('[storageDialog] clearing local room settings failed:', storageErrorMessage(error));
         }
         try {
             if (typeof sessionStorage !== 'undefined') sessionStorage.clear();
-        } catch (e) {
-            console.warn('[storageDialog] sessionStorage.clear failed:', e && e.message);
+        } catch (error: unknown) {
+            console.warn('[storageDialog] sessionStorage.clear failed:', storageErrorMessage(error));
         }
         /* HttpOnly cookies can't be touched from JS; anything this page (or scripts on it) set is expired here. Both path variants because JS-set cookies default to the current path. */
         try {
@@ -307,22 +318,22 @@ function confirmClearAllStorage() {
                 document.cookie = name + expire + '; path=/';
                 document.cookie = name + expire;
             });
-        } catch (e) {
-            console.warn('[storageDialog] cookie clear failed:', e && e.message);
+        } catch (error: unknown) {
+            console.warn('[storageDialog] cookie clear failed:', storageErrorMessage(error));
         }
         /* Close any open WD iframe before reloading (symmetric with Clear Undo/Redo; navigation tears it down anyway). */
-        try { _closeWorkspaceDesignerIframe(); } catch (e) { /* ignore */ }
+        try { _closeWorkspaceDesignerIframe(); } catch (_error: unknown) { /* ignore */ }
         /* Reload to the base URL (drop ?x= and other params) so the user lands on a fresh default room. */
         try {
             window.location.assign(window.location.origin + window.location.pathname);
-        } catch (e) {
-            console.warn('[storageDialog] reset URL failed:', e && e.message);
-            if (btn) btn.disabled = false;
+        } catch (error: unknown) {
+            console.warn('[storageDialog] reset URL failed:', storageErrorMessage(error));
+            if (confirmButton) confirmButton.disabled = false;
         }
-    }).catch(function (e) {
-        console.warn('[storageDialog] clearAllStores failed:', e && e.message);
+    }).catch(function (error: unknown) {
+        console.warn('[storageDialog] clearAllStores failed:', storageErrorMessage(error));
         showToast('Clear All failed — see console');
-        if (btn) btn.disabled = false;
+        if (confirmButton) confirmButton.disabled = false;
         closeAllDialogModals();
     });
 }

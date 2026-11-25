@@ -79,6 +79,19 @@ interface KeyboardTransformer {
 }
 
 interface StartupIdbStore {
+    isAvailable?: () => boolean;
+    undoCount?: () => Promise<number | null>;
+    redoCount?: () => Promise<number | null>;
+    customItemCount?: () => Promise<number | null>;
+    bgImagesCount?: () => Promise<number | null>;
+    clearAllUndoRedo?: () => Promise<void>;
+    clearAllStores?: () => Promise<void>;
+    _constants?: {
+        MAX_UNDO_ENTRIES?: number;
+        MAX_REDO_ENTRIES?: number;
+        MAX_CUSTOM_ITEMS?: number;
+        MAX_BG_IMAGES?: number;
+    };
     hydrateUndoRedoFromIdb(): Promise<UndoRedoHydrationState>;
     undoPopLast(): Promise<void>;
     undoAdd(snapshot: unknown): Promise<void>;
@@ -153,6 +166,15 @@ declare function moveLabel(imageItem: InventoryCanvasNode, labelTip: InventoryCa
 declare const microphones: CatalogDefinition[];
 declare const displays: CatalogDefinition[];
 declare const chairs: CatalogDefinition[];
+interface SplitViewRuntimeState {
+    iframeLoaded: boolean;
+    isActive: boolean;
+}
+declare let splitViewState: SplitViewRuntimeState | undefined;
+declare function splitViewClose(): void;
+declare let testiFrameInitialized: boolean;
+declare const THEME_STORAGE_KEY: string;
+declare function showToast(message: string): void;
 declare let testiFrame: boolean;
 declare let qrCodeButtonsVisible: boolean;
 declare function windowResizeEventName(): void;

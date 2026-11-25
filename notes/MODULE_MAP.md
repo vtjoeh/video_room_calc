@@ -98,7 +98,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/ui/roomSettings.js`](../js/ui/roomSettings.js) | Room dimensions, units and default wall controls. |
 | [`src/js/ui/shell.ts`](../src/js/ui/shell.ts) | Strictly typed tabs, sidebar controls, and scroll hints. Compiles to `build/js/ui/shell.js`. |
 | [`js/ui/splitView.js`](../js/ui/splitView.js) | Workspace Designer split view controls and sizing. |
-| [`js/ui/storage.js`](../js/ui/storage.js) | Storage totals and clear controls. |
+| [`src/js/ui/storage.ts`](../src/js/ui/storage.ts) | Typed IndexedDB usage summaries and local data controls. Compiles to `build/js/ui/storage.js`. |
 | [`src/js/ui/templates.ts`](../src/js/ui/templates.ts) | Typed template selection, room restoration, and default unit handling. Compiles to `build/js/ui/templates.js`. |
 
 ### Input
@@ -266,7 +266,7 @@ in sync when adding or moving an eager script.
 95. `js/ui/roomSettings.js`
 96. `src/js/ui/shell.ts` → `build/js/ui/shell.js`
 97. `js/ui/splitView.js`
-98. `js/ui/storage.js`
+98. `src/js/ui/storage.ts` → `build/js/ui/storage.js`
 99. `src/js/ui/templates.ts` → `build/js/ui/templates.js`
 100. `src/js/util/browser.ts` → `build/js/util/browser.js`
 101. `src/js/util/geometry.ts` → `build/js/util/geometry.js`
