@@ -43,11 +43,5 @@ interface VrcCatalogApi {
 }
 
 interface Window {
-    VRC: {
-        items: VrcCatalogApi;
-        io: {
-            shareableUrlValues?: VrcShareableUrlValuesApi;
-            [key: string]: unknown;
-        };
-    };
+    VRC: VrcNamespace;
 }

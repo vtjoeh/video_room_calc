@@ -137,8 +137,8 @@ is served; the browser still runs classic scripts without a server runtime.
 | --- | --- |
 | [`js/util/browser.js`](../js/util/browser.js) | Browser detection and lazy script loading. |
 | [`js/util/geometry.js`](../js/util/geometry.js) | Shared geometry helpers. |
-| [`js/util/units.js`](../js/util/units.js) | Convert room units, dimensions, and display values. Own cone, ceiling grid, and Custom Window Wall measurement conversion. |
-| [`js/util/values.js`](../js/util/values.js) | Shared value comparison and numeric helpers. |
+| [`src/js/util/units.ts`](../src/js/util/units.ts) | Convert room units, dimensions, and display values. Own cone, ceiling grid, and Custom Window Wall measurement conversion. Compiles to `build/js/util/units.js`. |
+| [`src/js/util/values.ts`](../src/js/util/values.ts) | Shared value comparison and numeric helpers. Compiles to `build/js/util/values.js`. |
 
 ## Workspace Designer import contract
 
@@ -218,7 +218,7 @@ in sync when adding or moving an eager script.
 49. `js/io/workspaceDesignerExportChildren.js`
 50. `js/render/customItemThumbnail.js`
 51. `js/render/customItemMenu.js`
-52. `js/util/units.js`
+52. `src/js/util/units.ts` → `build/js/util/units.js`
 53. `js/migrations/ceilingKitMounts.js`
 54. `js/undoApply.js`
 55. `js/idbStorage.js`
@@ -268,7 +268,7 @@ in sync when adding or moving an eager script.
 99. `js/ui/templates.js`
 100. `js/util/browser.js`
 101. `js/util/geometry.js`
-102. `js/util/values.js`
+102. `src/js/util/values.ts` → `build/js/util/values.js`
 103. `js/app/runtime.js`
 104. `js/main.js`
 105. `js/pocLoginCloud.js`

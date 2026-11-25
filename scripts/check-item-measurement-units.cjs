@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const context = vm.createContext({
     window: {},
     structuredClone,
+    unit: 'feet',
     isWallChairs: () => false,
     activeRoomX: 0,
     activeRoomY: 0,
@@ -15,12 +16,15 @@ const context = vm.createContext({
     isActiveRoomPart: false,
 });
 for (const path of [
-    'js/util/units.js', 'js/util/values.js', 'js/ui/roomSettings.js',
+    'build/js/util/units.js', 'build/js/util/values.js', 'js/ui/roomSettings.js',
     'js/io/workspaceDesignerRoomMetadata.js',
 ]) {
     vm.runInContext(readFileSync(join(__dirname, '..', path), 'utf8'), context, { filename: path });
 }
 const { util, io } = context.window.VRC;
+assert.equal(util.convertToUnit('5 ft 6 in'), 5.5);
+context.unit = 'meters';
+assert.equal(util.convertToUnit('1 m'), 1);
 
 function ceilingGrid(id, [width, length, firstWidth, firstLength]) {
     const item = {

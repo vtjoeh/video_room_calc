@@ -441,7 +441,7 @@ Each grid-line box in `customObjects[]`:
 
 ### Measurement conversion
 
-`VRC.util.itemMeasurements` in [units.js](../js/util/units.js) owns the
+`VRC.util.itemMeasurements` in [units.ts](../src/js/util/units.ts) owns the
 cone's secondary radius, the four grid dimensions, and the four dimensions
 of each Custom Window Wall opening.
 

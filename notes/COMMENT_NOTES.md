@@ -70,7 +70,7 @@ Both buttons are no-ops with a tooltip when `idbStore.isAvailable()` is false
 (Safari private mode quirks etc.). Counts are point-in-time (fetched on dialog
 open); the Clear Undo/Redo path refreshes them after running.
 
-## Unit conversion helpers (`js/util/units.js`)
+## Unit conversion helpers (`src/js/util/units.ts`)
 
 The three functions (`convertToUnit`, `convertToMeters`, `convertMetersFeet`)
 were extracted from `roomCalc.js` (Phase 2) and attached to

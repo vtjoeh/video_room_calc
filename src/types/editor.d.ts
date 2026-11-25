@@ -1,0 +1,108 @@
+type RoomUnit = 'feet' | 'meters';
+type LooseMeasurement = number | string | null | undefined;
+
+interface RoomDimensions {
+    roomWidth: LooseMeasurement;
+    roomLength: LooseMeasurement;
+    roomHeight?: LooseMeasurement;
+    tableWidth: LooseMeasurement;
+    frntWallToTv: LooseMeasurement;
+    tableLength: LooseMeasurement;
+    distDisplayToTable: LooseMeasurement;
+    onePersonCrop: LooseMeasurement;
+    twoPersonCrop: LooseMeasurement;
+    [key: string]: unknown;
+}
+
+interface PlacedItemRecord {
+    id: string;
+    data_deviceid?: string;
+    data_customWindows?: unknown;
+    [key: string]: unknown;
+}
+
+interface RoomBackgroundImage {
+    x: LooseMeasurement;
+    y: LooseMeasurement;
+    width: LooseMeasurement;
+    height: LooseMeasurement;
+    rotation?: number;
+    name?: string;
+    opacity?: number;
+}
+
+interface RoomObject {
+    name: string;
+    unit: RoomUnit;
+    room: RoomDimensions;
+    items: PlacedItemRecord[];
+    activeRoomLength?: number;
+    activeRoomWidth?: number;
+    activeRoomX?: number;
+    activeRoomY?: number;
+    backgroundImage?: RoomBackgroundImage;
+    groups?: PlacedItemRecord[];
+    customItems?: PlacedItemRecord[];
+    [key: string]: unknown;
+}
+
+interface MeterRoomDraft {
+    name: string;
+    room: Partial<RoomDimensions>;
+    items: PlacedItemRecord[];
+    activeRoomLength?: number;
+    activeRoomWidth?: number;
+    activeRoomX?: number;
+    activeRoomY?: number;
+    backgroundImage?: RoomBackgroundImage;
+    [key: string]: unknown;
+}
+
+interface ItemMeasurementOptions {
+    coerce: boolean;
+    round: ((value: number) => number) | null;
+}
+
+interface VrcUtilityApi {
+    itemMeasurements: {
+        scale(item: PlacedItemRecord, ratio: number, options: ItemMeasurementOptions): void;
+        scaleCeilingGrid(item: PlacedItemRecord, ratio: number, options: ItemMeasurementOptions): void;
+        scaleWindowOpenings(item: PlacedItemRecord, ratio: number, options: ItemMeasurementOptions): void;
+    };
+    convertToUnit(input: string): number;
+    convertToMeters(room: RoomObject): MeterRoomDraft;
+    convertMetersFeet(isDrawRoom: string, newUnit?: RoomUnit | null): void;
+}
+
+interface VrcNamespace {
+    items: VrcCatalogApi;
+    io: {
+        shareableUrlValues?: VrcShareableUrlValuesApi;
+        [key: string]: unknown;
+    };
+    util: VrcUtilityApi;
+}
+
+interface Window {
+    VRC: VrcNamespace;
+}
+
+declare let roomObj: RoomObject;
+declare const unit: RoomUnit;
+declare const activeRoomX: number;
+declare const activeRoomY: number;
+declare const activeRoomWidth: number;
+declare const activeRoomLength: number;
+declare const itemsOffStageId: string[];
+declare const isActiveRoomPart: boolean;
+
+declare function wallBuilderOn(active: boolean): void;
+declare function polyBuilderOn(active: boolean): void;
+declare function zoomInOut(direction: string): void;
+declare function setItemForLocalStorage(key: string, value: string): void;
+declare function updateFeetMetersToggleBtn(): void;
+declare function getNumberValue(id: string): number;
+declare function convertItemUnitBasedOnRatio(item: PlacedItemRecord, ratio: number): PlacedItemRecord;
+declare function drawRoom(fullRedraw: boolean): void;
+declare function isWallChairs(deviceId: string): boolean;
+declare function isRoomPart(deviceId: string): boolean;
