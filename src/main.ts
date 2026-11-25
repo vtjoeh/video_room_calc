@@ -50,8 +50,8 @@ function bootHydrateThenOnLoad() {
 
         const hasLegacy = (arr: unknown[]) => arr.some(entry => isRecord(entry) && isRecord(entry.items));
         const migrateAll = () => {
-            undoArray.forEach(e => window.VRC.migrations?.migrateLegacyItemsShape(e));
-            redoArray.forEach(e => window.VRC.migrations?.migrateLegacyItemsShape(e));
+            undoArray.forEach(e => window.VRC.migrations?.migrateLegacyItemsShape?.(e));
+            redoArray.forEach(e => window.VRC.migrations?.migrateLegacyItemsShape?.(e));
         };
         const needsMigration = hasLegacy(undoArray) || hasLegacy(redoArray);
 

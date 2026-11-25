@@ -19,7 +19,10 @@ interface Window {
 
 interface VrcNamespace {
     constants: { SCRIPT_MIGRATE_LEGACY_ITEMS: string };
-    migrations?: { migrateLegacyItemsShape(snapshot: unknown): void };
+    migrations?: {
+        migrateLegacyItemsShape?: (snapshot: unknown) => unknown;
+        migrateLegacyCeilingKitMounts?: (snapshot: unknown) => number;
+    };
 }
 
 declare const VRC: VrcNamespace;

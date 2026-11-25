@@ -78,7 +78,7 @@ const PRECACHE_ASSETS = [
   './js/qrcode.js',
   './js/pocLoginCloud.js',
   './js/migrations/ceilingKitMounts.js',
-  './js/migrations/legacyItemsShape.js',
+  './build/js/migrations/legacyItemsShape.js',
   './js/dxfWriter.js',
   './js/dxfBlockLibrary.js',
   './js/drpDownOverride.js',
