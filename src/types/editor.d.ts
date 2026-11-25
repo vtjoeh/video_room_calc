@@ -119,7 +119,7 @@ interface RoomObject {
     activeRoomWidth?: number;
     activeRoomX?: number;
     activeRoomY?: number;
-    backgroundImage?: RoomBackgroundImage;
+    backgroundImage?: Partial<RoomBackgroundImage>;
     groups?: RoomEntityRecord[];
     customItems?: RoomEntityRecord[];
     layers?: VrcLayerRecord[];

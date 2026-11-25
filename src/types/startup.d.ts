@@ -19,6 +19,8 @@ interface KonvaContainerLike {
 
 interface KonvaStageLike extends KonvaContainerLike {
     toDataURL(options?: { pixelRatio?: number }): string;
+    height(): number;
+    find(selector: string): InventoryCanvasNode[];
     findOne(selector: string): InventoryCanvasNode | null;
 }
 
@@ -31,7 +33,21 @@ interface InventoryCanvasNode extends TransformableKonvaNode {
     image(value: HTMLImageElement): this;
 }
 
-interface KonvaDrawNode extends InventoryCanvasNode {}
+interface KonvaDrawNode extends InventoryCanvasNode {
+    destroy(): void;
+    on(event: string, listener: () => void): this;
+    opacity(): number;
+    opacity(value: number): this;
+    rotation(): number;
+    rotation(value: number): this;
+    offsetX(): number;
+    offsetX(value: number): this;
+    offsetY(): number;
+    offsetY(value: number): this;
+    listening(value: boolean): this;
+    draggable(value: boolean): this;
+    moveTo(layer: KonvaLayerLike): this;
+}
 
 interface KonvaLayerLike extends KonvaDrawNode {
     add(node: KonvaDrawNode): this;
@@ -44,7 +60,7 @@ interface KonvaGlobal {
         destroy(): void;
     };
     Layer: new() => KonvaLayerLike;
-    Image: new(options: { x: number; y: number; image: HTMLImageElement; width: number; height: number }) => KonvaDrawNode;
+    Image: new(options: { x?: number; y?: number; image: HTMLImageElement; width?: number; height?: number; opacity?: number; rotation?: number; id?: string; listening?: boolean; name?: string }) => KonvaDrawNode;
     Rect: new(options: { x: number; y: number; width: number; height: number; stroke: string; strokeWidth: number; cornerRadius: number; fill: string }) => KonvaDrawNode;
 }
 
@@ -84,6 +100,7 @@ interface StartupIdbStore {
     redoCount?: () => Promise<number | null>;
     customItemCount?: () => Promise<number | null>;
     bgImagesCount?: () => Promise<number | null>;
+    bgImagesUpdate?: (id: string, values: { scaledWidthMeters: number; scaledHeightMeters: number }) => Promise<unknown>;
     clearAllUndoRedo?: () => Promise<void>;
     clearAllStores?: () => Promise<void>;
     _constants?: {
@@ -150,7 +167,7 @@ declare function ensureDefaultLayers(layers: VrcLayerRecord[]): void;
 declare function ensureGroups(room?: RoomObject): void;
 declare function ensureCustomItems(room?: RoomObject): void;
 declare function ensureCustomItemBaseIds(room?: RoomObject): void;
-declare function getKonvaBackgroundImageFloor(): unknown;
+declare function getKonvaBackgroundImageFloor(): KonvaDrawNode | undefined;
 declare function currentBackgroundImageDataUrl(): string | null;
 declare const fileJsonUpload: HTMLInputElement;
 declare let smallItemsHighlight: boolean;
@@ -230,6 +247,15 @@ interface Window {
 }
 
 declare const Konva: KonvaGlobal;
+declare let layerBackgroundImageFloor: KonvaLayerLike;
+declare let layerSelectionBox: KonvaLayerLike;
+declare let layerTransform: KonvaLayerLike & { data_scale: number; data_pxOffset: number; data_pyOffset: number };
+declare let movingBackgroundImage: boolean;
+declare const distanceLine: { points(): number[] };
+declare function getNodeCenter(node: KonvaDrawNode): GeometryPoint;
+declare function hideSelect2PointsShapes(): void;
+declare function rotatePointAroundOrigin(pointX: number, pointY: number, originX: number, originY: number, angleInDegrees: number): GeometryPoint;
+declare function normalizeDegree(degree: number | string): number;
 declare const _debug: DebugOverlayState;
 declare let stage: KonvaStageLike;
 declare const sessionId: string;

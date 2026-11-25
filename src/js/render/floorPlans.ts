@@ -1,5 +1,25 @@
 /* Floor plan images on the canvas and their scaling controls. */
 
+function requiredFloorPlanElement(id: string): HTMLElement {
+    const element = document.getElementById(id);
+    if (!element) throw new Error(`Missing floor plan control: ${id}`);
+    return element;
+}
+
+function requiredFloorPlanInput(id: string): HTMLInputElement {
+    const element = requiredFloorPlanElement(id);
+    if (!(element instanceof HTMLInputElement)) throw new Error(`Floor plan control is not an input: ${id}`);
+    return element;
+}
+
+function requiredFloorPlanDisabledControl(id: string): HTMLInputElement | HTMLButtonElement {
+    const element = requiredFloorPlanElement(id);
+    if (!(element instanceof HTMLInputElement) && !(element instanceof HTMLButtonElement)) {
+        throw new Error(`Floor plan control cannot be disabled: ${id}`);
+    }
+    return element;
+}
+
 function createKonvaBackgroundImageFloor(x = pxOffset - 5, y = pyOffset - 5, height = stage.height() * 1.05, opacity = 0.5) {
 
     /* remove previous instances of the background image */
@@ -40,7 +60,7 @@ function deleteBackgroundImage() {
 
     if (konvaBackgroundImageFloor) {
         konvaBackgroundImageFloor.destroy();
-        document.getElementById('fileInputImage').value = '';
+        requiredFloorPlanInput('fileInputImage').value = '';
 
     }
 
@@ -55,17 +75,16 @@ function deleteBackgroundImage() {
 
 }
 
-function getKonvaBackgroundImageFloor() {
-    let konvaBackgroundImageFloor = stage.find('#konvaBackgroundImageFloor')[0];
-    return konvaBackgroundImageFloor;
+function getKonvaBackgroundImageFloor(): KonvaDrawNode | undefined {
+    return stage.find('#konvaBackgroundImageFloor')[0] as KonvaDrawNode | undefined;
 }
 
 function updateFloorPlanOpacityControl(value = 50) {
-    const slider = document.getElementById('transparencySlider');
-    slider.value = value;
+    const slider = requiredFloorPlanInput('transparencySlider');
+    slider.value = String(value);
     const percentage = `${slider.value}%`;
     slider.style.setProperty('--opacity-progress', percentage);
-    document.getElementById('transparencyOutput').textContent = percentage;
+    requiredFloorPlanElement('transparencyOutput').textContent = percentage;
 }
 
 function changeTransparency(value = 50) {
@@ -89,12 +108,18 @@ function insertKonvaBackgroundImageFloor() {
         tempKonvaBackgroundImageFloor.destroy();
     }
 
-    if ('backgroundImage' in roomObj) {
+    const backgroundImage = roomObj.backgroundImage;
+    if (backgroundImage) {
+        const x = Number(backgroundImage.x);
+        const y = Number(backgroundImage.y);
+        const width = Number(backgroundImage.width);
+        const height = Number(backgroundImage.height);
+        if (![x, y, width, height].every(Number.isFinite)) return;
         /* backgroundImage.x/y are floor coords; activeRoomX/Y re-anchor them when zoomed into a Room Part (both 0 otherwise, mirroring the +activeRoomX write-back in canvasToJson). */
-        let pixelX = scale * (roomObj.backgroundImage.x - activeRoomX) + pxOffset;
-        let pixelY = scale * (roomObj.backgroundImage.y - activeRoomY) + pyOffset;
-        let heightPixel = scale * roomObj.backgroundImage.height;
-        let widthPixel = scale * roomObj.backgroundImage.width;
+        let pixelX = scale * (x - activeRoomX) + pxOffset;
+        let pixelY = scale * (y - activeRoomY) + pyOffset;
+        let heightPixel = scale * height;
+        let widthPixel = scale * width;
 
         let konvaBackgroundImageFloor = new Konva.Image({
             image: backgroundImageFloor,
@@ -102,14 +127,14 @@ function insertKonvaBackgroundImageFloor() {
             y: pixelY,
             height: heightPixel,
             width: widthPixel,
-            rotation: roomObj.backgroundImage.rotation,
-            opacity: Number(roomObj.backgroundImage.opacity / 100),
+            rotation: backgroundImage.rotation ?? 0,
+            opacity: Number(backgroundImage.opacity ?? 50) / 100,
             id: 'konvaBackgroundImageFloor',
             listening: false,
-            name: roomObj.backgroundImage.name,
+            name: backgroundImage.name,
         });
 
-        updateFloorPlanOpacityControl(roomObj.backgroundImage.opacity ?? 50);
+        updateFloorPlanOpacityControl(backgroundImage.opacity ?? 50);
 
         konvaBackgroundImageFloor.data_deviceid = 'backgroundImageFloor';
 
@@ -125,21 +150,21 @@ function insertKonvaBackgroundImageFloor() {
 }
 
 function changeLayerBackgroundImageFl() {
-    let checkBox = document.getElementById('resizeBackgroundImageCheckBox');
+    const checkBox = requiredFloorPlanInput('resizeBackgroundImageCheckBox');
 
     let konvaBackgroundImageFloor = getKonvaBackgroundImageFloor();
 
     if (!konvaBackgroundImageFloor) return;
 
     if (checkBox.checked) {
-        document.getElementById("canvasDiv").style.cursor = "auto";
+        requiredFloorPlanElement("canvasDiv").style.cursor = "auto";
         konvaBackgroundImageFloor.listening(true);
         konvaBackgroundImageFloor.moveTo(layerSelectionBox);
         konvaBackgroundImageFloor.draggable(true);
         tr.nodes([]);
         movingBackgroundImage = true;
     } else {
-        document.getElementById("canvasDiv").style.cursor = "auto";
+        requiredFloorPlanElement("canvasDiv").style.cursor = "auto";
         konvaBackgroundImageFloor.moveTo(layerBackgroundImageFloor);
         konvaBackgroundImageFloor.draggable(false);
         konvaBackgroundImageFloor.listening(false);
@@ -151,7 +176,7 @@ function changeLayerBackgroundImageFl() {
 }
 
 function updateBackgroundImageScale() {
-    let measurement = document.getElementById('backgroundImageMeasurement').value;
+    const measurement = Number(requiredFloorPlanInput('backgroundImageMeasurement').value);
 
     let konvaBackgroundImageFloor = getKonvaBackgroundImageFloor();
 
@@ -186,7 +211,7 @@ function updateBackgroundImageScale() {
         konvaBackgroundImageFloor.width(imageWidth * measurement / pointsActualDistance);
 
         /* Persist calibrated scale to IDB for Recent Floor Plans re-apply. */
-        if (roomObj.backgroundImage && roomObj.backgroundImage.bgImageId
+        if (roomObj.backgroundImage?.bgImageId
             && typeof window !== 'undefined' && window.idbStore
             && typeof window.idbStore.bgImagesUpdate === 'function') {
             const scaledWidthMeters = konvaBackgroundImageFloor.width() / scale;
@@ -197,7 +222,7 @@ function updateBackgroundImageScale() {
             });
         }
 
-        document.getElementById('btnUpdateImageScale').disabled = true;
+        requiredFloorPlanDisabledControl('btnUpdateImageScale').disabled = true;
 
         hideSelect2PointsShapes();
 
@@ -206,9 +231,9 @@ function updateBackgroundImageScale() {
 
 function resetBackgroundImageFloorSettings() {
     hideSelect2PointsShapes();
-    document.getElementById('resizeBackgroundImageCheckBox').checked = false;
+    requiredFloorPlanInput('resizeBackgroundImageCheckBox').checked = false;
     changeLayerBackgroundImageFl();
-    document.getElementById("canvasDiv").style.cursor = "auto";
+    requiredFloorPlanElement("canvasDiv").style.cursor = "auto";
 }
 
 function updateKonvaBackgroundImageFloor() {
@@ -220,10 +245,9 @@ function updateKonvaBackgroundImageFloor() {
         return;
     }
 
-    let oldScale, oldPxOffset, oldPyOffset;
-    oldScale = layerTransform.data_scale;
-    oldPxOffset = layerTransform.data_pxOffset;
-    oldPyOffset = layerTransform.data_pyOffset;
+    const oldScale = layerTransform.data_scale;
+    const oldPxOffset = layerTransform.data_pxOffset;
+    const oldPyOffset = layerTransform.data_pyOffset;
 
     konvaBackgroundImageFloor.x(pxOffset + ((scale / oldScale) * (konvaBackgroundImageFloor.x() - oldPxOffset)));
 
@@ -234,12 +258,12 @@ function updateKonvaBackgroundImageFloor() {
     konvaBackgroundImageFloor.width(scale / oldScale * konvaBackgroundImageFloor.width());
 }
 
-function rotateBackgroundImage(rotationAmount, rotationCenter) {
-    let node = stage.findOne('#konvaBackgroundImageFloor');
+function rotateBackgroundImage(rotationAmount: number, rotationCenter: GeometryPoint): void {
+    const node = stage.findOne('#konvaBackgroundImageFloor') as KonvaDrawNode | null;
 
     if (node) {
-        let nodeCenter = getNodeCenter(node);
-        let newNodeXY = rotatePointAroundOrigin(nodeCenter.x, nodeCenter.y, rotationCenter.x, rotationCenter.y, rotationAmount);
+        const nodeCenter = getNodeCenter(node);
+        const newNodeXY = rotatePointAroundOrigin(nodeCenter.x, nodeCenter.y, rotationCenter.x, rotationCenter.y, rotationAmount);
 
         let totalRotation = normalizeDegree(node.rotation() + rotationAmount);
 
@@ -259,18 +283,18 @@ function rotateBackgroundImage(rotationAmount, rotationCenter) {
 }
 
 function turnOnBackgroundImageButtons() {
-    document.getElementById('resizeBackgroundImageCheckBox').disabled = false;
-    document.getElementById('transparencySlider').disabled = false;
-    document.getElementById('btnSelect2Points').disabled = false;
-    document.getElementById('btnDeleteBackgroundImage').disabled = false;
+    requiredFloorPlanInput('resizeBackgroundImageCheckBox').disabled = false;
+    requiredFloorPlanInput('transparencySlider').disabled = false;
+    requiredFloorPlanDisabledControl('btnSelect2Points').disabled = false;
+    requiredFloorPlanDisabledControl('btnDeleteBackgroundImage').disabled = false;
 
 }
 
 function turnOffBackgroundImageButtons() {
-    document.getElementById('resizeBackgroundImageCheckBox').disabled = true;
-    document.getElementById('transparencySlider').disabled = true;
-    document.getElementById('btnSelect2Points').disabled = true;
-    document.getElementById('btnUpdateImageScale').disabled = true;
-    document.getElementById('btnDeleteBackgroundImage').disabled = true;
+    requiredFloorPlanInput('resizeBackgroundImageCheckBox').disabled = true;
+    requiredFloorPlanInput('transparencySlider').disabled = true;
+    requiredFloorPlanDisabledControl('btnSelect2Points').disabled = true;
+    requiredFloorPlanDisabledControl('btnUpdateImageScale').disabled = true;
+    requiredFloorPlanDisabledControl('btnDeleteBackgroundImage').disabled = true;
 
 }

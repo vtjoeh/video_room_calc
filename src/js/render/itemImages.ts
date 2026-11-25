@@ -181,7 +181,7 @@ function updateSingleHighlightImage(node: InventoryCanvasNode, item: PlacedItemR
     });
 }
 
-function createHighlightRect(): InventoryCanvasNode {
+function createHighlightRect(): KonvaDrawNode {
     const rect = new Konva.Rect({
         x: 8,
         y: 8,
