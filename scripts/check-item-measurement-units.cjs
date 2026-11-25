@@ -101,4 +101,19 @@ const expected = {
 for (const [name, records] of Object.entries(expected)) {
     assert.deepEqual(actual[name], records, name);
 }
-console.log('Matched six unit conversion fixtures across the editor, Workspace Designer geometry, and round-trip metadata.');
+
+const legacyWall = {
+    id: 'offstage-wall', data_deviceid: 'wallCustomWindow',
+    data_customWindows: ['legacy placeholder', { id: 'window-c', width: 3.125 }],
+};
+const legacyRoom = { unit: 'feet', room: { roomWidth: 12, roomLength: 10 }, items: [legacyWall] };
+context.itemsOffStageId.push(legacyWall.id);
+const offstageGeometry = util.convertToMeters(structuredClone(legacyRoom));
+assert.equal(offstageGeometry.items.length, 0);
+
+const legacyWorkspace = { data: { vrc: {} } };
+io.workspaceDesignerRoomMetadata.append(legacyWorkspace, legacyRoom, { round: context.round });
+assert.deepEqual(legacyWorkspace.data.vrc.customWindowWalls[0].data_customWindows,
+    ['legacy placeholder', { id: 'window-c', width: 0.95 }]);
+
+console.log('Matched six unit conversion fixtures and the offstage legacy window export fixture.');

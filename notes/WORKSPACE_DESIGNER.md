@@ -488,6 +488,9 @@ record, in **meters** (×`1/3.28084` if the source room is in feet;
 way), VRC top-left coords, `data_layerId` swapped for `layerName`
 (Default `'0'` omitted).
 
+The metadata includes offstage walls and preserves legacy string placeholders
+in their opening arrays.
+
 Each segment in `customObjects[]`:
 
 | Field | Value |

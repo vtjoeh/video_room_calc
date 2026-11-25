@@ -20,7 +20,7 @@ window.VRC.util = window.VRC.util || {};
 
     function scaleFields(record, fields, ratio, { coerce, round }) {
         for (const field of fields) {
-            if (!(field in record)) continue;
+            if (coerce && !(field in record)) continue;
             const value = record[field];
             if (coerce ? isNaN(value) : typeof value !== 'number') continue;
 
