@@ -13,6 +13,20 @@ interface RoomTemplate {
     noteUrl?: string;
 }
 
+interface KonvaContainerLike {
+    getChildren(): KonvaContainerLike[];
+}
+
+interface DebugOverlayState {
+    enabled: boolean;
+    overlayEl: HTMLDivElement | null;
+    lastFpsTime: number;
+    frames: number;
+    fps: number;
+    rafId: number | null;
+    refreshIntervalId: ReturnType<typeof setInterval> | null;
+}
+
 interface StartupIdbStore {
     hydrateUndoRedoFromIdb(): Promise<UndoRedoHydrationState>;
     undoPopLast(): Promise<void>;
@@ -31,6 +45,7 @@ interface VrcNamespace {
         SCRIPT_MIGRATE_LEGACY_ITEMS: string;
         SCRIPT_QRCODE: string;
         SCRIPT_DRPDOWN_OVERRIDE: string;
+        DEBUG_OVERLAY_REFRESH_MS: number;
     };
     migrations?: {
         migrateLegacyItemsShape?: (snapshot: unknown) => unknown;
@@ -89,3 +104,9 @@ interface Window {
 }
 
 declare const Konva: { pixelRatio: number };
+declare const _debug: DebugOverlayState;
+declare let stage: KonvaContainerLike;
+declare const sessionId: string;
+declare const clientTimeStamp: string;
+declare const lastAction: string;
+declare const allDeviceTypes: Record<string, CatalogDefinition>;

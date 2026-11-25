@@ -37,7 +37,7 @@ is served; the browser still runs classic scripts without a server runtime.
 
 | Module | Owns |
 | --- | --- |
-| [`js/app/diagnostics.js`](../js/app/diagnostics.js) | Performance overlay and session diagnostics. |
+| [`src/js/app/diagnostics.ts`](../src/js/app/diagnostics.ts) | Typed performance overlay and session diagnostics. Compiles to `build/js/app/diagnostics.js`. |
 | [`js/app/runtime.js`](../js/app/runtime.js) | Initialize shared editor state and wire browser and Konva handlers. |
 | [`src/main.ts`](../src/main.ts) | Restore history and preferences, load the room, and register the service worker. |
 
@@ -225,7 +225,7 @@ in sync when adding or moving an eager script.
 54. `js/undoApply.js`
 55. `js/idbStorage.js`
 56. `src/js/templates.ts` → `build/js/templates.js`
-57. `js/app/diagnostics.js`
+57. `src/js/app/diagnostics.ts` → `build/js/app/diagnostics.js`
 58. `js/input/canvasPointer.js`
 59. `js/input/equipmentDrag.js`
 60. `js/input/keyboard.js`
