@@ -1,9 +1,14 @@
 # Design objects
 
-Each built-in object belongs to a type file. Start with `tables.js` for a
-table, `microphones.js` for a microphone, `cameras.js` for a camera, or
-`ceilingFixtures.js` for a ceiling fixture. A placed item refers to a catalog
-definition by `data_deviceid`.
+The [object catalog](objects/) contains one definition file per type. Start
+with [tables.js](objects/tables.js) for a table,
+[microphones.js](objects/microphones.js) for a microphone,
+[cameras.js](objects/cameras.js) for a camera, or
+[ceilingFixtures.js](objects/ceilingFixtures.js) for a ceiling fixture.
+A placed item refers to a catalog definition by `data_deviceid`.
+
+Catalog registration and lookup, Equipment rules, and replacement choices
+live in this folder alongside `objects/` and `images/`.
 
 | Setting | What it controls |
 | --- | --- |
@@ -13,7 +18,7 @@ definition by `data_deviceid`.
 
 ## Add a table
 
-1. Put its definition in `tables.js` with a unique `id` and unused uppercase
+1. Put its definition in `objects/tables.js` with a unique `id` and unused uppercase
    URL `key`. Keep dimensions in millimeters. Copy the render family and
    resize settings from the closest existing table.
 2. Put its images in `images/` and reference the file names as `frontImage`
@@ -32,6 +37,9 @@ definition by `data_deviceid`.
   accept several types. For example, the Microphones & Speakers section
   accepts both `microphone` and `speaker`. Change this mapping when adding a
   new type to the sidebar.
+- When adding a new type file, load it after `catalog.js` and before
+  `equipmentMenu.js` in `RoomCalculator.html`. Add its path to the
+  precache list in `sw.js`.
 - `equipment: { section: 'ciscoDesktop' }` overrides the item's default
   section. Section names match the HTML container prefix.
 - `equipment: { legacyOnly: true }` shows the tile when the legacy items

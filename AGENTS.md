@@ -19,7 +19,8 @@ folder with any local web server bound to 127.0.0.1 and open
 | `js/main.js`, `js/app/runtime.js` | Startup, shared editor state, and event wiring |
 | `js/io/`, `js/state/`, `js/render/`, `js/input/` | Feature modules by responsibility. See `notes/MODULE_MAP.md` for current status |
 | `js/version.js` | `APP_VERSION` and `BUILD_VERSION`, read by the page and by `sw.js` |
-| `js/items/` | One definition file per design object type, plus Equipment rules, artwork, and Workspace Designer mappings |
+| `js/items/objects/` | One definition file per design object type |
+| `js/items/` | Catalog registration, Equipment rules, replacement choices, artwork, and Workspace Designer mappings |
 | `js/util/` | Shared helpers |
 | `sw.js` | Service worker, cache first. Why the version rule below matters |
 | `notes/` | Detailed references, one topic per file |

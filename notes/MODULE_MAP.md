@@ -32,7 +32,8 @@ before IndexedDB hydration. The app runs without a build step.
 
 | Module | Owns |
 | --- | --- |
-| [`js/items/`](../js/items/) | One definition file per object type, with artwork and Workspace Designer matching kept in this folder. See `js/items/README.md`. |
+| [`js/items/objects/`](../js/items/objects/) | One definition file per design object type. See `js/items/README.md`. |
+| [`js/items/images/`](../js/items/images/) | Shared design object artwork. |
 | [`js/items/catalog.js`](../js/items/catalog.js) | Register types, build ID and URL lookups, and preserve rendering groups and saved catalog order. |
 | [`js/items/equipmentMenu.js`](../js/items/equipmentMenu.js) | Map types to sidebar sections, applying each definition's placement settings. |
 | [`js/items/itemTypeChoices.js`](../js/items/itemTypeChoices.js) | Find supported replacements and variant picker options. |
@@ -156,35 +157,35 @@ in sync when adding or moving an eager script.
 2. `js/konva.min.js`
 3. `js/constants.js`
 4. `js/items/catalog.js`
-5. `js/items/accessibility.js`
-6. `js/items/annotations.js`
-7. `js/items/cabinets.js`
-8. `js/items/cables.js`
-9. `js/items/cameras.js`
-10. `js/items/ceilingFixtures.js`
-11. `js/items/chairs.js`
-12. `js/items/codecs.js`
-13. `js/items/columns.js`
-14. `js/items/desktopEquipment.js`
-15. `js/items/displays.js`
-16. `js/items/doors.js`
-17. `js/items/floorSurfaces.js`
-18. `js/items/headsets.js`
-19. `js/items/microphones.js`
-20. `js/items/navigators.js`
-21. `js/items/people.js`
-22. `js/items/phones.js`
-23. `js/items/plants.js`
-24. `js/items/projectors.js`
-25. `js/items/roomParts.js`
-26. `js/items/shapes.js`
-27. `js/items/sofas.js`
-28. `js/items/speakers.js`
-29. `js/items/switches.js`
-30. `js/items/tables.js`
-31. `js/items/unknownObjects.js`
-32. `js/items/videoDevices.js`
-33. `js/items/walls.js`
+5. `js/items/objects/accessibility.js`
+6. `js/items/objects/annotations.js`
+7. `js/items/objects/cabinets.js`
+8. `js/items/objects/cables.js`
+9. `js/items/objects/cameras.js`
+10. `js/items/objects/ceilingFixtures.js`
+11. `js/items/objects/chairs.js`
+12. `js/items/objects/codecs.js`
+13. `js/items/objects/columns.js`
+14. `js/items/objects/desktopEquipment.js`
+15. `js/items/objects/displays.js`
+16. `js/items/objects/doors.js`
+17. `js/items/objects/floorSurfaces.js`
+18. `js/items/objects/headsets.js`
+19. `js/items/objects/microphones.js`
+20. `js/items/objects/navigators.js`
+21. `js/items/objects/people.js`
+22. `js/items/objects/phones.js`
+23. `js/items/objects/plants.js`
+24. `js/items/objects/projectors.js`
+25. `js/items/objects/roomParts.js`
+26. `js/items/objects/shapes.js`
+27. `js/items/objects/sofas.js`
+28. `js/items/objects/speakers.js`
+29. `js/items/objects/switches.js`
+30. `js/items/objects/tables.js`
+31. `js/items/objects/unknownObjects.js`
+32. `js/items/objects/videoDevices.js`
+33. `js/items/objects/walls.js`
 34. `js/items/equipmentMenu.js`
 35. `js/items/itemTypeChoices.js`
 36. `js/items/workspaceKey.js`
