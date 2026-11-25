@@ -63,9 +63,9 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/state/customItemLibrary.js`](../js/state/customItemLibrary.js) | Own saved library records, meter conversion, and the membership cache. |
 | [`js/state/customWindowWalls.js`](../js/state/customWindowWalls.js) | Derive window and wall spans and prune out of range records on export. |
 | [`js/state/itemCommands.js`](../js/state/itemCommands.js) | Insert, edit, delete, select and rotate placed items. |
-| [`js/state/layers.js`](../js/state/layers.js) | Own reserved layers, defaults, lock and visibility lookups, and URL numbering. |
+| [`src/js/state/layers.ts`](../src/js/state/layers.ts) | Own reserved layers, defaults, lock and visibility lookups, and URL numbering. Compiles to `build/js/state/layers.js`. |
 | [`js/state/roomHistory.js`](../js/state/roomHistory.js) | Undo and redo snapshots and history navigation. |
-| [`js/state/roomItems.js`](../js/state/roomItems.js) | Read category views and deduplicate the flat placed item list. |
+| [`src/js/state/roomItems.ts`](../src/js/state/roomItems.ts) | Read category views and deduplicate the flat placed item list. Compiles to `build/js/state/roomItems.js`. |
 | [`js/state/roomParts.js`](../js/state/roomParts.js) | Room Part mode, active room state and floor plan membership. |
 
 ### Canvas rendering
@@ -212,8 +212,8 @@ in sync when adding or moving an eager script.
 43. `src/js/io/workspaceDesignerRoomMetadata.ts` → `build/js/io/workspaceDesignerRoomMetadata.js`
 44. `js/io/workspaceDesignerExport.js`
 45. `js/state/customItemLibrary.js`
-46. `js/state/roomItems.js`
-47. `js/state/layers.js`
+46. `src/js/state/roomItems.ts` → `build/js/state/roomItems.js`
+47. `src/js/state/layers.ts` → `build/js/state/layers.js`
 48. `js/state/customWindowWalls.js`
 49. `js/io/workspaceDesignerExportChildren.js`
 50. `js/render/customItemThumbnail.js`

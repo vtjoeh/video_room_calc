@@ -65,8 +65,8 @@ video_room_calculator/
 │   ├── state/
 │   │   ├── customWindowWalls.js # Custom Window Wall segment geometry and export pruning (window.VRC.state.customWindowWalls)
 │   │   ├── customItemLibrary.js # Custom Item record naming, geometry and room-to-meter serialization
-│   │   ├── roomItems.js # Flat roomObj.items category reads, bucketing and deduplication
-│   │   └── layers.js # VRC layer defaults, lookups, visibility decisions, and URL numbering
+│   │   ├── roomItems.ts # Flat roomObj.items category reads, bucketing and deduplication
+│   │   └── layers.ts # VRC layer defaults, lookups, visibility decisions, and URL numbering
 │   ├── render/
 │   │   ├── customItemThumbnail.js # Konva thumbnail rendering for Custom Item library records
 │   │   └── customItemMenu.js # Named record filtering, newest-first ordering, and library menu population
@@ -245,7 +245,7 @@ the legacy shape:
 - Logs `[VRC] Migrating legacy items shape …` once per session via a
   module-local sentinel.
 
-`js/state/roomItems.js` owns the flat item helpers. Each method receives
+`src/js/state/roomItems.ts` owns the flat item helpers. Each method receives
 the room and device catalogue explicitly:
 
 - `VRC.state.roomItems.getItemsByParentGroup('videoDevices', roomObj, allDeviceTypes)` — filter (O(n)).
@@ -4149,7 +4149,7 @@ A VRC Layer lets the user:
 
 The Layers tab uses a 5-column row layout: `[hide/show btn] [lock/unlock btn] [name] [select items btn] [delete btn]`.
 The layer data rules for reserved layers, visibility and lock queries, hidden-item
-export filtering, and URL layer numbering live in `js/state/layers.js`. The
+export filtering, and URL layer numbering live in `src/js/state/layers.ts`. The
 canvas effects and Layers tab workflow live in `js/ui/layerPanel.js`.
 
 A **header row** at the top of the list mirrors the same columns and exposes global actions across **all** layers:

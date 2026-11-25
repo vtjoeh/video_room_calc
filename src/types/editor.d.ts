@@ -17,6 +17,7 @@ interface RoomDimensions {
 interface PlacedItemRecord {
     id: string;
     data_deviceid?: string;
+    data_layerId?: string;
     data_customWindows?: unknown;
     [key: string]: unknown;
 }
@@ -45,6 +46,30 @@ interface RoomEntityRecord {
 interface VrcLayerRecord {
     layerid: string;
     name?: string;
+    visible?: boolean;
+    locked?: boolean;
+    _urlNum?: number;
+}
+
+interface VrcRoomItemsApi {
+    getItemsByParentGroup(parentGroup: string, room: RoomObject | null | undefined, deviceTypes: Record<string, CatalogDefinition>): PlacedItemRecord[];
+    firstItemOfParentGroup(parentGroup: string, room: RoomObject | null | undefined, deviceTypes: Record<string, CatalogDefinition>): PlacedItemRecord | undefined;
+    bucketItemsByParentGroup(room: RoomObject | null | undefined, deviceTypes: Record<string, CatalogDefinition>): Record<string, PlacedItemRecord[]>;
+    dedupe(room: RoomObject | null | undefined): number;
+}
+
+interface VrcLayersApi {
+    getDefault(): VrcLayerRecord[];
+    ensureDefault(layers: VrcLayerRecord[]): void;
+    getById(layerId: string, layers: VrcLayerRecord[] | undefined): VrcLayerRecord | null;
+    isItemHidden(item: LayeredItemRecord | null | undefined, layers: VrcLayerRecord[] | undefined): boolean;
+    isItemLocked(item: LayeredItemRecord | null | undefined, layers: VrcLayerRecord[] | undefined): boolean;
+    removeHiddenItemsForExport(room: RoomObject | null | undefined, layers: VrcLayerRecord[] | undefined): void;
+    nextUrlNumber(layers: VrcLayerRecord[]): number;
+}
+
+interface LayeredItemRecord {
+    data_layerId?: string;
 }
 
 interface WorkspaceDesignerRoomPayload {
@@ -117,6 +142,11 @@ interface WorkspaceDesignerRoomMetadataApi {
 
 interface VrcNamespace {
     items: VrcCatalogApi;
+    state: {
+        roomItems?: VrcRoomItemsApi;
+        layers?: VrcLayersApi;
+        [key: string]: unknown;
+    };
     io: {
         shareableUrlValues?: VrcShareableUrlValuesApi;
         workspaceDesignerRoomMetadata?: WorkspaceDesignerRoomMetadataApi;

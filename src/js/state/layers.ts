@@ -2,14 +2,14 @@
     window.VRC = window.VRC || {};
     window.VRC.state = window.VRC.state || {};
 
-    function getDefaultLayers() {
+    function getDefaultLayers(): VrcLayerRecord[] {
         return [
             { name: 'Default', visible: true, locked: false, layerid: '0' },
             { name: 'Ceiling', visible: true, locked: false, layerid: '1' },
         ];
     }
 
-    function ensureDefaultLayers(layers) {
+    function ensureDefaultLayers(layers: VrcLayerRecord[]): void {
         if (!layers.find(layer => layer.layerid === '0')) {
             layers.unshift({ name: 'Default', visible: true, locked: false, layerid: '0' });
         }
@@ -19,24 +19,33 @@
         }
     }
 
-    function getLayerById(layerId, layers) {
+    function getLayerById(layerId: string, layers: VrcLayerRecord[] | undefined): VrcLayerRecord | null {
         if (!layers) return null;
         return layers.find(layer => layer.layerid === layerId) || null;
     }
 
-    function isItemInHiddenLayer(itemOrNode, layers) {
+    function isItemInHiddenLayer(
+        itemOrNode: LayeredItemRecord | null | undefined,
+        layers: VrcLayerRecord[] | undefined,
+    ): boolean {
         if (!itemOrNode) return false;
         const layer = getLayerById(itemOrNode.data_layerId || '0', layers);
         return !!(layer && layer.visible === false);
     }
 
-    function isItemInLockedLayer(itemOrNode, layers) {
+    function isItemInLockedLayer(
+        itemOrNode: LayeredItemRecord | null | undefined,
+        layers: VrcLayerRecord[] | undefined,
+    ): boolean {
         if (!itemOrNode) return false;
         const layer = getLayerById(itemOrNode.data_layerId || '0', layers);
         return !!(layer && layer.locked);
     }
 
-    function removeHiddenLayerItemsForExport(roomToExport, layers) {
+    function removeHiddenLayerItemsForExport(
+        roomToExport: RoomObject | null | undefined,
+        layers: VrcLayerRecord[] | undefined,
+    ): void {
         if (!roomToExport || !Array.isArray(roomToExport.items) || !layers) return;
         const hiddenLayerIds = new Set(
             layers.filter(layer => layer.visible === false).map(layer => layer.layerid)
@@ -54,7 +63,7 @@
         }
     }
 
-    function nextLayerUrlNumber(layers) {
+    function nextLayerUrlNumber(layers: VrcLayerRecord[]): number {
         const used = layers
             .filter(layer => layer.layerid !== '0' && layer.layerid !== '1' && layer._urlNum != null)
             .map(layer => layer._urlNum);
