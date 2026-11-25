@@ -61,7 +61,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | --- | --- |
 | [`js/state/bundles.js`](../js/state/bundles.js) | Group and Custom Item membership, selection and transforms. |
 | [`js/state/canvasSync.js`](../js/state/canvasSync.js) | Reconcile room data and Konva nodes for save, redraw and history. |
-| [`js/state/clipboard.js`](../js/state/clipboard.js) | Copy, cut, paste and duplicate placed items and bundles. |
+| [`src/js/state/clipboard.ts`](../src/js/state/clipboard.ts) | Keep distinct clipboard records for placed items and complete Groups or Custom Items, then remap their IDs during paste. Compiles to `build/js/state/clipboard.js`. |
 | [`js/state/customItemLibrary.js`](../js/state/customItemLibrary.js) | Own saved library records, meter conversion, and the membership cache. |
 | [`src/js/state/customWindowWalls.ts`](../src/js/state/customWindowWalls.ts) | Derive window and wall spans from unknown records and prune out of range records on export. Compiles to `build/js/state/customWindowWalls.js`. |
 | [`js/state/itemCommands.js`](../js/state/itemCommands.js) | Insert, edit, delete, select and rotate placed items. |
@@ -254,7 +254,7 @@ in sync when adding or moving an eager script.
 81. `js/render/roomCanvas.js`
 82. `js/state/bundles.js`
 83. `js/state/canvasSync.js`
-84. `js/state/clipboard.js`
+84. `src/js/state/clipboard.ts` → `build/js/state/clipboard.js`
 85. `js/state/itemCommands.js`
 86. `src/js/state/roomHistory.ts` → `build/js/state/roomHistory.js`
 87. `js/state/roomParts.js`

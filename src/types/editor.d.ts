@@ -43,6 +43,21 @@ interface RoomEntityRecord {
     [key: string]: unknown;
 }
 
+interface BundleEntityRecord extends RoomEntityRecord {
+    groupid?: string;
+    customitemid?: string;
+    groupMembers?: string[];
+    customItemMembers?: string[];
+    customItemBaseId?: string;
+    data_layerId?: string;
+    data_zPosition?: LooseMeasurement;
+    x?: LooseMeasurement;
+    y?: LooseMeasurement;
+    width?: LooseMeasurement;
+    height?: LooseMeasurement;
+    rotation?: LooseMeasurement;
+}
+
 interface VrcLayerRecord {
     layerid: string;
     name?: string;
@@ -126,8 +141,8 @@ interface RoomObject {
     activeRoomX?: number;
     activeRoomY?: number;
     backgroundImage?: Partial<RoomBackgroundImage>;
-    groups?: RoomEntityRecord[];
-    customItems?: RoomEntityRecord[];
+    groups?: BundleEntityRecord[];
+    customItems?: BundleEntityRecord[];
     layers?: VrcLayerRecord[];
     [key: string]: unknown;
 }

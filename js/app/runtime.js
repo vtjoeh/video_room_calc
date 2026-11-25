@@ -1115,9 +1115,7 @@ document.addEventListener('pointerdown', (e) => {
 let canvasClipBoard = {};
 
 /* allow copying items between tabs / windows of the same browsers */
-window.addEventListener("storage", () => {
-    canvasClipBoard = JSON.parse(localStorage.getItem('copyItemsObj'));
-});
+window.addEventListener("storage", loadLastCopyItem);
 
 loadLastCopyItem();
 

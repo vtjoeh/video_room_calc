@@ -19,13 +19,14 @@ interface KonvaContainerLike {
 
 interface KonvaStageLike extends KonvaContainerLike {
     toDataURL(options?: { pixelRatio?: number }): string;
+    width(): number;
     height(): number;
     scaleX(): number;
     scaleY(): number;
     x(): number;
     y(): number;
-    find(selector: string): InventoryCanvasNode[];
-    findOne(selector: string): InventoryCanvasNode | null;
+    find(selector: string): KonvaDrawNode[];
+    findOne(selector: string): KonvaDrawNode | null;
 }
 
 interface InventoryCanvasNode extends TransformableKonvaNode {
@@ -38,7 +39,10 @@ interface InventoryCanvasNode extends TransformableKonvaNode {
 }
 
 interface KonvaDrawNode extends InventoryCanvasNode {
+    attrs: Record<string, unknown>;
+    [key: string]: unknown;
     getClientRect(): { x: number; y: number; width: number; height: number };
+    getParent(): { name(): string };
     destroy(): void;
     on(event: string, listener: () => void): this;
     opacity(): number;
@@ -100,8 +104,10 @@ interface TransformableKonvaNode {
 }
 
 interface KeyboardTransformer {
-    nodes(): TransformableKonvaNode[];
-    nodes(nodes: TransformableKonvaNode[]): void;
+    nodes(): KonvaDrawNode[];
+    nodes(nodes: KonvaDrawNode[]): void;
+    x(): number;
+    y(): number;
     rotationSnaps(angles: number[]): void;
 }
 
@@ -267,6 +273,20 @@ declare let roomObjItemsMap: Map<string, PlacedItemRecord>;
 declare function activeRoomHeight(): number;
 declare const distanceLine: { points(): number[] };
 declare function getNodeCenter(node: KonvaDrawNode): GeometryPoint;
+declare function getGroupById(groupId: string): BundleEntityRecord | null;
+declare function getCustomItemById(customItemId: string): BundleEntityRecord | null;
+declare function getLayerById(layerId: string): VrcLayerRecord | null;
+declare function insertShapeItem(deviceId: string, parent: string, attrs: Record<string, unknown>, id: string): void;
+declare function insertGroupRect(group: BundleEntityRecord): void;
+declare function insertCustomItemRect(customItem: BundleEntityRecord): void;
+declare function snapCenterToIncrement(node: KonvaDrawNode): void;
+declare function checkForMultipleCodecsOnPaste(items: ClipboardEntry[]): void;
+declare let canvasClipBoard: CanvasClipboard;
+declare let itemCount: number;
+declare let dx: number;
+declare let dy: number;
+declare let zoomScaleX: number;
+declare let zoomScaleY: number;
 declare function hideSelect2PointsShapes(): void;
 declare function rotatePointAroundOrigin(pointX: number, pointY: number, originX: number, originY: number, angleInDegrees: number): GeometryPoint;
 declare function normalizeDegree(degree: number | string): number;
