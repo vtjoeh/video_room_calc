@@ -27,6 +27,22 @@ interface DebugOverlayState {
     refreshIntervalId: ReturnType<typeof setInterval> | null;
 }
 
+interface TransformableKonvaNode {
+    data_deviceid?: string;
+    data_zPosition?: number;
+    id(): string;
+    x(): number;
+    x(value: number): this;
+    y(): number;
+    y(value: number): this;
+}
+
+interface KeyboardTransformer {
+    nodes(): TransformableKonvaNode[];
+    nodes(nodes: TransformableKonvaNode[]): void;
+    rotationSnaps(angles: number[]): void;
+}
+
 interface StartupIdbStore {
     hydrateUndoRedoFromIdb(): Promise<UndoRedoHydrationState>;
     undoPopLast(): Promise<void>;
@@ -62,7 +78,7 @@ declare let addressBarUpdate: boolean;
 declare const pageLoadTimeBeforeAddresBarUpdate: number;
 declare let snapToWallEnabled: boolean;
 declare let firstLoad: boolean;
-declare const tr: { rotationSnaps(angles: number[]): void };
+declare const tr: KeyboardTransformer;
 
 declare function updateExportCustomItemsButtonState(): void;
 declare function roomObjHasAnyItems(snapshot: unknown): boolean;
@@ -111,3 +127,50 @@ declare const sessionId: string;
 declare const clientTimeStamp: string;
 declare const lastAction: string;
 declare const allDeviceTypes: Record<string, CatalogDefinition>;
+declare let blockKeyActions: boolean;
+declare const quickAddMouse: { x: number; y: number };
+declare const mouseUnit: { x: number; y: number };
+declare let isWallBuilderOn: boolean;
+declare let isShiftKeyDown: boolean;
+declare let isMeasuringToolOn: boolean;
+declare let isSelectingTwoPointsOn: boolean;
+declare let wallBuilderWritingState: string;
+declare const wallWriterConnectorLine2: { isVisible(): boolean };
+declare let isWallWriterOn2: boolean;
+declare let simplePathEditorId: string;
+declare let isPolyBuilderOn: boolean;
+declare let lastKeyDownMovement: boolean;
+declare function exportXConfigFile(): void;
+declare function downloadFileWorkspace(): void;
+declare function exportDxfFile(): void;
+declare function rotateRoom(degrees: number): void;
+declare function downloadRoomObj(): void;
+declare function measuringToolOn(enabled: boolean): void;
+declare function splitViewToggle(): void;
+declare function toggleQuickAdd(show: boolean): void;
+declare function changeWallBuilderWall(key: string): void;
+declare function cameraCoverageVisible(show?: boolean): void;
+declare function displayDistanceCoverageVisible(show?: boolean): void;
+declare function microphoneCoverageVisible(show?: boolean): void;
+declare function deleteTrNodes(): void;
+declare function hideMeasuringTool(): void;
+declare function hideSelect2PointsShapes(): void;
+declare function wallBuilderRestart(): void;
+declare function wallBuilderOn(enabled: boolean): void;
+declare function wallBuilderRestart2(): void;
+declare function wallBuilderOn2(enabled: boolean): void;
+declare function polyBuilderOn(enabled: boolean): void;
+declare function enableCopyDelBtn(enabled?: boolean): void;
+declare function undoLastWallBuilderWall(): boolean;
+declare function duplicateItems(): void;
+declare function copyItems(): void;
+declare function pasteItems(fromClipboard: boolean): void;
+declare function cutItems(): void;
+declare function rotateTrNodeItems(): void;
+declare function createGroup(): void;
+declare function ungroupSelectedItems(): void;
+declare function hideAllCoverageGroups(hidden: boolean): void;
+declare function updateShading(node: TransformableKonvaNode): void;
+declare function updateFormatDetails(nodeId: string): void;
+declare function drawRoomPartDefaultWallsPreviews(): void;
+declare function round(value: number): number;

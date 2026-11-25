@@ -1,9 +1,10 @@
 /* Keyboard shortcuts and their dispatch. */
 
 /* key commands */
-function onKeyDown(e) {
-    const { key, target } = e;
-    const { tagName } = target;
+function onKeyDown(e: KeyboardEvent): void {
+    const { key } = e;
+    const targetElement = e.target instanceof HTMLElement ? e.target : document.body;
+    const { tagName } = targetElement;
     const DELTA = 1; /* change in key movement in Canvas pixel */
     let isShortCutKeyUsed = false;
 
@@ -62,7 +63,8 @@ function onKeyDown(e) {
 
     if (((key === 'o') || (key === 'i')) && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
-        document.getElementById('fileUpload').click();
+        const fileUpload = document.getElementById('fileUpload');
+        if (fileUpload instanceof HTMLInputElement) fileUpload.click();
     }
 
 
@@ -75,8 +77,8 @@ function onKeyDown(e) {
     const inputElements = ['input', 'textarea']
 
     {
-        if (key === ' ' && target.tagName !== 'BUTTON'
-            && !inputElements.includes(target.tagName?.toLowerCase())) {
+        if (key === ' ' && targetElement.tagName !== 'BUTTON'
+            && !inputElements.includes(targetElement.tagName.toLowerCase())) {
             /* Space default-scrolls the nearest scrollable ancestor (#scroll-container has
              * overflow when zoomValue > 100), jumping the canvas as Quick Add opens.
              * Focused buttons keep their native Space activation. */
@@ -87,7 +89,7 @@ function onKeyDown(e) {
         }
 
 
-        if (!inputElements.includes(target.tagName?.toLowerCase()) && (!(e.ctrlKey || e.metaKey))) {
+        if (!inputElements.includes(targetElement.tagName.toLowerCase()) && (!(e.ctrlKey || e.metaKey))) {
 
             if (isWallBuilderOn) {
                 if (key === 's') {
@@ -144,7 +146,8 @@ function onKeyDown(e) {
 
         } else if (isSelectingTwoPointsOn) {
             hideSelect2PointsShapes();
-            document.getElementById('btnUpdateImageScale').disabled = true;
+            const updateButton = document.getElementById('btnUpdateImageScale');
+            if (updateButton instanceof HTMLButtonElement) updateButton.disabled = true;
         }
 
         closeAllDialogModals();
@@ -187,7 +190,7 @@ function onKeyDown(e) {
             e.preventDefault();
         }
 
-        if (key === 'y' & redoArray.length > 0) {
+        if (key === 'y' && redoArray.length > 0) {
             isShortCutKeyUsed = true;
         }
         else if (key === 'z' && isWallBuilderOn) {
@@ -288,7 +291,7 @@ function onKeyDown(e) {
     })
 
     /* Arrow-key nudge fires no dragend, so rebuild the room-part wall preview here the way the drag path does. */
-    if (isShortCutKeyUsed && trNodesCopy.some(shape => isRoomPart(shape.data_deviceid))) {
+    if (isShortCutKeyUsed && trNodesCopy.some(shape => shape.data_deviceid && isRoomPart(shape.data_deviceid))) {
         drawRoomPartDefaultWallsPreviews();
     }
 
@@ -296,7 +299,7 @@ function onKeyDown(e) {
     tr.nodes(trNodesCopy);
 }
 
-function onKeyUp(e) {
+function onKeyUp(e: KeyboardEvent): void {
     if (lastKeyDownMovement) canvasToJson();
     lastKeyDownMovement = false;
 
