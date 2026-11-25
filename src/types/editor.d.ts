@@ -21,6 +21,38 @@ interface PlacedItemRecord {
     [key: string]: unknown;
 }
 
+interface RoomEntityRecord {
+    id?: string;
+    groupid?: string;
+    customitemid?: string;
+    groupMembers?: unknown[];
+    customItemMembers?: unknown[];
+    customItemBaseId?: string;
+    data_layerId?: string;
+    name?: string;
+    author?: string;
+    description?: string;
+    version?: string;
+    x?: unknown;
+    y?: unknown;
+    width?: unknown;
+    height?: unknown;
+    rotation?: unknown;
+    data_zPosition?: unknown;
+    [key: string]: unknown;
+}
+
+interface VrcLayerRecord {
+    layerid: string;
+    name?: string;
+}
+
+interface WorkspaceDesignerRoomPayload {
+    data: {
+        vrc: Record<string, unknown>;
+    };
+}
+
 interface RoomBackgroundImage {
     x: LooseMeasurement;
     y: LooseMeasurement;
@@ -41,8 +73,9 @@ interface RoomObject {
     activeRoomX?: number;
     activeRoomY?: number;
     backgroundImage?: RoomBackgroundImage;
-    groups?: PlacedItemRecord[];
-    customItems?: PlacedItemRecord[];
+    groups?: RoomEntityRecord[];
+    customItems?: RoomEntityRecord[];
+    layers?: VrcLayerRecord[];
     [key: string]: unknown;
 }
 
@@ -74,10 +107,19 @@ interface VrcUtilityApi {
     convertMetersFeet(isDrawRoom: string, newUnit?: RoomUnit | null): void;
 }
 
+interface WorkspaceDesignerRoomMetadataApi {
+    append(
+        workspaceObj: WorkspaceDesignerRoomPayload,
+        roomObj: RoomObject,
+        context: { round(value: number): number },
+    ): void;
+}
+
 interface VrcNamespace {
     items: VrcCatalogApi;
     io: {
         shareableUrlValues?: VrcShareableUrlValuesApi;
+        workspaceDesignerRoomMetadata?: WorkspaceDesignerRoomMetadataApi;
         [key: string]: unknown;
     };
     util: VrcUtilityApi;
@@ -102,7 +144,7 @@ declare function zoomInOut(direction: string): void;
 declare function setItemForLocalStorage(key: string, value: string): void;
 declare function updateFeetMetersToggleBtn(): void;
 declare function getNumberValue(id: string): number;
-declare function convertItemUnitBasedOnRatio(item: PlacedItemRecord, ratio: number): PlacedItemRecord;
+declare function convertItemUnitBasedOnRatio<T extends Record<string, unknown>>(item: T, ratio: number): T;
 declare function drawRoom(fullRedraw: boolean): void;
 declare function isWallChairs(deviceId: string): boolean;
 declare function isRoomPart(deviceId: string): boolean;

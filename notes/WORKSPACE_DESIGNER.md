@@ -17,7 +17,7 @@ and redraws. The export workflow lives in
 `notes/MODULE_MAP.md` for the extraction status.
 
 VRC-only room metadata serialization for WD export lives in
-`js/io/workspaceDesignerRoomMetadata.js`. `exportRoomObjToWorkspace()`
+`src/js/io/workspaceDesignerRoomMetadata.ts`. `exportRoomObjToWorkspace()`
 passes its room snapshot and rounding helper to that module. `wdText`, display, table, general furniture, and wall object converters
 live in `js/io/workspaceDesignerExport.js`; the app supplies room dimensions,
 display constants, catalogue data, center and transform helpers, validation,

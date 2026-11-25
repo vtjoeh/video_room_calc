@@ -2,23 +2,27 @@
     window.VRC = window.VRC || {};
     window.VRC.io = window.VRC.io || {};
 
-    function append(workspaceObj, roomObj, context) {
+    function append(
+        workspaceObj: WorkspaceDesignerRoomPayload,
+        roomObj: RoomObject,
+        context: { round(value: number): number },
+    ): void {
         /* VRC Groups round-trip through data.vrc.groups. The importer rebuilds groupMembers from data_groupId. Empty groups are skipped. */
         if (Array.isArray(roomObj.groups) && roomObj.groups.length > 0) {
             const groupRatio = (roomObj.unit === 'feet') ? (1 / 3.28084) : 1;
-            const exportedGroups = [];
-            roomObj.groups.forEach(g => {
+            const exportedGroups: Record<string, unknown>[] = [];
+            roomObj.groups.forEach((g: RoomEntityRecord) => {
                 if (!g || !g.groupid) return;
                 if (Array.isArray(g.groupMembers) && g.groupMembers.length === 0) return;
-                const exportedGroup = {
+                const exportedGroup: Record<string, unknown> = {
                     groupid: g.groupid,
                     name: g.name || '',
-                    x: context.round((g.x || 0) * groupRatio),
-                    y: context.round((g.y || 0) * groupRatio),
-                    width: context.round((g.width || 0) * groupRatio),
-                    height: context.round((g.height || 0) * groupRatio),
+                    x: context.round(Number(g.x || 0) * groupRatio),
+                    y: context.round(Number(g.y || 0) * groupRatio),
+                    width: context.round(Number(g.width || 0) * groupRatio),
+                    height: context.round(Number(g.height || 0) * groupRatio),
                     rotation: g.rotation || 0,
-                    data_zPosition: context.round((g.data_zPosition || 0) * groupRatio),
+                    data_zPosition: context.round(Number(g.data_zPosition || 0) * groupRatio),
                 };
                 /* Emit the layer NAME (not UUID) so it's stable across UUID-regenerating round-trips; Default ('0') implicit. Lookup via roomObj.layers (convertToMeters drops roomObj2.layers). */
                 const groupLayerId = g.data_layerId;
@@ -36,11 +40,11 @@
         /* VRC CustomItems round-trip via data.vrc.customItems , mirror of the Groups block above (meters, VRC top-left, members rebuilt on import, empties skipped, layerName). */
         if (Array.isArray(roomObj.customItems) && roomObj.customItems.length > 0) {
             const customItemRatio = (roomObj.unit === 'feet') ? (1 / 3.28084) : 1;
-            const exportedCustomItems = [];
-            roomObj.customItems.forEach(c => {
+            const exportedCustomItems: Record<string, unknown>[] = [];
+            roomObj.customItems.forEach((c: RoomEntityRecord) => {
                 if (!c || !c.customitemid) return;
                 if (Array.isArray(c.customItemMembers) && c.customItemMembers.length === 0) return;
-                const exportedCustomItem = {
+                const exportedCustomItem: Record<string, unknown> = {
                     customitemid: c.customitemid,
                     /* Family/template id , round-trips so Save/Open Workspace preserves Library identity; omitted if missing (importer assigns a fresh baseId). */
                     customItemBaseId: c.customItemBaseId || undefined,
@@ -49,12 +53,12 @@
                     author: c.author || undefined,
                     description: c.description || undefined,
                     version: c.version || undefined,
-                    x: context.round((c.x || 0) * customItemRatio),
-                    y: context.round((c.y || 0) * customItemRatio),
-                    width: context.round((c.width || 0) * customItemRatio),
-                    height: context.round((c.height || 0) * customItemRatio),
+                    x: context.round(Number(c.x || 0) * customItemRatio),
+                    y: context.round(Number(c.y || 0) * customItemRatio),
+                    width: context.round(Number(c.width || 0) * customItemRatio),
+                    height: context.round(Number(c.height || 0) * customItemRatio),
                     rotation: c.rotation || 0,
-                    data_zPosition: context.round((c.data_zPosition || 0) * customItemRatio),
+                    data_zPosition: context.round(Number(c.data_zPosition || 0) * customItemRatio),
                 };
                 if (!exportedCustomItem.customItemBaseId) delete exportedCustomItem.customItemBaseId;
                 if (!exportedCustomItem.author) delete exportedCustomItem.author;
@@ -62,8 +66,8 @@
                 if (!exportedCustomItem.version) delete exportedCustomItem.version;
                 if (Array.isArray(roomObj.items)) {
                     const nested = roomObj.items
-                        .filter(it => it.data_customItemId === c.customitemid && it.data_groupId)
-                        .map(it => it.id);
+                        .filter((it: PlacedItemRecord) => it.data_customItemId === c.customitemid && it.data_groupId)
+                        .map((it: PlacedItemRecord) => it.id);
                     if (nested.length) exportedCustomItem.customItemMembers = nested;
                 }
                 const customItemLayerId = c.data_layerId;
@@ -81,8 +85,8 @@
         /* VRC-only vrcText items round-trip via data.vrc.vrcTexts[] (WD can't render them, so they're excluded from customObjects and stashed here verbatim in meters, VRC top-left frame; layer emitted as layerName; data_groupId/data_customItemId ride through). */
         if (Array.isArray(roomObj.items)) {
             const vrcTextRatio = (roomObj.unit === 'feet') ? (1 / 3.28084) : 1;
-            const exportedVrcTexts = [];
-            roomObj.items.forEach(it => {
+            const exportedVrcTexts: PlacedItemRecord[] = [];
+            roomObj.items.forEach((it: PlacedItemRecord) => {
                 if (!it || it.data_deviceid !== 'vrcText') return;
                 const exportedVrcText = structuredClone(it);
                 /* Unit-scaled numeric fields (width/height preserved for completeness; data_zPosition kept even at 0 for uniform wire shape). */
@@ -118,8 +122,8 @@
         /* VRC-only dimensionLine items round-trip via data.vrc.dimensionLines[] , mirror of the vrcTexts block above. */
         if (Array.isArray(roomObj.items)) {
             const dimLineRatio = (roomObj.unit === 'feet') ? (1 / 3.28084) : 1;
-            const exportedDimLines = [];
-            roomObj.items.forEach(it => {
+            const exportedDimLines: PlacedItemRecord[] = [];
+            roomObj.items.forEach((it: PlacedItemRecord) => {
                 if (!it || it.data_deviceid !== 'dimensionLine') return;
                 const exported = structuredClone(it);
                 if (typeof exported.x === 'number') {
@@ -154,8 +158,8 @@
         /* ceilingGrid parent records round-trip verbatim via data.vrc.ceilingGrids[] (the grid is also emitted as thin gridLines~* boxes, dropped on import). Mirror of the vrcTexts/dimensionLines blocks. */
         if (Array.isArray(roomObj.items)) {
             const cgRatio = (roomObj.unit === 'feet') ? (1 / 3.28084) : 1;
-            const exportedCeilingGrids = [];
-            roomObj.items.forEach(it => {
+            const exportedCeilingGrids: PlacedItemRecord[] = [];
+            roomObj.items.forEach((it: PlacedItemRecord) => {
                 if (!it || it.data_deviceid !== 'ceilingGrid') return;
 
                 const exported = structuredClone(it);
@@ -184,8 +188,8 @@
          * customWindow~ id prefix). Mirror of the ceilingGrids block above. */
         if (Array.isArray(roomObj.items)) {
             const cwRatio = (roomObj.unit === 'feet') ? (1 / 3.28084) : 1;
-            const exportedCustomWindowWalls = [];
-            roomObj.items.forEach(it => {
+            const exportedCustomWindowWalls: PlacedItemRecord[] = [];
+            roomObj.items.forEach((it: PlacedItemRecord) => {
                 if (!it || it.data_deviceid !== 'wallCustomWindow') return;
 
                 const exported = structuredClone(it);

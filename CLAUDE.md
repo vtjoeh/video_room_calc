@@ -60,7 +60,7 @@ video_room_calculator/
 │   │   ├── shareableUrlValues.ts # ?x= point, room-part wall, RGB, and custom-window value codecs (window.VRC.io.shareableUrlValues)
 │   │   ├── shareableUrl.js # ?x= token parser, room header, item, room surface, and L/H/J block encoders (window.VRC.io.shareableUrl)
 │   │   ├── shareableUrlState.js # ?x= room and per-item mapping plus Group and Custom Item membership reconciliation (window.VRC.io.shareableUrlState)
-│   │   ├── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
+│   │   ├── workspaceDesignerRoomMetadata.ts # VRC-only WD room metadata serialization
 │   │   └── workspaceDesignerExport.js # WD text, display, table, furniture, and wall object encoding (window.VRC.io.workspaceDesignerExport)
 │   ├── state/
 │   │   ├── customWindowWalls.js # Custom Window Wall segment geometry and export pruning (window.VRC.state.customWindowWalls)

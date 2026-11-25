@@ -128,7 +128,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/io/workspaceDesignerExportChildren.js`](../js/io/workspaceDesignerExportChildren.js) | Build derived Workspace Designer objects for parent devices, grids, custom walls, and Room Parts. |
 | [`js/io/workspaceDesignerImport.js`](../js/io/workspaceDesignerImport.js) | Convert a Workspace Designer document into staged room data. |
 | [`js/io/workspaceDesignerRoomExport.js`](../js/io/workspaceDesignerRoomExport.js) | Build a Workspace Designer room document from the active design. |
-| [`js/io/workspaceDesignerRoomMetadata.js`](../js/io/workspaceDesignerRoomMetadata.js) | Append VRC metadata for Workspace Designer round trips. |
+| [`src/js/io/workspaceDesignerRoomMetadata.ts`](../src/js/io/workspaceDesignerRoomMetadata.ts) | Append VRC metadata for Workspace Designer round trips. Compiles to `build/js/io/workspaceDesignerRoomMetadata.js`. |
 | [`js/io/xconfig.js`](../js/io/xconfig.js) | RoomOS configuration text import and export. |
 
 ### Shared helpers
@@ -209,7 +209,7 @@ in sync when adding or moving an eager script.
 40. `src/js/io/shareableUrlValues.ts` → `build/js/io/shareableUrlValues.js`
 41. `js/io/shareableUrl.js`
 42. `js/io/shareableUrlState.js`
-43. `js/io/workspaceDesignerRoomMetadata.js`
+43. `src/js/io/workspaceDesignerRoomMetadata.ts` → `build/js/io/workspaceDesignerRoomMetadata.js`
 44. `js/io/workspaceDesignerExport.js`
 45. `js/state/customItemLibrary.js`
 46. `js/state/roomItems.js`
