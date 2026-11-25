@@ -1,7 +1,8 @@
 /* Browser controls, sidebar visibility and scrolling. */
 
-function blurRoom() {
-    let blurryDiv = document.getElementById('scroll-container');
+function blurRoom(): void {
+    const blurryDiv = document.getElementById('scroll-container');
+    if (!blurryDiv) return;
     blurryDiv.classList.add('my-blurred-div');
 
     setTimeout(() => {
@@ -9,11 +10,11 @@ function blurRoom() {
     }, 500);
 }
 
-function windowResizeEvent() {
+function windowResizeEvent(): void {
     window.addEventListener('resize', windowResizeEventName);
 }
 
-function update() {
+function update(): void {
     /* Zoomed into a Room Part the width/length inputs show the PART's dims — writing them back would resize the floor. */
     if (!isActiveRoomPart) {
         roomObj.room.roomWidth = getNumberValue('roomWidth');
@@ -26,56 +27,56 @@ function update() {
     makeButtonsVisible();
 }
 
-function redirectToCollabExpereince() {
+function redirectToCollabExpereince(): void {
     if (location.href.match(/^https:\/\/www\.collabexperience\.com/)) {
         let redirectUrl = location.href;
         window.location.href = redirectUrl.replace(/^https:\/\/www\.collabexperience\.com/, 'https://collabexperience.com');
     }
 }
 
-function getNumberValue(id) {
-    return parseFloat(document.getElementById(id).value);
+function getNumberValue(id: string): number {
+    const element = document.getElementById(id);
+    return element instanceof HTMLInputElement ? parseFloat(element.value) : Number.NaN;
 }
 
-function makeButtonsVisible() {
+function makeButtonsVisible(): void {
+    const roomOsMessage = document.getElementById('RoomOSmessage');
+    const downloadButtons = document.getElementById('downloadButtons');
 
     if (mobileDevice === 'RoomOS') {
 
-        document.getElementById('RoomOSmessage').setAttribute('style', 'visibility: visible;');
-        document.getElementById('downloadButtons').style.display = 'none';
-        document.getElementById('RoomOSmessage').setAttribute('style', 'visibility: visible;');
+        roomOsMessage?.setAttribute('style', 'visibility: visible;');
+        if (downloadButtons instanceof HTMLElement) downloadButtons.style.display = 'none';
+        roomOsMessage?.setAttribute('style', 'visibility: visible;');
         testiFrame = true;
     }
-    else if (qrCodeButtonsVisible == true || mobileDevice === 'Tesla') {
-        document.getElementById('RoomOSmessage').setAttribute('style', 'visibility: visible;');
-        document.getElementById('downloadButtons').setAttribute('style', 'visibility: visible;');
+    else if (qrCodeButtonsVisible === true || mobileDevice === 'Tesla') {
+        roomOsMessage?.setAttribute('style', 'visibility: visible;');
+        downloadButtons?.setAttribute('style', 'visibility: visible;');
     }
     else {
-        document.getElementById('downloadButtons').setAttribute('style', 'visibility: visible;');
-        document.getElementById('RoomOSmessage').style.display = 'none';
+        downloadButtons?.setAttribute('style', 'visibility: visible;');
+        if (roomOsMessage instanceof HTMLElement) roomOsMessage.style.display = 'none';
     }
 
     if (testiFrame) {
-        document.getElementById('btnModalWorkspace').style.display = '';
+        const workspaceButton = document.getElementById('btnModalWorkspace');
+        if (workspaceButton instanceof HTMLElement) workspaceButton.style.display = '';
     }
 }
 
-function openTab(evt, tabName) {
-    let i, tabcontent, tablinks;
-    tabcontent = document.getElementsByClassName("tabcontent");
-    for (i = 0; i < tabcontent.length; i++) {
-        tabcontent[i].style.display = "none";
-    }
-
-    tablinks = document.getElementsByClassName("tablinks");
-    for (i = 0; i < tablinks.length; i++) {
-        tablinks[i].className = tablinks[i].className.replace(" active", "");
-    }
+function openTab(evt: Event, tabName: string): void {
+    document.querySelectorAll<HTMLElement>(".tabcontent").forEach(element => element.style.display = "none");
+    document.querySelectorAll<HTMLElement>(".tablinks").forEach(element => {
+        element.className = element.className.replace(" active", "");
+    });
 
     /* Show tab (display:flex keeps sub-tab layout per CSS .tabcontent). */
-    document.getElementById(tabName).style.display = "flex";
+    const tab = document.getElementById(tabName);
+    const activeTab = evt.currentTarget;
+    if (tab instanceof HTMLElement) tab.style.display = "flex";
 
-    evt.currentTarget.className += " active";
+    if (activeTab instanceof HTMLElement) activeTab.className += " active";
 
     resetBackgroundImageFloorSettings();
     updateAllScrollHints();
@@ -86,25 +87,21 @@ function openTab(evt, tabName) {
     }
 }
 
-function openSubTab2(evt, tabName) {
+function openSubTab2(evt: Event, tabName: string): void {
     /* Scoped to the clicked bar's tabcontent so Room-tab switching can't hide
      * #ItemDetails (which keeps .subtabcontent2 for styling and scroll hints
      * but sits in #Item, where the sub-tab bar was removed). */
     let i, tabcontent, tablinks;
-    const scope = (evt && evt.currentTarget && evt.currentTarget.closest('.tabcontent')) || document;
-    tabcontent = scope.getElementsByClassName("subtabcontent2");
-    for (i = 0; i < tabcontent.length; i++) {
-        tabcontent[i].style.display = "none";
-    }
+    const activeTab = evt.currentTarget;
+    const scope = activeTab instanceof HTMLElement ? activeTab.closest('.tabcontent') || document : document;
+    scope.querySelectorAll<HTMLElement>(".subtabcontent2").forEach(element => element.style.display = "none");
+    scope.querySelectorAll<HTMLElement>(".subtablinks2").forEach(element => {
+        element.className = element.className.replace(" active", "");
+    });
 
-    tablinks = scope.getElementsByClassName("subtablinks2");
-    for (i = 0; i < tablinks.length; i++) {
-        tablinks[i].className = tablinks[i].className.replace(" active", "");
-    }
-
-    document.getElementById(tabName).style.display = "block";
-
-    evt.currentTarget.className += " active";
+    const tab = document.getElementById(tabName);
+    if (tab instanceof HTMLElement) tab.style.display = "block";
+    if (activeTab instanceof HTMLElement) activeTab.className += " active";
 
     if (tabName === 'SettingDetails') {
         syncMultiRoomFloorPlanModeToggle();
@@ -115,24 +112,19 @@ function openSubTab2(evt, tabName) {
 
 }
 
-function openTabBottom(evt, tabName) {
-    let i, tabcontent, tablinks;
-    tabcontent = document.getElementsByClassName("tabcontent2");
-    for (i = 0; i < tabcontent.length; i++) {
-        tabcontent[i].style.display = "none";
-    }
+function openTabBottom(evt: Event, tabName: string): void {
+    document.querySelectorAll<HTMLElement>(".tabcontent2").forEach(element => element.style.display = "none");
+    document.querySelectorAll<HTMLElement>(".tablinks2").forEach(element => {
+        element.className = element.className.replace(" active", "");
+    });
 
-    tablinks = document.getElementsByClassName("tablinks2");
-    for (i = 0; i < tablinks.length; i++) {
-        tablinks[i].className = tablinks[i].className.replace(" active", "");
-    }
-
-    document.getElementById(tabName).style.display = "block";
-
-    evt.currentTarget.className += " active";
+    const tab = document.getElementById(tabName);
+    const activeTab = evt.currentTarget;
+    if (tab instanceof HTMLElement) tab.style.display = "block";
+    if (activeTab instanceof HTMLElement) activeTab.className += " active";
 }
 
-function closeAllMenus() {
+function closeAllMenus(): void {
     let attributeTypeArray = ['hasMic', 'hasCamera', 'hasDisplay', 'hasSpeaker'];
     attributeTypeArray.forEach((attributeType) => {
         let menu = document.getElementById(`deviceMenu-${attributeType}`);
@@ -141,23 +133,24 @@ function closeAllMenus() {
 
 }
 
-function closeDeviceMenu(attributeType) {
+function closeDeviceMenu(attributeType: string): void {
     const menu = document.getElementById(`deviceMenu-${attributeType}`);
     if (menu) { menu.remove(); }
 }
 
-function closeOpenSidebar(tabToOpen) {
+function closeOpenSidebar(tabToOpen?: string): void {
 
     let closeOpenMenu = document.getElementById('closeOpenMenu');
     const openSideBarBtn = document.getElementById('openSideBarBtn');
     let sideBar = document.getElementById('sidebar');
     let openSidebarDiv = document.getElementById('openSideBar');
     let containerRoomSvg = document.getElementById('ContainerRoomSvg');
+    if (!(sideBar instanceof HTMLElement) || !(openSidebarDiv instanceof HTMLElement)) return;
     if (sideBar.style.display === 'none') {
         const restoreFocus = document.activeElement === openSideBarBtn;
         sideBar.style.display = '';
         openSidebarDiv.style.display = 'none';
-        if (restoreFocus) closeOpenMenu.focus();
+        if (restoreFocus) closeOpenMenu?.focus();
         //  containerRoomSvg.style.paddingLeft = '';
 
 
@@ -165,20 +158,21 @@ function closeOpenSidebar(tabToOpen) {
         const restoreFocus = document.activeElement === closeOpenMenu;
         sideBar.style.display = 'none';
         openSidebarDiv.style.display = '';
-        if (restoreFocus) openSideBarBtn.focus();
+        if (restoreFocus) openSideBarBtn?.focus();
         //  containerRoomSvg.style.paddingLeft = '0px';
 
     }
 
     if (tabToOpen) {
 
-        document.getElementById(tabToOpen).click();
+        document.getElementById(tabToOpen)?.click();
 
     }
 
     // const width = window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth;
 
-    const width = document.getElementById('ContainerHeader').offsetWidth;
+    const header = document.getElementById('ContainerHeader');
+    const width = header instanceof HTMLElement ? header.offsetWidth : 0;
 
     if (width > 900) {
         windowResizeEventName();
@@ -187,7 +181,7 @@ function closeOpenSidebar(tabToOpen) {
 
 }
 
-function removeElementsByClass(className) {
+function removeElementsByClass(className: string): void {
     const removeDivs = document.getElementsByClassName(className)
 
     Array.from(removeDivs).forEach(removeDiv => {
@@ -195,30 +189,32 @@ function removeElementsByClass(className) {
     });
 }
 
-function isPanelOverflowing(panel) {
+function isPanelOverflowing(panel: HTMLElement): boolean {
     return panel.scrollHeight - panel.clientHeight > SCROLL_HINT_OVERFLOW_SLOP_PX;
 }
 
-function isPanelAtBottom(panel) {
+function isPanelAtBottom(panel: HTMLElement): boolean {
     return panel.scrollTop + panel.clientHeight
         >= panel.scrollHeight - SCROLL_HINT_OVERFLOW_SLOP_PX;
 }
 
-function updateScrollHintForPanel(panel) {
+function updateScrollHintForPanel(panel: Element): void {
+    if (!(panel instanceof HTMLElement)) return;
     const show = isPanelOverflowing(panel) && !isPanelAtBottom(panel);
     panel.classList.toggle('hasScrollHint', show);
 }
 
-function updateAllScrollHints() {
+function updateAllScrollHints(): void {
     document
         .querySelectorAll(SCROLL_HINT_PANEL_SELECTOR)
         .forEach(updateScrollHintForPanel);
 }
 
-function initScrollHints() {
+function initScrollHints(): void {
     document
         .querySelectorAll(SCROLL_HINT_PANEL_SELECTOR)
         .forEach((panel) => {
+            if (!(panel instanceof HTMLElement)) return;
             if (panel.dataset.scrollHintInit === '1') return;
             panel.dataset.scrollHintInit = '1';
 
@@ -247,7 +243,7 @@ function initScrollHints() {
 }
 
 /* returns the type of object. Similar to typeof but more specific on objects */
-function type(value) {
+function type(value: unknown): string {
     if (value === null) {
         return "null";
     }
@@ -259,11 +255,6 @@ function type(value) {
 
     /* Symbol.toStringTag often specifies the "display name" of the
      object's class. It's used in Object.prototype.toString(). */
-    const tag = value[Symbol.toStringTag];
-    if (typeof tag === "string") {
-        return tag;
-    }
-
     /* If it's a function whose source code starts with the "class" keyword */
     if (
         baseType === "function" &&
@@ -273,11 +264,5 @@ function type(value) {
     }
 
     /* The name of the constructor; for example `Array`, `GeneratorFunction`, `Number`, `String`, `Boolean` or `MyCustomClass` */
-    const className = value.constructor.name;
-    if (typeof className === "string" && className !== "") {
-        return className;
-    }
-
-    /*  At this point there's no robust way to get the type of value, so we use the base implementation. */
-    return baseType;
+    return Object.prototype.toString.call(value).slice(8, -1) || baseType;
 }

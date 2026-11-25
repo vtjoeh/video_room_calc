@@ -153,6 +153,15 @@ declare function moveLabel(imageItem: InventoryCanvasNode, labelTip: InventoryCa
 declare const microphones: CatalogDefinition[];
 declare const displays: CatalogDefinition[];
 declare const chairs: CatalogDefinition[];
+declare let testiFrame: boolean;
+declare let qrCodeButtonsVisible: boolean;
+declare function windowResizeEventName(): void;
+declare function updateRoomDetails(): void;
+declare function resetBackgroundImageFloorSettings(): void;
+declare function syncMultiRoomFloorPlanModeToggle(): void;
+declare const SCROLL_HINT_PANEL_SELECTOR: string;
+declare const SCROLL_HINT_OVERFLOW_SLOP_PX: number;
+declare const SCROLL_HINT_PAGE_FRACTION: number;
 declare function ensureTemplatesPopulated(): void;
 declare let _templatesPopulationPromise: Promise<void> | null;
 declare let newRoomDialogOpenCount: number;

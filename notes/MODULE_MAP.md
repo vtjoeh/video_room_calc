@@ -96,7 +96,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/ui/quickSetup.ts`](../src/js/ui/quickSetup.ts) | Type checked Quick Setup device and layout creation. Compiles to `build/js/ui/quickSetup.js`. |
 | [`js/ui/reachDialogs.js`](../js/ui/reachDialogs.js) | Certified displays, display reach and speaker reach settings. |
 | [`js/ui/roomSettings.js`](../js/ui/roomSettings.js) | Room dimensions, units and default wall controls. |
-| [`js/ui/shell.js`](../js/ui/shell.js) | Browser controls, sidebar visibility and scrolling. |
+| [`src/js/ui/shell.ts`](../src/js/ui/shell.ts) | Strictly typed tabs, sidebar controls, and scroll hints. Compiles to `build/js/ui/shell.js`. |
 | [`js/ui/splitView.js`](../js/ui/splitView.js) | Workspace Designer split view controls and sizing. |
 | [`js/ui/storage.js`](../js/ui/storage.js) | Storage totals and clear controls. |
 | [`src/js/ui/templates.ts`](../src/js/ui/templates.ts) | Typed template selection, room restoration, and default unit handling. Compiles to `build/js/ui/templates.js`. |
@@ -264,7 +264,7 @@ in sync when adding or moving an eager script.
 93. `src/js/ui/quickSetup.ts` → `build/js/ui/quickSetup.js`
 94. `js/ui/reachDialogs.js`
 95. `js/ui/roomSettings.js`
-96. `js/ui/shell.js`
+96. `src/js/ui/shell.ts` → `build/js/ui/shell.js`
 97. `js/ui/splitView.js`
 98. `js/ui/storage.js`
 99. `src/js/ui/templates.ts` → `build/js/ui/templates.js`
