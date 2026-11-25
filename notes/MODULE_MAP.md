@@ -138,7 +138,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | Module | Owns |
 | --- | --- |
 | [`src/js/util/browser.ts`](../src/js/util/browser.ts) | Browser detection and lazy script loading. Compiles to `build/js/util/browser.js`. |
-| [`js/util/geometry.js`](../js/util/geometry.js) | Shared geometry helpers. |
+| [`src/js/util/geometry.ts`](../src/js/util/geometry.ts) | Strictly typed polygon, segment, and point geometry helpers. Compiles to `build/js/util/geometry.js`. |
 | [`src/js/util/units.ts`](../src/js/util/units.ts) | Convert room units, dimensions, and display values. Own cone, ceiling grid, and Custom Window Wall measurement conversion. Compiles to `build/js/util/units.js`. |
 | [`src/js/util/values.ts`](../src/js/util/values.ts) | Shared value comparison and numeric helpers. Compiles to `build/js/util/values.js`. |
 
@@ -269,7 +269,7 @@ in sync when adding or moving an eager script.
 98. `js/ui/storage.js`
 99. `src/js/ui/templates.ts` → `build/js/ui/templates.js`
 100. `src/js/util/browser.ts` → `build/js/util/browser.js`
-101. `js/util/geometry.js`
+101. `src/js/util/geometry.ts` → `build/js/util/geometry.js`
 102. `src/js/util/values.ts` → `build/js/util/values.js`
 103. `js/app/runtime.js`
 104. `src/main.ts` → `build/main.js`

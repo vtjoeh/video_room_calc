@@ -1,5 +1,17 @@
 /* Shared geometry helpers. */
 
+interface GeometryPoint {
+    x: number;
+    y: number;
+}
+
+interface GeometryBounds {
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+}
+
 /**
  * Helper function to determine whether there is an intersection between the two polygons described
  * by the lists of vertices. Uses the   .
@@ -8,7 +20,7 @@
  * @param {Array} b - An array of connected points [{x:, y:}, {x:, y:},...] that form a closed polygon
  * @return {boolean} - True if there is any intersection between the 2 polygons, false otherwise
  */
-function doPolygonsIntersect(a, b) {
+function doPolygonsIntersect(a: GeometryPoint[], b: GeometryPoint[]): boolean {
     const polygons = [a, b];
     let minA, maxA, projected, minB, maxB;
 
@@ -44,7 +56,8 @@ function doPolygonsIntersect(a, b) {
                 }
             }
 
-            if (maxA < minB || maxB < minA) {
+            if (maxA !== undefined && minB !== undefined && maxB !== undefined && minA !== undefined
+                && (maxA < minB || maxB < minA)) {
                 return false;
             }
         }
@@ -58,7 +71,7 @@ function doPolygonsIntersect(a, b) {
  * @param {Array<{x: number, y: number}>} polygon2 - Second polygon (convex)
  * @returns {boolean} - True if polygons intersect, false otherwise
  */
-function doPolygonsIntersect2(polygon1, polygon2) {
+function doPolygonsIntersect2(polygon1: GeometryPoint[], polygon2: GeometryPoint[]): boolean {
     // Early validation
     if (!polygon1 || !polygon2 || polygon1.length < 3 || polygon2.length < 3) {
         return false;
@@ -85,7 +98,7 @@ function doPolygonsIntersect2(polygon1, polygon2) {
 /**
  * Method 1: Check if bounding boxes intersect (O(n) complexity)
  */
-function boundingBoxesIntersect(polygon1, polygon2) {
+function boundingBoxesIntersect(polygon1: GeometryPoint[], polygon2: GeometryPoint[]): boolean {
     const bbox1 = getBoundingBox(polygon1);
     const bbox2 = getBoundingBox(polygon2);
 
@@ -95,7 +108,7 @@ function boundingBoxesIntersect(polygon1, polygon2) {
         bbox1.minY > bbox2.maxY);
 }
 
-function getBoundingBox(polygon) {
+function getBoundingBox(polygon: GeometryPoint[]): GeometryBounds {
     let minX = Infinity, maxX = -Infinity;
     let minY = Infinity, maxY = -Infinity;
 
@@ -112,7 +125,7 @@ function getBoundingBox(polygon) {
 /**
  * Method 3: Check if any edges of the two polygons intersect
  */
-function doEdgesIntersect(polygon1, polygon2) {
+function doEdgesIntersect(polygon1: GeometryPoint[], polygon2: GeometryPoint[]): boolean {
     const n1 = polygon1.length;
     const n2 = polygon2.length;
 
@@ -137,7 +150,7 @@ function doEdgesIntersect(polygon1, polygon2) {
 /**
  * Check if two line segments intersect using cross product method
  */
-function lineSegmentsIntersect(p1, p2, p3, p4) {
+function lineSegmentsIntersect(p1: GeometryPoint, p2: GeometryPoint, p3: GeometryPoint, p4: GeometryPoint): boolean {
     const d1 = direction(p3, p4, p1);
     const d2 = direction(p3, p4, p2);
     const d3 = direction(p1, p2, p3);
@@ -160,20 +173,20 @@ function lineSegmentsIntersect(p1, p2, p3, p4) {
 /**
  * Calculate direction using cross product
  */
-function direction(p1, p2, p3) {
+function direction(p1: GeometryPoint, p2: GeometryPoint, p3: GeometryPoint): number {
     return (p3.x - p1.x) * (p2.y - p1.y) - (p2.x - p1.x) * (p3.y - p1.y);
 }
 
 /**
  * Check if point p lies on segment (p1, p2)
  */
-function onSegment(p1, p2, p) {
+function onSegment(p1: GeometryPoint, p2: GeometryPoint, p: GeometryPoint): boolean {
     return Math.min(p1.x, p2.x) <= p.x && p.x <= Math.max(p1.x, p2.x) &&
         Math.min(p1.y, p2.y) <= p.y && p.y <= Math.max(p1.y, p2.y);
 }
 
 /* Don't let degrees be greater than 360 or less than -360 */
-function normalizeDegree(degree) {
+function normalizeDegree(degree: number | string): number {
     degree = Number(degree);
     while (degree > 359) {
         degree = degree - 360;
@@ -186,7 +199,7 @@ function normalizeDegree(degree) {
 }
 
 /* Rotate a point x, y around origin x,y a certain amount of degrees */
-function rotatePointAroundOrigin(pointX, pointY, originX, originY, angleInDegrees) {
+function rotatePointAroundOrigin(pointX: number, pointY: number, originX: number, originY: number, angleInDegrees: number): GeometryPoint {
 
     const angleInRadians = angleInDegrees * Math.PI / 180;
     const cosTheta = Math.cos(angleInRadians);
@@ -204,7 +217,7 @@ function rotatePointAroundOrigin(pointX, pointY, originX, originY, angleInDegree
     return { x: finalX, y: finalY };
 }
 
-function isPointInPolygon(pt, poly) {
+function isPointInPolygon(pt: GeometryPoint, poly: GeometryPoint[]): boolean {
     let inside = false;
     for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
         const a = poly[i], b = poly[j];
