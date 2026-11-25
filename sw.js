@@ -133,7 +133,7 @@ const PRECACHE_ASSETS = [
   './build/js/state/layers.js',
   './build/js/state/customWindowWalls.js',
   './js/io/workspaceDesignerExportChildren.js',
-  './js/render/customItemThumbnail.js',
+  './build/js/render/customItemThumbnail.js',
   './build/js/render/customItemMenu.js',
   './assets/momentum-icons.css',
   './assets/Inter-VariableFont.ttf',

@@ -1236,7 +1236,7 @@ centre** of the icon, not its upper-left.
 > **The UL-vs-center decision keys off the device CLASS
 > (`parentGroup`), NOT off whether the instance carries `width` /
 > `height`.** This is the exact convention `partAnchorIsUL()` uses in
-> `partAnchorIsUL()` in `js/render/customItemThumbnail.js`. An earlier cut keyed it off
+> `partAnchorIsUL()` in `src/js/render/customItemThumbnail.ts`. An earlier cut keyed it off
 > `parent.width != null`, which broke on reload: a center-anchored
 > parent (e.g. `room55`, a `videoDevice`) has **no** `width` / `height`
 > when freshly inserted but **gains** them after any canvas round-trip
@@ -3877,7 +3877,7 @@ and per-template, gated on the actions in the table above.
 initialization, template ID backfill, member lookup, part geometry
 normalization, meter conversion, field allow-lists, and membership cache.
 Thumbnail rendering lives in
-`js/render/customItemThumbnail.js`. Library menu population, including
+`src/js/render/customItemThumbnail.ts`. Library menu population, including
 unnamed-record filtering and newest-first ordering, lives in
 `js/render/customItemMenu.js`. Tile construction, drag and insert behavior,
 the dialog, IndexedDB writes, and room editing workflow remain in

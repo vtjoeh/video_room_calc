@@ -258,6 +258,7 @@ interface VrcNamespace {
     util: VrcUtilityApi;
     render: {
         customItemMenu?: CustomItemMenuApi;
+        customItemThumbnail?: CustomItemThumbnailApi;
         [key: string]: unknown;
     };
 }
@@ -265,6 +266,10 @@ interface VrcNamespace {
 interface CustomItemMenuApi {
     sortLibraryRecords<T extends CustomItemLibraryRecord>(records: unknown, getRecordName: (record: T) => unknown): T[];
     populate<T extends CustomItemLibraryRecord>(container: HTMLElement | null, emptyState: HTMLElement | null, store: StartupIdbStore | undefined, context: CustomItemMenuContext<T>): void;
+}
+
+interface CustomItemThumbnailApi {
+    create(record: ThumbnailRecord | null | undefined, context: ThumbnailContext): Promise<string>;
 }
 
 interface CertifiedDisplayDefinition {

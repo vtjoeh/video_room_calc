@@ -1,8 +1,79 @@
+interface ThumbnailPart {
+    data_deviceid: string;
+    x?: number | string;
+    y?: number | string;
+    width?: number | string;
+    height?: number | string;
+    rotation?: number | string;
+    cornerRadius?: number | number[];
+    data_fill?: string;
+    data_opacity?: number | string;
+    data_labelField?: unknown;
+}
+interface ThumbnailRecord {
+    width?: number | string;
+    height?: number | string;
+    customItemParts?: ThumbnailPart[];
+}
+interface ThumbnailShape extends KonvaDrawNode {
+    fill(value: string): this;
+    fillRadialGradientStartPoint(value: { x: number; y: number }): this;
+    fillRadialGradientStartRadius(value: number): this;
+    fillRadialGradientEndPoint(value: { x: number; y: number }): this;
+    fillRadialGradientEndRadius(value: number): this;
+    fillRadialGradientColorStops(value: Array<string | number>): this;
+}
+interface ThumbnailLayer {
+    add(node: KonvaDrawNode): this;
+    getClientRect(options: { skipTransform: boolean; skipStroke: boolean }): { x: number; y: number; width: number; height: number };
+    scale(value: { x: number; y: number }): this;
+    position(value: { x: number; y: number }): this;
+    draw(): void;
+    batchDraw(): void;
+}
+interface ThumbnailImageNode extends KonvaDrawNode {
+    image(): HTMLImageElement | undefined;
+    image(value: HTMLImageElement): this;
+    stroke(value: string): this;
+    strokeWidth(value: number): this;
+    strokeScaleEnabled(value: boolean): this;
+    fill(value: string): this;
+}
+interface ThumbnailCanvasContext extends CanvasRenderingContext2D {
+    fillStrokeShape(shape: ThumbnailShape): void;
+}
+interface ThumbnailStage {
+    add(layer: ThumbnailLayer): void;
+    toDataURL(options: { mimeType: string; pixelRatio: number }): string;
+    destroy(): void;
+}
+interface ThumbnailKonvaApi {
+    Stage: new (options: { container: string; width: number; height: number }) => ThumbnailStage;
+    Layer: new () => ThumbnailLayer;
+    Path: new (attrs: Record<string, unknown>) => KonvaDrawNode;
+    Shape: new (attrs: Record<string, unknown>) => KonvaDrawNode;
+    Rect: new (attrs: Record<string, unknown>) => KonvaDrawNode;
+    Image: new (attrs: Record<string, unknown>) => ThumbnailImageNode;
+}
+interface ThumbnailContext {
+    Konva: ThumbnailKonvaApi;
+    document: Document;
+    Image: new () => HTMLImageElement;
+    deviceTypes: Record<string, CatalogDefinition>;
+    nodeShapeGroups: string[];
+    randomUUID(): string;
+    itemImageUrl(path: string): string;
+}
+
+function thumbnailErrorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
 (function () {
     window.VRC = window.VRC || {};
     window.VRC.render = window.VRC.render || {};
 
-    function create(record, context) {
+    function create(record: ThumbnailRecord | null | undefined, context: ThumbnailContext): Promise<string> {
         const FULL = 100;          /* total thumbnail size, px */
         const INNER = 90;          /* drawable region inside the padding, px */
 
@@ -11,8 +82,9 @@
         }
 
         /* Per-part anchor: tables/stageFloors/boxes/rooms use UL; everything else uses CENTER (offsetX=w/2). */
-        function partAnchorIsUL(part) {
-            const dt = context.deviceTypes[part.data_deviceid];
+        function partAnchorIsUL(part: ThumbnailPart): boolean {
+            const deviceId = part.data_deviceid || '';
+            const dt = context.deviceTypes[deviceId];
             if (!dt) return false;
             const pg = dt.parentGroup;
             return pg === 'tables' || pg === 'stageFloors' || pg === 'boxes' || pg === 'rooms';
@@ -27,19 +99,20 @@
         container.style.display = 'none';
         context.document.body.appendChild(container);
 
-        let stage, layer;
+        let stage: ThumbnailStage;
+        let layer: ThumbnailLayer;
         try {
             stage = new context.Konva.Stage({ container: divContainerId, width: FULL, height: FULL });
             layer = new context.Konva.Layer();
             stage.add(layer);
         } catch (e) {
-            console.warn('[customItemLibrary] menuImage stage create failed:', e && e.message);
+            console.warn('[customItemLibrary] menuImage stage create failed:', thumbnailErrorMessage(e));
             if (container.parentNode) container.parentNode.removeChild(container);
             return Promise.resolve('');
         }
 
         /* pathShape stores presentation (path/scale/fill/opacity) as JSON in data_labelField; regex-parsed (not JSON.parse) since labelField may also carry free text. */
-        function parsePathShapeLabel(labelField) {
+        function parsePathShapeLabel(labelField: unknown): { path: string; scaleX: number; scaleY: number; fill: string; opacity: number } {
             const out = {
                 path: 'M-0.5-0.5 h1.2 l0.1 1 l-0.5 -0.4 L-0.5 0.5z',
                 scaleX: 1, scaleY: 1, fill: '#D3D3D3', opacity: 0.4
@@ -57,9 +130,10 @@
         }
 
         /* Build the Konva node for one part at METER scale (fit-and-center applied to the whole layer later). Resolves once rendered (Image waits for load; Rect/Path resolve immediately). */
-        function addPartNodeAtMeterScale(part) {
+        function addPartNodeAtMeterScale(part: ThumbnailPart): Promise<void> {
             return new Promise(function (resolveOne) {
-                const dt = context.deviceTypes[part.data_deviceid];
+                const deviceId = part.data_deviceid || '';
+                const dt = context.deviceTypes[deviceId];
                 const cx = Number(part.x) || 0;
                 const cy = Number(part.y) || 0;
                 const rotation = Number(part.rotation) || 0;
@@ -77,7 +151,7 @@
                     layer.add(new context.Konva.Path({
                         x: cx, y: cy,
                         data: lf.path,
-                        fill: pathFill,
+                        fill: typeof pathFill === 'string' ? pathFill : lf.fill,
                         stroke: (dt && dt.stroke) || 'black',
                         strokeWidth: 1,
                         strokeScaleEnabled: false,
@@ -91,7 +165,7 @@
 
                 const isUl = partAnchorIsUL(part);
                 /* Style mapping replicates the canvas insertItem() branch per device-id so the thumbnail matches the canvas. */
-                let nodeAttrs = {
+                const nodeAttrs: Record<string, unknown> = {
                     x: cx, y: cy,
                     width: w, height: h,
                     rotation: rotation,
@@ -108,7 +182,7 @@
                     const shapeOpacity = (part.data_opacity != null)
                         ? Number(part.data_opacity)
                         : deviceDefaultOpacity;
-                    const shapeAttrs = {
+                    const shapeAttrs: Record<string, unknown> = {
                         x: cx, y: cy,
                         width: w, height: h,
                         rotation: rotation,
@@ -116,7 +190,7 @@
                         strokeWidth: (dt && typeof dt.strokeWidth === 'number') ? dt.strokeWidth : 1,
                         strokeScaleEnabled: false, /* see pathShape */
                         opacity: shapeOpacity,
-                        sceneFunc: function (context, shape) {
+                        sceneFunc: function (context: ThumbnailCanvasContext, shape: ThumbnailShape) {
                             const sw = shape.width();
                             const sh = shape.height();
                             context.beginPath();
@@ -199,8 +273,9 @@
 
         /* Sort parts to match the supplied canvas shape-group order; unknown parentGroups sort to the end. */
         const groupZOrder = context.nodeShapeGroups;
-        function partZIndex(part) {
-            const dt = context.deviceTypes[part.data_deviceid];
+        function partZIndex(part: ThumbnailPart): number {
+            const deviceId = part.data_deviceid || '';
+            const dt = context.deviceTypes[deviceId];
             if (!dt || !dt.parentGroup) return groupZOrder.length;
             const idx = groupZOrder.indexOf(dt.parentGroup);
             return idx >= 0 ? idx : groupZOrder.length;
@@ -241,14 +316,14 @@
             try {
                 dataUrl = stage.toDataURL({ mimeType: 'image/png', pixelRatio: 1 });
             } catch (e) {
-                console.warn('[customItemLibrary] toDataURL failed:', e && e.message);
+                console.warn('[customItemLibrary] toDataURL failed:', thumbnailErrorMessage(e));
                 dataUrl = '';
             }
             try { stage.destroy(); } catch (_) { /* best-effort */ }
             if (container.parentNode) container.parentNode.removeChild(container);
             return dataUrl;
         }).catch(function (e) {
-            console.warn('[customItemLibrary] menuImage render failed:', e && e.message);
+            console.warn('[customItemLibrary] menuImage render failed:', thumbnailErrorMessage(e));
             try { stage.destroy(); } catch (_) { /* best-effort */ }
             if (container.parentNode) container.parentNode.removeChild(container);
             return '';
