@@ -80,6 +80,10 @@ interface VrcCustomWindowWallsApi {
     pruneForExport(items: unknown): unknown;
 }
 
+interface VrcCustomItemLibraryApi {
+    hydrateLibraryIds(store: StartupIdbStore | undefined, onChange: () => void): void;
+}
+
 interface LayeredItemRecord {
     data_layerId?: string;
 }
@@ -161,6 +165,7 @@ interface VrcNamespace {
         roomItems?: VrcRoomItemsApi;
         layers?: VrcLayersApi;
         customWindowWalls?: VrcCustomWindowWallsApi;
+        customItemLibrary: VrcCustomItemLibraryApi;
         [key: string]: unknown;
     };
     io: {

@@ -70,7 +70,7 @@ video_room_calculator/
 │   ├── render/
 │   │   ├── customItemThumbnail.js # Konva thumbnail rendering for Custom Item library records
 │   │   └── customItemMenu.js # Named record filtering, newest-first ordering, and library menu population
-│   ├── main.js              # Restore saved state and start the app
+│   ├── src/main.ts          # Restore saved state and start the app (build/main.js)
 │   ├── app/runtime.js       # Shared editor state and synchronous startup wiring
 │   ├── templates.js         # Pre-built room templates             (eager-loaded so the New Room dialog opens with tiles populated)
 │   ├── qrcode.js            # QR code generation                   (lazy-loaded — first QR render)
@@ -232,7 +232,7 @@ the legacy shape:
 | Load path | Where | Behaviour |
 |-----------|-------|-----------|
 | `.vrc.json` file import | `importJson()` in `js/io/roomFile.js` | Inline shape check; if legacy, lazy-loads `js/migrations/legacyItemsShape.js` via `loadScriptOnce(VRC.constants.SCRIPT_MIGRATE_LEGACY_ITEMS)`, runs the migration, then continues the import. |
-| IndexedDB undo/redo hydration | `bootHydrateThenOnLoad()` in `js/main.js` (after `idbReady.then(...)`) | Walks `undoArray` + `redoArray`; if any entry has the legacy shape, lazy-loads the helper and runs `window.VRC.migrations.migrateLegacyItemsShape(entry)` across both arrays before `onLoad()`. |
+| IndexedDB undo/redo hydration | `bootHydrateThenOnLoad()` in `src/main.ts` (after `idbReady.then(...)`) | Walks `undoArray` + `redoArray`; if any entry has the legacy shape, lazy-loads the helper and runs `window.VRC.migrations.migrateLegacyItemsShape(entry)` across both arrays before `onLoad()`. |
 | Shareable URL parser and item encoder | `VRC.io.shareableUrl.parseTokens()` / `encodeItem()` and `VRC.io.shareableUrlState.applyItemToken()` | Parses and encodes compact token records, then maps decoded records into the flat array; no migration needed. |
 
 `js/migrations/legacyItemsShape.js` exposes a single function

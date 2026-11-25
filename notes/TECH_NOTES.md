@@ -92,7 +92,7 @@ Classic scripts still share the live editor bindings in
 `js/app/runtime.js`. That seam preserves the ordering relied on by Konva,
 inline handlers, and the existing snapshot model. The catalog, URL codecs,
 Workspace Designer converters, and focused state rules accept explicit
-inputs. `js/main.js` starts IndexedDB hydration after the runtime is ready.
+inputs. `src/main.ts` starts IndexedDB hydration after the runtime is ready.
 
 ## 3. Lazy loading
 

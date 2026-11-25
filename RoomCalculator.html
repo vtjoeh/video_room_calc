@@ -1961,7 +1961,7 @@
       dialog. They remain here purely so the dialog still has a
       sensibly-sized grid if `templates.js` ever fails to parse. See
       `populateTemplates()`, `ensureTemplatesPopulated()`, and the call
-      from `onLoad()` in js/main.js.
+      from `onLoad()` in src/main.ts.
     -->
     <main id="room-templates" class="templates-loading" style="max-height: none; min-height: 600px;">
       <div class="room-template room-template-placeholder" aria-hidden="true">
@@ -3538,9 +3538,9 @@
   <script defer src="./js/util/geometry.js"></script>
   <script defer src="./build/js/util/values.js"></script>
   <script defer src="./js/app/runtime.js"></script>
-  <script defer src="./js/main.js"></script>
+  <script defer src="./build/main.js"></script>
   <!-- Webex cloud-storage proof of concept (only active when the page
-       is loaded with ?testLogin=1). Loads after main.js so it can
+       is loaded with ?testLogin=1). Loads after the compiled startup script so it can
        reach roomObj / routeUploadedFileText() etc. -->
   <script defer src="./js/pocLoginCloud.js"></script>
   <!-- <script src="./js/drpDownOverride.js"></script> -->

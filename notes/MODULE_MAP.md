@@ -23,7 +23,7 @@ scripts then load with `defer` and run in declaration order. Their classic
 script bindings support the existing inline HTML handlers and interactions
 between the room state and Konva. `js/app/runtime.js` creates the shared
 state and registers the synchronous listeners after the owning functions are
-available. `js/main.js` starts hydration after those initializers finish.
+available. `src/main.ts` starts hydration after those initializers finish.
 
 Format and catalog modules expose their interfaces on `window.VRC`. Prefer
 passing explicit data for new rules that do not need the live editor. Work
@@ -39,7 +39,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | --- | --- |
 | [`js/app/diagnostics.js`](../js/app/diagnostics.js) | Performance overlay and session diagnostics. |
 | [`js/app/runtime.js`](../js/app/runtime.js) | Initialize shared editor state and wire browser and Konva handlers. |
-| [`js/main.js`](../js/main.js) | Restore history and preferences, load the room, and register the service worker. |
+| [`src/main.ts`](../src/main.ts) | Restore history and preferences, load the room, and register the service worker. |
 
 ### Design objects
 
@@ -272,7 +272,7 @@ in sync when adding or moving an eager script.
 101. `js/util/geometry.js`
 102. `src/js/util/values.ts` → `build/js/util/values.js`
 103. `js/app/runtime.js`
-104. `js/main.js`
+104. `src/main.ts` → `build/main.js`
 105. `js/pocLoginCloud.js`
 
 ## Updating agent context

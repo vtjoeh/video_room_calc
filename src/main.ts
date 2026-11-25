@@ -1,18 +1,37 @@
 /* Initialize preferences, restore saved state and start Video Room Calculator. */
 
+function requiredInput(id: string): HTMLInputElement {
+    const element = document.getElementById(id);
+    if (!(element instanceof HTMLInputElement)) throw new Error(`Expected input element #${id}`);
+    return element;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isRoomSnapshot(value: unknown): value is RoomObject {
+    return isRecord(value)
+        && typeof value.name === 'string'
+        && (value.unit === 'feet' || value.unit === 'meters')
+        && isRecord(value.room)
+        && (Array.isArray(value.items) || isRecord(value.items));
+}
+
+
 /* ?split=<1-100> or ?s=<1-100>: show the "Opening Workspace Designer View" pleaseWait dialog immediately (before IDB hydration / onLoad / drawRoom); getQueryString() dismisses it 2s after splitViewOpen(). */
 function showEarlySplitDialog() {
     try {
         const params = new URLSearchParams(window.location.search);
-        const splitRaw = parseFloat(params.get('split') || params.get('s'));
+        const splitRaw = parseFloat(params.get('split') || params.get('s') || '');
         if (Number.isFinite(splitRaw) && splitRaw >= 1) {
             const dlg = document.getElementById('dialogOpeningWorkspace');
-            if (dlg && typeof dlg.showModal === 'function' && !dlg.open) {
+            if (dlg instanceof HTMLDialogElement && !dlg.open) {
                 dlg.showModal();
             }
         }
-    } catch (err) {
-        console.warn('Early ?split= dialog show failed:', err && err.message);
+    } catch (err: unknown) {
+        console.warn('Early ?split= dialog show failed:', err instanceof Error ? err.message : String(err));
     }
 }
 
@@ -29,12 +48,10 @@ function bootHydrateThenOnLoad() {
         redoArray = Array.isArray(state.redo) ? state.redo : [];
         priorUndoArrayHasData = !!state.priorHadData;
 
-        const hasLegacy = (arr) => arr.some(e => e && e.items
-            && !Array.isArray(e.items)
-            && typeof e.items === 'object');
+        const hasLegacy = (arr: unknown[]) => arr.some(entry => isRecord(entry) && isRecord(entry.items));
         const migrateAll = () => {
-            undoArray.forEach(e => window.VRC.migrations.migrateLegacyItemsShape(e));
-            redoArray.forEach(e => window.VRC.migrations.migrateLegacyItemsShape(e));
+            undoArray.forEach(e => window.VRC.migrations?.migrateLegacyItemsShape(e));
+            redoArray.forEach(e => window.VRC.migrations?.migrateLegacyItemsShape(e));
         };
         const needsMigration = hasLegacy(undoArray) || hasLegacy(redoArray);
 
@@ -51,8 +68,12 @@ function bootHydrateThenOnLoad() {
 
         /* Defensive: older poisoned snapshots can carry duplicate item ids; strip them once at hydrate time. */
         const dedupeAllSnapshots = () => {
-            undoArray.forEach(obj => VRC.state.roomItems.dedupe(obj));
-            redoArray.forEach(obj => VRC.state.roomItems.dedupe(obj));
+            undoArray.forEach(snapshot => {
+                if (isRoomSnapshot(snapshot)) VRC.state.roomItems?.dedupe(snapshot);
+            });
+            redoArray.forEach(snapshot => {
+                if (isRoomSnapshot(snapshot)) VRC.state.roomItems?.dedupe(snapshot);
+            });
         };
 
         const finishBoot = () => {
@@ -61,7 +82,9 @@ function bootHydrateThenOnLoad() {
             refinePriorHadData();
             onLoad();
             if (typeof rehydrateBackgroundImageFromIdb === 'function') {
+            if (typeof rehydrateBackgroundImageFromIdb === 'function') {
                 setTimeout(function () { rehydrateBackgroundImageFromIdb(); }, 250);
+            }
             }
         };
 
@@ -80,8 +103,8 @@ function bootHydrateThenOnLoad() {
         } else {
             finishBoot();
         }
-    }).catch(function (err) {
-        console.warn('IDB hydrate failed; starting with empty undo/redo:', err && err.message);
+    }).catch(function (err: unknown) {
+        console.warn('IDB hydrate failed; starting with empty undo/redo:', err instanceof Error ? err.message : String(err));
         undoArray = [];
         redoArray = [];
         priorUndoArrayHasData = false;
@@ -105,83 +128,84 @@ function onLoad() {
     }, pageLoadTimeBeforeAddresBarUpdate);
 
     if (localStorage.getItem('snapGuidelinesCheckBox') === 'true') {
-        document.getElementById('snapGuidelinesCheckBox').checked = true;
+        requiredInput('snapGuidelinesCheckBox').checked = true;
     }
     else if (localStorage.getItem('snapGuidelinesCheckBox') === null) {
-        document.getElementById('snapGuidelinesCheckBox').checked = true;
+        requiredInput('snapGuidelinesCheckBox').checked = true;
     } else {
-        document.getElementById('snapGuidelinesCheckBox').checked = false;
+        requiredInput('snapGuidelinesCheckBox').checked = false;
     }
 
     if (localStorage.getItem('useDefaultUnitCheckBox') === 'true') {
-        document.getElementById('useDefaultUnitCheckBox').checked = true;
+        requiredInput('useDefaultUnitCheckBox').checked = true;
     } else {
-        document.getElementById('useDefaultUnitCheckBox').checked = false;
+        requiredInput('useDefaultUnitCheckBox').checked = false;
     }
 
     if (localStorage.getItem('useNonWorkspaceItems') === 'true') {
-        document.getElementById('useNonWorkspaceItemsCheckBox').checked = true;
+        requiredInput('useNonWorkspaceItemsCheckBox').checked = true;
     } else {
-        document.getElementById('useNonWorkspaceItemsCheckBox').checked = false;
+        requiredInput('useNonWorkspaceItemsCheckBox').checked = false;
     }
 
     if (localStorage.getItem('showDisplayCoverage4x') === 'true') {
 
-        document.getElementById('showDisplayCoverage4x').checked = true;
+        requiredInput('showDisplayCoverage4x').checked = true;
     } else {
 
-        document.getElementById('showDisplayCoverage4x').checked = false;
+        requiredInput('showDisplayCoverage4x').checked = false;
     }
 
     if (localStorage.getItem('showTiltSlant') === 'true') {
-        document.getElementById('showTiltSlantCheckBox').checked = true;
+        requiredInput('showTiltSlantCheckBox').checked = true;
     } else {
-        document.getElementById('showTiltSlantCheckBox').checked = false;
+        requiredInput('showTiltSlantCheckBox').checked = false;
     }
 
     if (localStorage.getItem('convertDefaultWallsOff') === 'true') {
-        document.getElementById('convertDefaultWallsOffCheckBox').checked = true;
+        requiredInput('convertDefaultWallsOffCheckBox').checked = true;
     } else {
-        document.getElementById('convertDefaultWallsOffCheckBox').checked = false;
+        requiredInput('convertDefaultWallsOffCheckBox').checked = false;
     }
 
     if (localStorage.getItem('snapIncrementCheckBox') === 'true') {
-        document.getElementById('snapIncrementCheckBox').checked = true;
-        document.getElementById('snapToIncrement').disabled = false;
+        requiredInput('snapIncrementCheckBox').checked = true;
+        requiredInput('snapToIncrement').disabled = false;
     } else {
-        document.getElementById('snapIncrementCheckBox').checked = false;
-        document.getElementById('snapToIncrement').disabled = true;
+        requiredInput('snapIncrementCheckBox').checked = false;
+        requiredInput('snapToIncrement').disabled = true;
     }
 
     if (localStorage.getItem('snapRotationOffCheckBox') !== 'true') {
-        document.getElementById('snapRotationOffCheckBox').checked = true;
+        requiredInput('snapRotationOffCheckBox').checked = true;
         tr.rotationSnaps([0, 45, 90, 135, 180, 225, 270, 315, 360]);
     } else {
-        document.getElementById('snapRotationOffCheckBox').checked = false;
+        requiredInput('snapRotationOffCheckBox').checked = false;
         tr.rotationSnaps([]);
 
     }
 
     if (localStorage.getItem('autoZposition') === 'true') {
-        document.getElementById('autoZposition').checked = true;
+        requiredInput('autoZposition').checked = true;
 
     } else if (localStorage.getItem('autoZposition') === null) {
-        document.getElementById('autoZposition').checked = true;
+        requiredInput('autoZposition').checked = true;
     }
     else {
-        document.getElementById('autoZposition').checked = false;
+        requiredInput('autoZposition').checked = false;
 
     }
 
     snapToWallEnabled = localStorage.getItem('snapToWallEnabled') !== 'false';
-    let snapToWallCheckBox = document.getElementById('snapToWallCheckBox');
+    let snapToWallCheckBox = requiredInput('snapToWallCheckBox');
     if (snapToWallCheckBox) snapToWallCheckBox.checked = snapToWallEnabled;
 
 
 
 
-    if (localStorage.getItem('snapToIncrement')) {
-        document.getElementById('snapToIncrement').value = localStorage.getItem('snapToIncrement');
+    const savedSnapIncrement = localStorage.getItem('snapToIncrement');
+    if (savedSnapIncrement) {
+        requiredInput('snapToIncrement').value = savedSnapIncrement;
     }
 
     firstLoad = false;
