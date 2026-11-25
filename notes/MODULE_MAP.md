@@ -48,7 +48,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/items/objects/`](../src/js/items/objects/) | Strictly checked design definitions, compiled to `build/js/items/objects/` in the same script order. See `js/items/README.md`. |
 | [`js/items/images/`](../js/items/images/) | Shared design object artwork. |
 | [`src/js/items/catalog.ts`](../src/js/items/catalog.ts) | Register types, build ID and URL lookups, and preserve rendering groups and saved catalog order. Compiles to `build/js/items/catalog.js`; shared catalog types live in `src/types/catalog.d.ts`. |
-| [`js/items/equipmentMenu.js`](../js/items/equipmentMenu.js) | Map types to sidebar sections, applying each definition's placement settings. |
+| [`src/js/items/equipmentMenu.ts`](../src/js/items/equipmentMenu.ts) | Map catalog types to sidebar sections, applying placement and legacy visibility. Compiles to `build/js/items/equipmentMenu.js`. |
 | [`src/js/items/itemTypeChoices.ts`](../src/js/items/itemTypeChoices.ts) | Find supported replacements and variant picker options from catalog definitions. Compiles to `build/js/items/itemTypeChoices.js`. |
 | [`src/js/items/workspaceKey.ts`](../src/js/items/workspaceKey.ts) | Own Workspace Designer metadata mappings for catalog IDs. Compiles to `build/js/items/workspaceKey.js`. |
 | [`src/js/items/certifiedDisplays.ts`](../src/js/items/certifiedDisplays.ts) | Own append-only certified display entries and saved indexes. Compiles to `build/js/items/certifiedDisplays.js`. |
@@ -202,7 +202,7 @@ in sync when adding or moving an eager script.
 31. `src/js/items/objects/unknownObjects.ts` → `build/js/items/objects/unknownObjects.js`
 32. `src/js/items/objects/videoDevices.ts` → `build/js/items/objects/videoDevices.js`
 33. `src/js/items/objects/walls.ts` → `build/js/items/objects/walls.js`
-34. `js/items/equipmentMenu.js`
+34. `src/js/items/equipmentMenu.ts` → `build/js/items/equipmentMenu.js`
 35. `src/js/items/itemTypeChoices.ts` → `build/js/items/itemTypeChoices.js`
 36. `src/js/items/workspaceKey.ts` → `build/js/items/workspaceKey.js`
 37. `src/js/items/certifiedDisplays.ts` → `build/js/items/certifiedDisplays.js`

@@ -23,8 +23,15 @@ interface CatalogDefinition {
         twoPersonDistance: number;
     }>;
     cameraOnly?: boolean;
-    equipment?: unknown;
+    retired?: boolean;
+    equipment?: false | EquipmentPlacement;
     [key: string]: unknown;
+}
+
+interface EquipmentPlacement {
+    order?: number;
+    section?: string;
+    legacyOnly?: boolean;
 }
 
 interface CatalogKeySummary {
@@ -39,6 +46,7 @@ interface VrcCatalogApi {
     displayMetrics?: Record<string, number>;
     replacementOptions?: (currentId: string, byId: Record<string, CatalogDefinition>) => string[];
     variantOptions?: (pickerId: string, byId: Record<string, CatalogDefinition>) => string[];
+    equipmentSections?: (includeLegacy: boolean, byId: Record<string, CatalogDefinition>) => Array<{ container: string; ids: string[] }>;
     registerType(
         type: string,
         renderGroup: CatalogRenderGroup,

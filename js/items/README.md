@@ -33,12 +33,12 @@ live in this folder alongside `objects/` and `images/`.
 
 ## Move or hide a sidebar tile
 
-- `equipmentMenu.js` connects types to Equipment sections. A section can
+- `src/js/items/equipmentMenu.ts` connects types to Equipment sections. A section can
   accept several types. For example, the Microphones & Speakers section
   accepts both `microphone` and `speaker`. Change this mapping when adding a
   new type to the sidebar.
 - When adding a new type file, load its compiled output after `build/js/items/catalog.js` and before
-  `equipmentMenu.js` in `RoomCalculator.html`. Add its path to the
+  `build/js/items/equipmentMenu.js` in `RoomCalculator.html`. Add its path to the
   precache list in `sw.js`.
 - `equipment: { section: 'ciscoDesktop' }` overrides the item's default
   section. Section names match the HTML container prefix.

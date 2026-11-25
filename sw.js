@@ -117,7 +117,7 @@ const PRECACHE_ASSETS = [
   './build/js/items/objects/unknownObjects.js',
   './build/js/items/objects/videoDevices.js',
   './build/js/items/objects/walls.js',
-  './js/items/equipmentMenu.js',
+  './build/js/items/equipmentMenu.js',
   './build/js/items/itemTypeChoices.js',
   './build/js/items/workspaceKey.js',
   './build/js/items/certifiedDisplays.js',
