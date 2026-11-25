@@ -38,7 +38,7 @@ const PRECACHE_ASSETS = [
   './js/io/shareableLink.js',
   './js/io/workspaceDesignerBridge.js',
   './js/io/workspaceDesignerRoomExport.js',
-  './js/io/xconfig.js',
+  './build/js/io/xconfig.js',
   './build/js/items/itemKinds.js',
   './build/js/items/itemNodeData.js',
   './js/render/coverage.js',

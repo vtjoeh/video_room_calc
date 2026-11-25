@@ -18,6 +18,14 @@ interface PlacedItemRecord {
     id: string;
     data_deviceid?: string;
     data_layerId?: string;
+    x?: number | string;
+    y?: number | string;
+    width?: number | string;
+    height?: number | string;
+    rotation?: number | string;
+    data_zPosition?: number | string;
+    data_labelField?: unknown;
+    data_color?: unknown;
     data_customWindows?: unknown;
     [key: string]: unknown;
 }
@@ -215,7 +223,7 @@ interface VrcUtilityApi {
     };
     convertToUnit(input: string): number;
     convertToMeters(room: RoomObject): MeterRoomDraft;
-    convertMetersFeet(isDrawRoom: string, newUnit?: RoomUnit | null): void;
+    convertMetersFeet(isDrawRoom: string | boolean, newUnit?: RoomUnit | null): void;
 }
 
 interface WorkspaceDesignerRoomMetadataApi {

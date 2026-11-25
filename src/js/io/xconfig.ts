@@ -1,8 +1,63 @@
 /* RoomOS configuration text import and export. */
 
+type XConfigSource = 'new' | 'old';
+interface XConfigCamera {
+    n: number;
+    rx: number;
+    ry: number;
+    rz: number;
+    x: number;
+    y: number;
+    z: number;
+}
+interface XConfigMicrophone {
+    n: number;
+    ry: number;
+    x: number;
+    y: number;
+    z: number;
+    id: string;
+    source: XConfigSource;
+}
+interface XConfigParsed { cameras: XConfigCamera[]; microphones: XConfigMicrophone[] }
+interface XConfigPlacement {
+    kind: 'quadCam' | 'ptzVision2' | 'mic';
+    deviceId: string;
+    relX: number;
+    relY: number;
+    elevationM: number;
+    rotationDeg: number;
+    label: string;
+}
+interface XConfigRoom extends RoomObject {
+    workspace: CanvasRoomWorkspaceState;
+    items: PlacedItemRecord[];
+    layers: VrcLayerRecord[];
+    overlaysVisible: CanvasRoomOverlayState;
+}
+interface XConfigExportCamera extends XConfigCamera {}
+interface XConfigExportMicrophone { n: number; id: string; ry: number; x: number; y: number; z: number }
+interface XConfigParsedLabel { n: number; id: string; claimed?: number }
+
+function requiredXConfigElement<T extends HTMLElement>(id: string, type: { new(): T }): T {
+    const element = document.getElementById(id);
+    if (!(element instanceof type)) throw new Error(`Required xConfiguration element #${id} is missing.`);
+    return element;
+}
+
+function xConfigLabel(value: unknown): string {
+    return typeof value === 'string' ? value : '';
+}
+
+function xConfigMeters(value: unknown, unitToM: number): number {
+    return typeof value === 'number' && Number.isFinite(value) ? value * unitToM : 0;
+}
+
 /* Parse a Cisco xConfiguration .txt dump → { cameras, microphones } indexed by device number. Raw units (deci-degrees, mm) preserved; conversion happens in importXConfigFile(). See notes/XCONFIG.md. */
-function parseXConfigText(text) {
-    const result = { cameras: {}, microphones: {} };
+function parseXConfigText(text: string): XConfigParsed {
+    const cameras: Record<number, XConfigCamera> = {};
+    const microphones: Record<number, XConfigMicrophone> = {};
+    const result = { cameras, microphones };
     if (typeof text !== 'string' || !text) return { cameras: [], microphones: [] };
 
     /* Split on any newline so CRLF and LF dumps both work. */
@@ -19,12 +74,12 @@ function parseXConfigText(text) {
     const ethPlacementRe = /^((?:\*c )?xConfiguration)?\s*Audio Input Ethernet (\d+) Placement (RY|X|Y|Z):\s*(-?\d+)\s*$/;
     const ethStreamNameRe = /^((?:\*c )?xConfiguration)?\s*Audio Input Ethernet (\d+) StreamName:\s*"([^"]*)"\s*$/;
 
-    function ensureCam(n) {
+    function ensureCam(n: number): XConfigCamera {
         if (!result.cameras[n]) result.cameras[n] = { n: n, rx: 0, ry: 0, rz: 0, x: 0, y: 0, z: 0 };
         return result.cameras[n];
     }
     /* Mics tracked by mic-number (Microphone N new / Ethernet N legacy). New format wins for a shared number (canonical on RoomOS 11+); each entry is tagged with `source` so the importer picks the right label format. */
-    function ensureMic(n, source) {
+    function ensureMic(n: number, source: XConfigSource): XConfigMicrophone | null {
         const existing = result.microphones[n];
         if (!existing) {
             result.microphones[n] = { n: n, ry: 0, x: 0, y: 0, z: 0, id: '', source: source };
@@ -105,7 +160,7 @@ function parseXConfigText(text) {
 }
 
 /* Import a Cisco xConfiguration .txt dump as a fresh VRC room. See notes/XCONFIG.md for the coordinate model, Quad-Camera offset (+7cm X, +5cm Z), device-type mapping, and "not placed" skip rule. */
-function importXConfigFile(text, fileName) {
+function importXConfigFile(text: string, fileName: string): void {
     const parsed = parseXConfigText(text);
 
     /* Camera 1 detection. Conventionally the Quad Camera (shared coordinate origin), but a Room Vision PTZ may occupy the slot when no Quad Cam exists. Distinguish by proximity to origin: |X|<=10mm AND |Z|<=10mm → Quad (roomKitEqQuadCam), else PTZ (ptzVision2). 10mm absorbs measurement jitter. Missing Camera 1 is also valid (camera-only / mic-only imports). */
@@ -155,7 +210,7 @@ function importXConfigFile(text, fileName) {
     const ROOM_BUFFER_M = 0.15; /* min distance kept between any device edge and the room walls */
 
     /* Flat "to-place" list so the room-size pass sees every device. relX/relY are METERS from the xConfig origin (Quad Cam lens center, or implicit (0,0)); relX right, relY (= xConfig Z) away from the camera. */
-    const placements = [];
+    const placements: XConfigPlacement[] = [];
 
     /* Quad Camera at relative (0,0); elevation = xConfig Y minus the 5cm offset. Imported as roomKitEqQuadCam (full codec/camera combo, shares quadCam dims). Skipped when Camera 1 is missing or handled as a PTZ. */
     if (cam1) {
@@ -264,7 +319,7 @@ function importXConfigFile(text, fileName) {
     resetRoomObj();
     convertMetersFeet(true, 'meters');
 
-    const roomObj2 = structuredClone(roomObj);
+    const roomObj2 = structuredClone(roomObj) as XConfigRoom;
     roomObj2.unit = 'meters';
     roomObj2.name = (fileName || '').replace(/\.txt$/i, '') || 'xConfiguration Import';
     roomObj2.room = {
@@ -303,7 +358,7 @@ function importXConfigFile(text, fileName) {
         const centerX = vrcOriginX + p.relX;
         const centerY = vrcOriginY + p.relY;
 
-        const item = {
+        const item: PlacedItemRecord = {
             id: crypto.randomUUID(),
             data_deviceid: p.deviceId,
             name: dev.name,
@@ -431,22 +486,26 @@ function importXConfigFile(text, fileName) {
     });
 
     zoomInOut('reset');
-    document.getElementById('dialogLoadingTemplate').showModal();
-    document.getElementById("defaultOpenTab").click();
-    document.getElementById("subTabRoomSetup").click();
+    requiredXConfigElement('dialogLoadingTemplate', HTMLDialogElement).showModal();
+    requiredXConfigElement('defaultOpenTab', HTMLButtonElement).click();
+    requiredXConfigElement('subTabRoomSetup', HTMLButtonElement).click();
     setTimeout(() => { closeAllDialogModals(); }, 3000);
 
     setTimeout(() => {
-        roomObj = structuredClone(roomObj2);
-        roomObj.trNodes = [];
+        const importedRoom = structuredClone(roomObj2);
+        roomObj = importedRoom;
+        importedRoom.trNodes = [];
         isBackgroundImageFloorFileLoad = false;
 
-        document.getElementById('removeDefaultWallsCheckBox').checked = roomObj.workspace.removeDefaultWalls || false;
-        document.getElementById('removeDefaultWallsCheckBox2').checked = roomObj.workspace.removeDefaultWalls || false;
-        document.getElementById('removeDefaultWallsCheckBox3').checked = roomObj.workspace.removeDefaultWalls || false;
-        document.getElementById('addCeilingCheckBox').checked = roomObj.workspace.addCeiling || false;
+        const removeDefaultWalls = importedRoom.workspace.removeDefaultWalls === true;
+        requiredXConfigElement('removeDefaultWallsCheckBox', HTMLInputElement).checked = removeDefaultWalls;
+        requiredXConfigElement('removeDefaultWallsCheckBox2', HTMLInputElement).checked = removeDefaultWalls;
+        requiredXConfigElement('removeDefaultWallsCheckBox3', HTMLInputElement).checked = removeDefaultWalls;
+        requiredXConfigElement('addCeilingCheckBox', HTMLInputElement).checked = importedRoom.workspace.addCeiling === true;
 
-        VRC.state.roomItems.dedupe(roomObj);
+        const roomItems = VRC.state.roomItems;
+        if (!roomItems) throw new Error('Room item helpers are not initialized.');
+        roomItems.dedupe(importedRoom);
         drawRoom(true, false, false);
 
         setTimeout(() => {
@@ -489,22 +548,24 @@ function importXConfigFile(text, fileName) {
         alertDialog('xConfiguration Import', importDialogBody);
     }, 3200);
 
-    document.getElementById('fileUpload').value = null;
+    requiredXConfigElement('fileUpload', HTMLInputElement).value = '';
 }
 
 /* Export the room as a Cisco xConfiguration .txt file (inverse of importXConfigFile, bound to Ctrl/Cmd+Shift+E). Only cameras + mics are emitted; labels must match "Camera <#>" / "Microphone <#> ID: <id>". Missing Quad Cam anchors origin at (roomWidth/2, 0.10m). See notes/XCONFIG.md. */
-function exportXConfigFile() {
+function exportXConfigFile(): void {
     /* Sync canvasToJson() so x/y reflect the latest drag state and are normalised to the rotation-aware center for the relative math below. */
     canvasToJson();
 
     /* PERF: bucket once for the three parentGroups read here (videoDevices / microphones / tables). */
-    const xConfigBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj, allDeviceTypes);
+    const roomItems = VRC.state.roomItems;
+    if (!roomItems) throw new Error('Room item helpers are not initialized.');
+    const xConfigBuckets = roomItems.bucketItemsByParentGroup(roomObj, allDeviceTypes);
     const videoDevices = xConfigBuckets.videoDevices || [];
     const microphones = xConfigBuckets.microphones || [];
 
     /* Either quadCam or roomKitEqQuadCam counts as Camera 1 (importer makes the latter, old saves may have the former; same dims). */
     const QUAD_DEVICE_IDS = new Set(['quadCam', 'roomKitEqQuadCam']);
-    const isQuadDevice = (it) => it && QUAD_DEVICE_IDS.has(it.data_deviceid);
+    const isQuadDevice = (it: PlacedItemRecord): boolean => typeof it.data_deviceid === 'string' && QUAD_DEVICE_IDS.has(it.data_deviceid);
 
     /* The Quad Cam (if present) anchors the xConfig frame; else fall back to the room X-center / 0.10m offset (mirrors the importer for a no-Quad-Cam round-trip). */
     const quadCamItem = videoDevices.find(isQuadDevice) || null;
@@ -515,7 +576,7 @@ function exportXConfigFile() {
 
     /* Convert current units to METERS (xConfig output is always mm, so start from meters). */
     const unitToM = (roomObj.unit === 'feet') ? (1 / 3.28084) : 1;
-    const toM = (v) => (typeof v === 'number' ? v * unitToM : 0);
+    const toM = (v: unknown): number => xConfigMeters(v, unitToM);
 
     /* Importer offsets in reverse. No X offset (xConfig X is the raw offset from the Quad Cam lens center; mirrors the importer). */
     const Z_OFFSET_M = 0.05; /* xConfig Z = (relY + 0.05) * 1000 mm  (peripherals only) */
@@ -528,7 +589,7 @@ function exportXConfigFile() {
      * rooms; (3) implicit (roomWidth/2, 0.10m) — last resort with no Camera 1 and no columns. Column id match is case-insensitive
      * so old lowercase `xconfig-x-…` saves round-trip. */
     const tables = xConfigBuckets.tables || [];
-    const isXConfigCol = (it, axis) => (
+    const isXConfigCol = (it: PlacedItemRecord, axis: 'x' | 'z'): boolean => (
         it
         && it.data_deviceid === 'columnRect'
         && typeof it.id === 'string'
@@ -538,7 +599,8 @@ function exportXConfigFile() {
     const xConfigZCol = tables.find(it => isXConfigCol(it, 'z'));
     const usingXConfigColumns = !!(xConfigXCol && xConfigZCol);
 
-    let originXM, originYM;
+    let originXM: number;
+    let originYM: number;
     if (usingXConfigColumns) {
         originXM = toM(xConfigXCol.x);
         originYM = toM(xConfigZCol.y);
@@ -556,7 +618,7 @@ function exportXConfigFile() {
     const MIC_LABEL_RE = /^Microphone\s+(\d+)\s+ID:\s*(\S.*?)\s*$/i;
 
     /* Assign the next free number from `startAt`, filling gaps when label numbers collide. */
-    function nextFreeNumber(used, startAt) {
+    function nextFreeNumber(used: Set<number>, startAt: number): number {
         let n = startAt;
         while (used.has(n)) n++;
         used.add(n);
@@ -568,20 +630,21 @@ function exportXConfigFile() {
     let skippedMics = 0;
 
     /* --- Build camera entries ------------------------------------------- */
-    const cameraEntries = [];
-    const usedCamNumbers = new Set();
+    const cameraEntries: XConfigExportCamera[] = [];
+    const usedCamNumbers = new Set<number>();
 
     /* Quad Camera takes the Camera 1 slot, but only emitted if its label matches "Camera <#>" (its position still anchors the origin in
      * legacy mode even when malformed). Without columns Camera 1 IS the origin (x=z=0); with columns it's just another camera. It never
      * adds Z_OFFSET_M (it's the lens itself), preserving the "Quad Cam at columns ⇒ z=0" round-trip. */
     if (quadCamItem) {
-        const quadLabel = (quadCamItem.data_labelField || '').trim();
+        const quadLabel = xConfigLabel(quadCamItem.data_labelField).trim();
         if (CAMERA_LABEL_RE.test(quadLabel)) {
-            const quadDevType = allDeviceTypes[quadCamItem.data_deviceid] || allDeviceTypes.quadCam || {};
+            const quadDeviceId = quadCamItem.data_deviceid || 'quadCam';
+            const quadDevType = allDeviceTypes[quadDeviceId] || allDeviceTypes.quadCam;
             const quadElevationM = (typeof quadCamItem.data_zPosition === 'number')
                 ? toM(quadCamItem.data_zPosition)
-                : (quadDevType.defaultVert || 1500) / 1000;
-            const quadRotationDeg = quadCamItem.rotation || 0;
+                : (quadDevType?.defaultVert || 1500) / 1000;
+            const quadRotationDeg = typeof quadCamItem.rotation === 'number' ? quadCamItem.rotation : 0;
             const quadRelX = usingXConfigColumns ? (toM(quadCamItem.x) - originXM) : 0;
             const quadRelY = usingXConfigColumns ? (toM(quadCamItem.y) - originYM) : 0;
             cameraEntries.push({
@@ -603,7 +666,7 @@ function exportXConfigFile() {
 
     /* Two passes: honour explicit valid-label numbers first, then fill gaps. Malformed labels are dropped + counted as skipped. */
     const ptzNumberFromLabel = ptzCams.map(it => {
-        const label = (it.data_labelField || '').trim();
+        const label = xConfigLabel(it.data_labelField).trim();
         const m = CAMERA_LABEL_RE.exec(label);
         if (!m) return 'invalid';                 /* sentinel for the second pass */
         const n = parseInt(m[1], 10);
@@ -621,14 +684,14 @@ function exportXConfigFile() {
             skippedCameras++;
             return;
         }
-        const n = (claimed === null) ? nextFreeNumber(usedCamNumbers, 2) : claimed;
+        const n = typeof claimed === 'number' ? claimed : nextFreeNumber(usedCamNumbers, 2);
 
         const camCenterXM = toM(cam.x);
         const camCenterYM = toM(cam.y);
         const camElevationM = (typeof cam.data_zPosition === 'number')
             ? toM(cam.data_zPosition)
             : ((allDeviceTypes.ptzVision2 && allDeviceTypes.ptzVision2.defaultVert) || 1900) / 1000;
-        const camRotationDeg = cam.rotation || 0;
+        const camRotationDeg = typeof cam.rotation === 'number' ? cam.rotation : 0;
 
         const relX = camCenterXM - originXM;
         const relY = camCenterYM - originYM;
@@ -646,22 +709,22 @@ function exportXConfigFile() {
     cameraEntries.sort((a, b) => a.n - b.n);
 
     /* --- Build microphone entries --------------------------------------- */
-    const micEntries = [];
-    const usedMicNumbers = new Set();
+    const micEntries: XConfigExportMicrophone[] = [];
+    const usedMicNumbers = new Set<number>();
     const proMics = microphones.filter(it => it && (it.data_deviceid === 'ceilingMicPro' || it.data_deviceid === 'tableMicPro'));
 
     /* Same two-pass strategy as cameras. Mics MUST have a non-empty ID in the label (legacy "Microphone N <stream>" no longer matches — no literal "ID:"). */
-    const micParsedLabels = proMics.map(it => {
-        const label = (it.data_labelField || '').trim();
+    const micParsedLabels: Array<XConfigParsedLabel | null> = proMics.map(it => {
+        const label = xConfigLabel(it.data_labelField).trim();
         const m = MIC_LABEL_RE.exec(label);
         if (!m) return null;                      /* malformed / no "ID:" prefix */
-        return { n: parseInt(m[1], 10), id: m[2] };
+        return { n: parseInt(m[1], 10), id: m[2] } satisfies XConfigParsedLabel;
     });
     /* First pass: claim explicit numbers that aren't yet taken. */
     micParsedLabels.forEach(parsed => {
         if (parsed && !usedMicNumbers.has(parsed.n) && parsed.n >= 1) {
             usedMicNumbers.add(parsed.n);
-            parsed._claimed = parsed.n;
+            parsed.claimed = parsed.n;
         }
     });
 
@@ -671,14 +734,15 @@ function exportXConfigFile() {
             skippedMics++;
             return;
         }
-        const n = (parsed._claimed != null) ? parsed._claimed : nextFreeNumber(usedMicNumbers, 1);
+        const n = (parsed.claimed != null) ? parsed.claimed : nextFreeNumber(usedMicNumbers, 1);
 
         const micCenterXM = toM(mic.x);
         const micCenterYM = toM(mic.y);
+        const micDeviceId = mic.data_deviceid || '';
         const micElevationM = (typeof mic.data_zPosition === 'number')
             ? toM(mic.data_zPosition)
-            : ((allDeviceTypes[mic.data_deviceid] && allDeviceTypes[mic.data_deviceid].defaultVert) || 0) / 1000;
-        const micRotationDeg = mic.rotation || 0;
+            : ((allDeviceTypes[micDeviceId] && allDeviceTypes[micDeviceId].defaultVert) || 0) / 1000;
+        const micRotationDeg = typeof mic.rotation === 'number' ? mic.rotation : 0;
 
         const relX = micCenterXM - originXM;
         const relY = micCenterYM - originYM;
@@ -705,7 +769,7 @@ function exportXConfigFile() {
     }
 
     /* --- Format the file text ------------------------------------------- */
-    const lines = [];
+    const lines: string[] = [];
     cameraEntries.forEach(cam => {
         const prefix = `xConfiguration Cameras Camera ${cam.n} Placement`;
         lines.push(`${prefix} RX: ${cam.rx}`);
@@ -763,7 +827,7 @@ function exportXConfigFile() {
 
     /* ---- helpers (declared after use; hoisted) ------------------------- */
 
-    function describeCounts(c, m) {
+    function describeCounts(c: number, m: number): string {
         const camStr = `${c} ${c === 1 ? 'camera' : 'cameras'}`;
         const micStr = `${m} ${m === 1 ? 'microphone' : 'microphones'}`;
         if (c > 0 && m > 0) return `${camStr} and ${micStr}`;
@@ -772,7 +836,7 @@ function exportXConfigFile() {
         return '0 cameras and 0 microphones';
     }
 
-    function capitalize(s) {
+    function capitalize(s: string): string {
         return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
     }
 

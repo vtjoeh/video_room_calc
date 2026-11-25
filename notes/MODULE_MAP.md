@@ -133,7 +133,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/io/workspaceDesignerImport.js`](../js/io/workspaceDesignerImport.js) | Convert a Workspace Designer document into staged room data. |
 | [`js/io/workspaceDesignerRoomExport.js`](../js/io/workspaceDesignerRoomExport.js) | Build a Workspace Designer room document from the active design. |
 | [`src/js/io/workspaceDesignerRoomMetadata.ts`](../src/js/io/workspaceDesignerRoomMetadata.ts) | Append VRC metadata for Workspace Designer round trips. Compiles to `build/js/io/workspaceDesignerRoomMetadata.js`. |
-| [`js/io/xconfig.js`](../js/io/xconfig.js) | RoomOS configuration text import and export. |
+| [`src/js/io/xconfig.ts`](../src/js/io/xconfig.ts) | Parse and export RoomOS configuration text and stage imported devices. Compiles to `build/js/io/xconfig.js`. |
 
 ### Shared helpers
 
@@ -242,7 +242,7 @@ in sync when adding or moving an eager script.
 69. `js/io/shareableLink.js`
 70. `js/io/workspaceDesignerBridge.js`
 71. `js/io/workspaceDesignerRoomExport.js`
-72. `js/io/xconfig.js`
+72. `src/js/io/xconfig.ts` → `build/js/io/xconfig.js`
 73. `src/js/items/itemKinds.ts` → `build/js/items/itemKinds.js`
 74. `src/js/items/itemNodeData.ts` → `build/js/items/itemNodeData.js`
 75. `js/render/coverage.js`

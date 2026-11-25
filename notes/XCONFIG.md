@@ -296,10 +296,10 @@ user sees tidy numbers in the UI.
 
 ### Implementation Files
 
-- Parser: `parseXConfigText()` in `js/io/xconfig.js` — pure function,
+- Parser: `parseXConfigText()` in `src/js/io/xconfig.ts` — pure function,
   takes the raw text and returns `{ cameras: [...], microphones: [...] }`
   arrays.
-- Importer: `importXConfigFile(text, fileName)` in `js/io/xconfig.js` —
+- Importer: `importXConfigFile(text, fileName)` in `src/js/io/xconfig.ts` —
   applies all the coordinate math, builds a fresh `roomObj2`, and uses
   the same timing pattern as `importWorkspaceDesignerFile()` (set up
   roomObj2 → `setTimeout(1500ms)` → `drawRoom()` → `setTimeout(500ms)`

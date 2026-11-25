@@ -970,9 +970,9 @@ All ids are sets; orchestrator iteration order is `removedIds` →
 | `downloadCanvasPNG()` | — | Downloads PNG image |
 | `routeUploadedFileText()` | - | Detects file format (VRC JSON / WD JSON / xConfig .txt) and routes to correct importer. Used by both file picker and drag-and-drop. |
 | `importWorkspaceDesignerFile()` | - | App-side WD import workflow. Applies the staged room returned by `window.VRC.io.workspaceDesignerImport.convertDocument()`, updates controls, restores the user's unit, and redraws. |
-| `parseXConfigText()` | - | Parses Cisco xConfiguration .txt content into `{cameras, microphones}` arrays |
-| `importXConfigFile()` | - | Builds a fresh roomObj from a parsed xConfiguration dump |
-| `exportXConfigFile()` | - | Reverse of `importXConfigFile()` — writes the current room out as an xConfiguration .txt download. Bound to `Ctrl/Cmd+Shift+E`. |
+| `parseXConfigText()` | `src/js/io/xconfig.ts` | Parses Cisco xConfiguration .txt content into `{cameras, microphones}` arrays |
+| `importXConfigFile()` | `src/js/io/xconfig.ts` | Builds a fresh roomObj from a parsed xConfiguration dump |
+| `exportXConfigFile()` | `src/js/io/xconfig.ts` | Reverse of `importXConfigFile()` and writes the current room as an xConfiguration .txt download. Bound to `Ctrl/Cmd+Shift+E`. |
 
 ### Unit Conversion
 

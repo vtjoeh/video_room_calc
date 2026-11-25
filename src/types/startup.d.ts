@@ -227,7 +227,7 @@ declare let roomLoadedFromXQuery: boolean;
 declare let isLoadingTemplate: boolean;
 declare let loadTemplateTime: number;
 declare const version: string;
-declare function convertMetersFeet(isDrawRoom: string, newUnit?: RoomUnit | null): void;
+declare function convertMetersFeet(isDrawRoom: string | boolean, newUnit?: RoomUnit | null): void;
 declare function resetRoomObj(): void;
 declare function parseShortenedXYUrl(url: string): void;
 declare function reorderItemsForSharing(items: PlacedItemRecord[]): PlacedItemRecord[];
