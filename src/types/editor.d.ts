@@ -235,6 +235,7 @@ interface WorkspaceDesignerRoomMetadataApi {
 }
 
 interface VrcNamespace {
+    constants: VrcConstantsApi;
     items: VrcCatalogApi;
     dummyMenuKey: Record<string, string[]>;
     insertMessages: InsertMessage[];
@@ -261,6 +262,28 @@ interface VrcNamespace {
         customItemThumbnail?: CustomItemThumbnailApi;
         [key: string]: unknown;
     };
+}
+
+interface VrcConstantsApi {
+    SCRIPT_QRCODE: string;
+    SCRIPT_DRPDOWN_OVERRIDE: string;
+    SCRIPT_DXF_WRITER: string;
+    SCRIPT_DXF_BLOCK_LIB: string;
+    SCRIPT_MIGRATE_LEGACY_ITEMS: string;
+    SCRIPT_COLOR_PICKER: string;
+    SCRIPT_PATH_EDITOR: string;
+    SCRIPT_WINDOW_EDITOR: string;
+    DEBUG_OVERLAY_REFRESH_MS: number;
+    QS_DEBUG: string;
+    QS_TEST_LOGIN: string;
+    QS_SPLIT: string;
+    WEBEX_API_BASE: string;
+    WEBEX_OAUTH_AUTHORIZE_URL: string;
+    WEBEX_SDK_URL: string;
+    WEBEX_HYDRA_URL: string;
+    WEBEX_SPACE_TITLE: string;
+    WEBEX_ROOMMAP_FILENAME: string;
+    WEBEX_OAUTH_STORAGE_PREFIX: string;
 }
 
 interface CustomItemMenuApi {

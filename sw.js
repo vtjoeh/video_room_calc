@@ -22,7 +22,7 @@ const PRECACHE_ASSETS = [
   './build/js/theme.js',
   './js/purify.min.js',
   './js/konva.min.js',
-  './js/constants.js',
+  './build/js/constants.js',
   './build/js/app/diagnostics.js',
   './js/input/canvasPointer.js',
   './js/input/equipmentDrag.js',

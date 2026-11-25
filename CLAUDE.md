@@ -44,7 +44,7 @@ video_room_calculator/
 ├── js/
 │   ├── version.js           # APP_VERSION + BUILD_VERSION single source of truth (loaded first; also read by sw.js via importScripts — bumping EITHER forces the PWA cache refresh; bump BUILD_VERSION alone for small pushes that keep the visible version)
 │   ├── konva.min.js         # Canvas rendering library (third party, minified)
-│   ├── constants.js         # Global constants + window.VRC namespace bootstrap (loaded first)
+│   ├── constants.ts         # Global constants + window.VRC namespace bootstrap (loaded first)
 │   ├── items/              # Design object definitions by type, Equipment rules, and images
 │   │   ├── workspaceKey.js  # Workspace Designer object map (Phase 2 extract; window.VRC.workspaceKey)
 │   │   └── certifiedDisplays.js # Certified-display catalogue (window.VRC.certifiedDisplays; APPEND-ONLY — see "Certified Display item" below)

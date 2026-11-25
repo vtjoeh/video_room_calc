@@ -38,6 +38,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | Module | Owns |
 | --- | --- |
 | [`src/js/theme.ts`](../src/js/theme.ts) | Apply and persist the selected theme and control the accessible theme picker. Compiles to `build/js/theme.js` and loads in the page head. |
+| [`src/js/constants.ts`](../src/js/constants.ts) | Initialize the VRC namespace and provide typed shared script paths and query keys. Compiles to `build/js/constants.js`. |
 | [`src/js/app/diagnostics.ts`](../src/js/app/diagnostics.ts) | Typed performance overlay and session diagnostics. Compiles to `build/js/app/diagnostics.js`. |
 | [`js/app/runtime.js`](../js/app/runtime.js) | Initialize shared editor state and wire browser and Konva handlers. |
 | [`src/main.ts`](../src/main.ts) | Restore history and preferences, load the room, and register the service worker. |
@@ -174,7 +175,7 @@ in sync when adding or moving an eager script.
 
 1. `js/version.js`
 2. `js/konva.min.js`
-3. `js/constants.js`
+3. `src/js/constants.ts` → `build/js/constants.js`
 4. `src/js/items/catalog.ts` → `build/js/items/catalog.js`
 5. `src/js/items/objects/accessibility.ts` → `build/js/items/objects/accessibility.js`
 6. `src/js/items/objects/annotations.ts` → `build/js/items/objects/annotations.js`

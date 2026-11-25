@@ -143,12 +143,7 @@ interface Window {
 }
 
 interface VrcNamespace {
-    constants: {
-        SCRIPT_MIGRATE_LEGACY_ITEMS: string;
-        SCRIPT_QRCODE: string;
-        SCRIPT_DRPDOWN_OVERRIDE: string;
-        DEBUG_OVERLAY_REFRESH_MS: number;
-    };
+    constants: VrcConstantsApi;
     migrations?: {
         migrateLegacyItemsShape?: (snapshot: unknown) => unknown;
         migrateLegacyCeilingKitMounts?: (snapshot: unknown) => number;
