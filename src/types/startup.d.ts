@@ -18,7 +18,11 @@ interface Window {
 }
 
 interface VrcNamespace {
-    constants: { SCRIPT_MIGRATE_LEGACY_ITEMS: string };
+    constants: {
+        SCRIPT_MIGRATE_LEGACY_ITEMS: string;
+        SCRIPT_QRCODE: string;
+        SCRIPT_DRPDOWN_OVERRIDE: string;
+    };
     migrations?: {
         migrateLegacyItemsShape?: (snapshot: unknown) => unknown;
         migrateLegacyCeilingKitMounts?: (snapshot: unknown) => number;
@@ -39,7 +43,6 @@ declare function updateExportCustomItemsButtonState(): void;
 declare function roomObjHasAnyItems(snapshot: unknown): boolean;
 declare function ensureOverlaysVisibleDefaulted(snapshot: unknown): void;
 declare function rehydrateBackgroundImageFromIdb(): void;
-declare function loadScriptOnce(path: string): Promise<void>;
 declare function ensureTemplatesPopulated(): void;
 declare function redirectToCollabExpereince(): void;
 declare function updateSelectVideoDeviceOptions(): void;
@@ -66,3 +69,14 @@ declare function showEntireFloor(saveUndo: boolean): void;
 declare function createShareableLink(): void;
 declare function enableBtnUndoRedo(): void;
 declare function postMessageToWorkspace(): void;
+declare let mobileDevice: 'iOS' | 'Android' | 'RoomOS' | 'Tesla' | 'false';
+declare let qrCodeAlwaysOn: boolean;
+declare const _loadedScripts: Map<string, Promise<string>>;
+declare function canvasToJson(): void;
+declare function createQrCode(): void;
+
+interface Window {
+    Konva: { pixelRatio: number };
+}
+
+declare const Konva: { pixelRatio: number };

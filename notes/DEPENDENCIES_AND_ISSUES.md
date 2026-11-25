@@ -35,7 +35,7 @@ replacing the file, not editing a URL.
 
 The browser loads the vendored libraries and editor scripts directly.
 [MODULE_MAP.md](MODULE_MAP.md) lists their order and responsibilities.
-`loadScriptOnce()` in `js/util/browser.js` loads optional modules on demand,
+`loadScriptOnce()` in `src/js/util/browser.ts` compiles to `build/js/util/browser.js` and loads optional modules on demand,
 including QR codes, RoomOS dropdown overrides, DXF support, and the legacy
 item migration.
 
