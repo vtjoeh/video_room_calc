@@ -402,7 +402,7 @@ re-routed to `cone` after the scoring loop in `workspaceDesignerImport.convertIt
 | `getSelfRect` override | The cone branch overrides `tblWallFlr.getSelfRect` to return `{x: -offset, y: -offset, width: d, height: d}` where `d = max(width, 2 × data_radius2 × scale)`. Without this, when `radius2 > radius1` the visible outer circle would extend beyond the Konva-default `{0, 0, width, height}` bounding box and the Transformer / hit detection would clip to the smaller width-derived box. Same `scale`-vs-`unitScale` rule as the `sceneFunc`. |
 | Resize handles | None. `enableCopyDelBtn()` routes cone selections to `tr.resizeEnabled(false)` (its own branch — sibling to the sphere/cylinder/columnRect branch that does enable a `bottom-right` anchor). Cones are resized exclusively by typing into the Radius / Radius2 inputs in the Details panel, since both radii are independent of each other (and either can be larger). |
 | Details panel | "Width" relabels to "Radius" (the input shows `width / 2`); "Length" hidden (a circle has no second axis); a new "Radius2" input is shown for cone, populated from `data_radius2`. `updateFormatDetails()` is split into TWO cone blocks: the early block (just below the panel-show switch) toggles label text + length-div / radius2-div visibility; the late block (immediately after the canonical `itemWidth.value = round(shape.width()/scale)` line and the dimensionLine override) writes the half-of-width value into the Radius input AND fills the Radius2 input. Splitting was required because the early block's value-write was being clobbered by the canonical assignment (the bug fixed in v0.1.65x). `updateItem()` reads the radius input and writes `item.width = 2 × radius1`, then forces `item.height = item.width` via the existing `sphere/cylinder/cone` branch. |
-| WD export | `VRC.io.workspaceDesignerExport.encodeWallItem()` cone branch: `objectType: 'cylinder'`, `radius`, `radius2`, `length` (from `data_vHeight` or room height), and the standard tilt/rotation/slant rotation triple. `width`/`height` are deleted before push. WD JSON is meters-only, so `convertToMeters()` (in [js/util/units.js](js/util/units.js)) MUST scale `data_radius2` by `ratio = 1/3.28084` in feet mode — same as it does for `width`/`height`/`data_vHeight`. The companion `convertItemUnitBasedOnRatio()` (used by the in-app feet↔meters toggle) already includes `data_radius2`; the two paths must stay in sync. |
+| WD export | `VRC.io.workspaceDesignerExport.encodeWallItem()` cone branch: `objectType: 'cylinder'`, `radius`, `radius2`, `length` (from `data_vHeight` or room height), and the standard tilt/rotation/slant rotation triple. `width`/`height` are deleted before push. `VRC.util.itemMeasurements` in [js/util/units.js](js/util/units.js) scales `data_radius2` at full precision for WD geometry and rounds it to hundredths for the editor and cross-unit paste. |
 | WD import | Post-scoring override at the end of the WD import loop converts `wdItem.objectType === 'cylinder' && 'radius2' in wdItem` to `candidateKeyName = 'cone'`. The width/height/data_vHeight/position branches all extend the existing cylinder cases to cover cone, and a final block deletes both `wdItem.radius` and `wdItem.radius2` so they don't survive into `roomObj.items`. |
 | Defaults | Radius = 0.1 m (0.33 ft), Radius2 = 0.3 m (0.98 ft), Height (data_vHeight) = 0.8 m (2.63 ft). Defaults are applied in three places: (1) `insertTable()` width default (`width = 0.2 × scale` → diameter 0.2 m → radius1 0.1 m); (2) the cone `else if` branch in `insertTable()` (sets `tblWallFlr.data_radius2` when `attrs.data_radius2 == null`); (3) the cone device-def has `default_vHeight: 800` (mm), which `insertItemFromMenu()` reads and writes to `attrs.data_vHeight` BEFORE the `roomObj.items.push(attrs)` so the value survives the first canvasToJson cycle. **Why no insertTable() default for `data_vHeight`?** Because `updateRoomObjFromTrNode()`'s patch branch (the map-hit code that runs when an item is already in `roomObjItemsMap`) does NOT mirror `data_vHeight` from the Konva node back into the roomObj item — only the push branch carries `data_vHeight` forward via the initial `attrs`. A Konva-node-only `data_vHeight` default in `insertTable()` would be lost on the very next canvasToJson, leaving the Details panel showing a blank Height field with the room-height placeholder. These defaults apply on Equipment and Quick Add insertion and on `.vrc.json` / URL / WD import paths. |
 | Menu placement | Cone is defined as a shape in `js/items/objects/shapes.js` with URL key `WQ`. The shape type goes under Walls / Objects. |
@@ -1406,9 +1406,9 @@ the wire-shape table and additional context on the coordinate model.
   blank or 0 means no override (regular spacing from the edge, exactly
   as before). Stored only when > 0; blanking the Details input deletes
   the attr.
-- Both grid fields are stored in the **current unit** (like cone's
-  `data_radius2`); `convertMetersFeet()` / `convertItemUnitBasedOnRatio()`
-  / `convertToMeters()` toggle them. Defaults are unit-aware (feet → 2/4,
+- All four grid fields are stored in the **current unit**. The shared
+  `VRC.util.itemMeasurements` rules in `js/util/units.js` convert them.
+  Defaults are unit-aware (feet → 2/4,
   meters → 0.6/1.2), seeded in `insertItemFromMenu()` so they survive the
   first `canvasToJson` cycle.
 - Grid lines are a fixed **24 mm** wide: canvas `strokeWidth = 0.024 *
@@ -1460,9 +1460,10 @@ attrs on blank / 0 (unlike gridWidth/Length, which only overwrite).
 ### Grid setting persistence
 
 `insertTable()` initializes the grid dimensions when drawing. The shared
-settings in `js/items/itemNodeData.js` handle sync and copy. All four
-fields are walked by `convertItemUnitBasedOnRatio()` and `convertToMeters()`,
-and by the `data.vrc.ceilingGrids[]` meters whitelist on WD export.
+settings in `js/items/itemNodeData.js` handle sync and copy.
+`VRC.util.itemMeasurements` converts the four dimensions for the editor,
+WD geometry, and `data.vrc.ceilingGrids[]` metadata. See
+`notes/WORKSPACE_DESIGNER.md` for precision and legacy numeric handling.
 
 ### URL encoding
 New item prefix `WS`. Two 2-char per-item codes gated on
@@ -1714,10 +1715,9 @@ custom `sceneFunc` with an explicit `hitFunc`.
 
 `insertTable()` clones the window array when drawing the wall.
 `js/items/itemNodeData.js` clones it for canvas sync and clipboard copy.
-The clipboard assigns a fresh ID to each copied window. The four numeric
-fields (`distFromLeft`, `width`, `height`, `baseZ`) are scaled by
-`convertItemUnitBasedOnRatio()` for the feet/meters toggle and by
-`convertToMeters()` for WD export.
+The clipboard assigns a fresh ID to each copied window.
+`VRC.util.itemMeasurements` scales the four opening dimensions for the
+editor, WD geometry, and `data.vrc.customWindowWalls[]` metadata.
 
 ### Orphaned records after shortening the wall (export-time pruning only)
 

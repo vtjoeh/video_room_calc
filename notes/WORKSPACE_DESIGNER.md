@@ -439,6 +439,24 @@ Each grid-line box in `customObjects[]`:
 | inherited | `data_layerId` / `data_groupId` / `data_customItemId` / `data_hiddenInDesigner` from the parent |
 | `color` / `opacity` | emitted only when the parent `data_fill` is set and NOT black (`#000000` / `black`); otherwise omitted so WD renders the default grey. `opacity` rides along whenever set |
 
+### Measurement conversion
+
+`VRC.util.itemMeasurements` in [units.js](../js/util/units.js) owns the
+cone's secondary radius, the four grid dimensions, and the four dimensions
+of each Custom Window Wall opening.
+
+| Caller | Precision | Numeric handling |
+|--------|-----------|------------------|
+| Editor unit toggle and cross-unit paste | Round to hundredths | Coerce legacy numeric strings, blanks, and null. Leave values that become NaN as stored. |
+| Workspace Designer geometry | Keep full precision | Same coercion as the editor |
+| Grid and window wall round-trip metadata | Round to hundredths, including source rooms already in meters | Scale only numbers. Preserve strings and other values as stored. |
+
+For example, 3.125 ft becomes 0.95 m in the editor and metadata, and
+approximately 0.9525 m in Workspace Designer geometry. Both export paths
+scale cloned records. Opening IDs and other record fields are preserved.
+Run `node scripts/check-item-measurement-units.cjs` from the repo root to
+check the captured outputs.
+
 ### Implementation cross-reference
 
 | Concern | Location |

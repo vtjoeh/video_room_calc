@@ -14,6 +14,37 @@ window.VRC.util = window.VRC.util || {};
 (function () {
     const util = window.VRC.util;
 
+    const ceilingGridFields = ['data_firstGridWidth', 'data_firstGridLength', 'data_gridWidth', 'data_gridLength'];
+    const itemMeasurementFields = ['data_radius2', ...ceilingGridFields];
+    const windowOpeningFields = ['distFromLeft', 'width', 'height', 'baseZ'];
+
+    function scaleFields(record, fields, ratio, { coerce, round }) {
+        for (const field of fields) {
+            if (!(field in record)) continue;
+            const value = record[field];
+            if (coerce ? isNaN(value) : typeof value !== 'number') continue;
+
+            const scaled = value * ratio;
+            record[field] = round ? round(scaled) : scaled;
+        }
+    }
+
+    function scaleWindowOpenings(item, ratio, options) {
+        if (!Array.isArray(item.data_customWindows)) return;
+        item.data_customWindows.forEach(opening => scaleFields(opening, windowOpeningFields, ratio, options));
+    }
+
+    util.itemMeasurements = {
+        scale(item, ratio, options) {
+            scaleFields(item, itemMeasurementFields, ratio, options);
+            scaleWindowOpenings(item, ratio, options);
+        },
+        scaleCeilingGrid(item, ratio, options) {
+            scaleFields(item, ceilingGridFields, ratio, options);
+        },
+        scaleWindowOpenings,
+    };
+
     /* On inputs.  Changes 5 ft 6 in to 5.5 ft.  Or 1 m to 3.28 ft. Or 10' 6" to 10.5. */
     util.convertToUnit = function convertToUnit(input) {
 
@@ -159,31 +190,7 @@ window.VRC.util = window.VRC.util || {};
                 item.data_roomHeight = round(item.data_roomHeight * ratio);
             }
 
-            if ('data_radius2' in item && !isNaN(item.data_radius2)) {
-                item.data_radius2 = item.data_radius2 * ratio;
-            }
-
-            if ('data_firstGridWidth' in item && !isNaN(item.data_firstGridWidth)) {
-                item.data_firstGridWidth = item.data_firstGridWidth * ratio;
-            }
-            if ('data_firstGridLength' in item && !isNaN(item.data_firstGridLength)) {
-                item.data_firstGridLength = item.data_firstGridLength * ratio;
-            }
-            if ('data_gridWidth' in item && !isNaN(item.data_gridWidth)) {
-                item.data_gridWidth = item.data_gridWidth * ratio;
-            }
-
-            if ('data_gridLength' in item && !isNaN(item.data_gridLength)) {
-                item.data_gridLength = item.data_gridLength * ratio;
-            }
-
-            if (Array.isArray(item.data_customWindows)) {
-                item.data_customWindows.forEach(w => {
-                    ['distFromLeft', 'width', 'height', 'baseZ'].forEach(f => {
-                        if (f in w && !isNaN(w[f])) w[f] = w[f] * ratio;
-                    });
-                });
-            }
+            util.itemMeasurements.scale(item, ratio, { coerce: true, round: null });
 
             if ('tblRectRadius' in item) {
                 item.tblRectRadius = round(item.tblRectRadius * ratio);

@@ -124,7 +124,7 @@ before IndexedDB hydration. The app runs without a build step.
 | --- | --- |
 | [`js/util/browser.js`](../js/util/browser.js) | Browser detection and lazy script loading. |
 | [`js/util/geometry.js`](../js/util/geometry.js) | Shared geometry helpers. |
-| [`js/util/units.js`](../js/util/units.js) | Convert room units, dimensions, and display values. |
+| [`js/util/units.js`](../js/util/units.js) | Convert room units, dimensions, and display values. Own cone, ceiling grid, and Custom Window Wall measurement conversion. |
 | [`js/util/values.js`](../js/util/values.js) | Shared value comparison and numeric helpers. |
 
 ## Workspace Designer import contract

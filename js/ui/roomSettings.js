@@ -346,31 +346,7 @@ function convertItemUnitBasedOnRatio(item, ratio) {
         item.height = round(chairRowCount * getChairSpacing(item, roomObj.unit));
     }
 
-    if ('data_radius2' in item && !isNaN(item.data_radius2)) {
-        item.data_radius2 = round(item.data_radius2 * ratio);
-    }
-
-    if ('data_firstGridWidth' in item && !isNaN(item.data_firstGridWidth)) {
-        item.data_firstGridWidth = round(item.data_firstGridWidth * ratio);
-    }
-    if ('data_firstGridLength' in item && !isNaN(item.data_firstGridLength)) {
-        item.data_firstGridLength = round(item.data_firstGridLength * ratio);
-    }
-    if ('data_gridWidth' in item && !isNaN(item.data_gridWidth)) {
-        item.data_gridWidth = round(item.data_gridWidth * ratio);
-    }
-
-    if ('data_gridLength' in item && !isNaN(item.data_gridLength)) {
-        item.data_gridLength = round(item.data_gridLength * ratio);
-    }
-
-    if (Array.isArray(item.data_customWindows)) {
-        item.data_customWindows.forEach(w => {
-            ['distFromLeft', 'width', 'height', 'baseZ'].forEach(f => {
-                if (f in w && !isNaN(w[f])) w[f] = round(w[f] * ratio);
-            });
-        });
-    }
+    window.VRC.util.itemMeasurements.scale(item, ratio, { coerce: true, round });
 
     if ('tblRectRadiusRight' in item) {
         item.tblRectRadiusRight = round(item.tblRectRadiusRight * ratio);

@@ -159,11 +159,12 @@
                 if (!it || it.data_deviceid !== 'ceilingGrid') return;
 
                 const exported = structuredClone(it);
-                ['x', 'y', 'width', 'height', 'data_zPosition', 'data_gridWidth', 'data_gridLength', 'data_firstGridWidth', 'data_firstGridLength', 'data_vHeight'].forEach(f => {
+                ['x', 'y', 'width', 'height', 'data_zPosition', 'data_vHeight'].forEach(f => {
                     if (typeof exported[f] === 'number') {
                         exported[f] = context.round(exported[f] * cgRatio);
                     }
                 });
+                window.VRC.util.itemMeasurements.scaleCeilingGrid(exported, cgRatio, { coerce: false, round: context.round });
                 const cgLayerId = exported.data_layerId;
                 if (cgLayerId && cgLayerId !== '0' && roomObj.layers) {
                     const cgLayer = roomObj.layers.find(l => l.layerid === cgLayerId);
@@ -193,13 +194,7 @@
                         exported[f] = context.round(exported[f] * cwRatio);
                     }
                 });
-                if (Array.isArray(exported.data_customWindows)) {
-                    exported.data_customWindows.forEach(w => {
-                        ['distFromLeft', 'width', 'height', 'baseZ'].forEach(f => {
-                            if (typeof w[f] === 'number') w[f] = context.round(w[f] * cwRatio);
-                        });
-                    });
-                }
+                window.VRC.util.itemMeasurements.scaleWindowOpenings(exported, cwRatio, { coerce: false, round: context.round });
                 const cwLayerId = exported.data_layerId;
                 if (cwLayerId && cwLayerId !== '0' && roomObj.layers) {
                     const cwLayer = roomObj.layers.find(l => l.layerid === cwLayerId);
