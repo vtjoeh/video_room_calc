@@ -1,12 +1,20 @@
 /* Undo and redo snapshots and history navigation. */
 
+function requiredButton(id: string): HTMLButtonElement {
+    const element = document.getElementById(id);
+    if (!(element instanceof HTMLButtonElement)) throw new Error(`Expected button element #${id}`);
+    return element;
+}
+
 /* True iff obj.items has any entries (flat array or legacy buckets). */
-function roomObjHasAnyItems(obj) {
-    if (!obj || !obj.items) return false;
-    if (Array.isArray(obj.items)) return obj.items.length > 0;
-    for (const key in obj.items) {
-        if (!Object.prototype.hasOwnProperty.call(obj.items, key)) continue;
-        const arr = obj.items[key];
+function roomObjHasAnyItems(value: unknown): boolean {
+    if (!isRecord(value) || !value.items) return false;
+    const items = value.items;
+    if (Array.isArray(items)) return items.length > 0;
+    if (!isRecord(items)) return false;
+    for (const key in items) {
+        if (!Object.prototype.hasOwnProperty.call(items, key)) continue;
+        const arr = items[key];
         if (Array.isArray(arr) && arr.length > 0) return true;
     }
     return false;
@@ -21,7 +29,7 @@ function reloadLastNonEmptyDesign() {
 }
 
 /* Undo/redo restore: incremental patch when safe, else full drawRoom(). */
-function restoreSnapshotToCanvas(prev, next) {
+function restoreSnapshotToCanvas(prev: RoomObject, next: RoomObject): void {
     const undoApply = window.VRC && window.VRC.undoApply;
     const fallback = !undoApply || undoApply.requiresFullRedraw(prev, next);
 
@@ -42,7 +50,7 @@ function restoreSnapshotToCanvas(prev, next) {
     /* Backfill missing overlaysVisible before any reader touches it. */
     ensureOverlaysVisibleDefaulted(roomObj);
     /* Defensive: strip duplicate item ids from a poisoned snapshot BEFORE materialising Konva nodes, else they survive as phantoms in canvasNodesMap / roomObjItemsMap. */
-    VRC.state.roomItems.dedupe(roomObj);
+    VRC.state.roomItems?.dedupe(roomObj);
     unit = roomObj.unit;
 
     if (fallback) {
@@ -56,7 +64,7 @@ function restoreSnapshotToCanvas(prev, next) {
     }
 }
 
-function btnUndoClicked() {
+function btnUndoClicked(): void {
 
     if (!(polyBuilderMode === 'none' || polyBuilderMode === '')) {
         closeAllDialogModals();
@@ -82,9 +90,12 @@ function btnUndoClicked() {
 
     if (undoArray.length > 0) {
         const movedEntry = undoArray.pop();
+        if (movedEntry === undefined) return;
         redoArray.push(movedEntry);
         const prev = roomObj;
-        const next = structuredClone(undoArray[undoArray.length - 1]);
+        const snapshot = undoArray[undoArray.length - 1];
+        if (!isRoomSnapshot(snapshot)) return;
+        const next = structuredClone(snapshot);
         restoreSnapshotToCanvas(prev, next);
 
         /* Zoomed into a Room Part: once undo resurfaces the entry that was on top at zoom-in (every in-room edit reversed), return to the full floor plan so the user sees it. dontSaveUndo=true keeps the redo stack intact. */
@@ -111,7 +122,7 @@ function btnUndoClicked() {
     }
 }
 
-function btnRedoClicked() {
+function btnRedoClicked(): void {
 
     if (!(polyBuilderMode === 'none' || polyBuilderMode === '')) {
         closeAllDialogModals();
@@ -124,9 +135,12 @@ function btnRedoClicked() {
 
     if (redoArray.length > 0) {
         const movedEntry = redoArray.pop();
+        if (movedEntry === undefined) return;
         undoArray.push(movedEntry);
         const prev = roomObj;
-        const next = structuredClone(undoArray[undoArray.length - 1]);
+        const snapshot = undoArray[undoArray.length - 1];
+        if (!isRoomSnapshot(snapshot)) return;
+        const next = structuredClone(snapshot);
         restoreSnapshotToCanvas(prev, next);
         setTimeout(() => {
             createShareableLink();
@@ -151,20 +165,20 @@ function enableBtnUndoRedo() {
     const zoomUndoAvailable = isActiveRoomPart && activeRoomPartItem
         && (undoArray.length ? undoArray[undoArray.length - 1] : null) === roomPartZoomUndoBaselineEntry;
     if (undoArray.length > 1 || zoomUndoAvailable) {
-        document.getElementById('btnUndo').disabled = false;
+        requiredButton('btnUndo').disabled = false;
     } else {
-        document.getElementById('btnUndo').disabled = true;
+        requiredButton('btnUndo').disabled = true;
     }
     if (redoArray.length > 0) {
-        document.getElementById('btnRedo').disabled = false;
+        requiredButton('btnRedo').disabled = false;
     } else {
-        document.getElementById('btnRedo').disabled = true;
+        requiredButton('btnRedo').disabled = true;
     }
 }
 
-function saveToUndoArray() {
+function saveToUndoArray(): void {
 
-    let strUndoArrayLastItem;
+    let strUndoArrayLastItem: string;
     let roomObj2 = structuredClone(roomObj);
     delete roomObj2.backgroundImageFile;
 
@@ -181,6 +195,7 @@ function saveToUndoArray() {
 
     let pushedNewEntry = false;
     let trNodesOnlyChange = false;
+    const previousSnapshot = undoArray[undoArray.length - 1];
 
     /* Dedup: exact match noop; selection-only preserves redo; else push+clear redo. */
     if (strRoomObj === strUndoArrayLastItem) {
@@ -189,7 +204,8 @@ function saveToUndoArray() {
         undoArray.length > 0 &&
         window.VRC &&
         window.VRC.undoApply &&
-        window.VRC.undoApply.isOnlyTrNodesChanged(roomObj2, undoArray[undoArray.length - 1])
+        isRoomSnapshot(previousSnapshot)
+        && window.VRC.undoApply.isOnlyTrNodesChanged(roomObj2, previousSnapshot)
     ) {
         trNodesOnlyChange = true;
     } else {

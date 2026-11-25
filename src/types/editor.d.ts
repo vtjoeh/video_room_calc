@@ -84,6 +84,11 @@ interface VrcCustomItemLibraryApi {
     hydrateLibraryIds(store: StartupIdbStore | undefined, onChange: () => void): void;
 }
 
+interface VrcUndoApplyApi {
+    requiresFullRedraw(previous: RoomObject, next: RoomObject): boolean;
+    isOnlyTrNodesChanged(next: RoomObject, previous: RoomObject): boolean;
+}
+
 interface LayeredItemRecord {
     data_layerId?: string;
 }
@@ -102,6 +107,7 @@ interface RoomBackgroundImage {
     rotation?: number;
     name?: string;
     opacity?: number;
+    bgImageId?: string;
 }
 
 interface RoomObject {
@@ -168,6 +174,7 @@ interface VrcNamespace {
         customItemLibrary: VrcCustomItemLibraryApi;
         [key: string]: unknown;
     };
+    undoApply?: VrcUndoApplyApi;
     io: {
         shareableUrlValues?: VrcShareableUrlValuesApi;
         workspaceDesignerRoomMetadata?: WorkspaceDesignerRoomMetadataApi;
@@ -206,7 +213,7 @@ interface Window {
 }
 
 declare let roomObj: RoomObject;
-declare const unit: RoomUnit;
+declare let unit: RoomUnit;
 declare const activeRoomX: number;
 declare const activeRoomY: number;
 declare const activeRoomWidth: number;
@@ -221,6 +228,6 @@ declare function setItemForLocalStorage(key: string, value: string): void;
 declare function updateFeetMetersToggleBtn(): void;
 declare function getNumberValue(id: string): number;
 declare function convertItemUnitBasedOnRatio<T extends Record<string, unknown>>(item: T, ratio: number): T;
-declare function drawRoom(fullRedraw: boolean): void;
+declare function drawRoom(fullRedraw: boolean, preserveSelection?: boolean, skipSomething?: boolean): void;
 declare function isWallChairs(deviceId: string): boolean;
 declare function isRoomPart(deviceId: string): boolean;

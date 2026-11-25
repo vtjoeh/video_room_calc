@@ -6,6 +6,11 @@ interface UndoRedoHydrationState {
 
 interface StartupIdbStore {
     hydrateUndoRedoFromIdb(): Promise<UndoRedoHydrationState>;
+    undoPopLast(): Promise<void>;
+    undoAdd(snapshot: unknown): Promise<void>;
+    redoPopLast(): Promise<void>;
+    redoAdd(snapshot: unknown): Promise<void>;
+    redoClearAll(): Promise<void>;
 }
 
 interface Window {
@@ -43,3 +48,18 @@ declare function addEventUpdateItemsDropDown(): void;
 declare function makeButtonsVisible(): void;
 declare function updateRemoveDefaultWallsCheckBox(): void;
 declare function updateModeStatusBadge(): void;
+declare let undoArrayTimer: ReturnType<typeof setTimeout>;
+declare let polyBuilderMode: string;
+declare let activeRoomPartItem: PlacedItemRecord | null;
+declare let roomPartZoomUndoBaselineEntry: unknown;
+declare const maxUndoArrayLength: number;
+declare function migrateLegacyCeilingKitMounts(room: RoomObject): void;
+declare function applyRoomObjDelta(previous: RoomObject, next: RoomObject): void;
+declare function applyMultiRoomModeUi(): void;
+declare function closeAllDialogModals(): void;
+declare function updateItem(): void;
+declare function showUndoRedoRoomOs(): void;
+declare function showEntireFloor(saveUndo: boolean): void;
+declare function createShareableLink(): void;
+declare function enableBtnUndoRedo(): void;
+declare function postMessageToWorkspace(): void;
