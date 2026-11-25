@@ -236,7 +236,7 @@ function isUndoApplyRecord(value: unknown): value is Record<string, unknown> {
      * sides. */
     /* Stringify with numeric snap to 2 decimal places. Item x/y/width/
      * height/rotation are stored at the URL encoder's 0.01-unit / 0.1°
-     * precision (see encodeItem in js/io/shareableUrl.js), but
+     * precision (see encodeItem in src/js/io/shareableUrl.ts), but
      * legacy undoArray entries hydrated from IndexedDB, unit-converted
      * values (m <-> ft via 3.28084), and various Konva-derived
      * recomputations can land tiny float-precision artifacts in

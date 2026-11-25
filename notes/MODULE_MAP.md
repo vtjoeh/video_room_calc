@@ -124,7 +124,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/io/inventory.ts`](../src/js/io/inventory.ts) | Strictly checked equipment inventory grouping and CSV export. Compiles to `build/js/io/inventory.js`. |
 | [`src/js/io/roomFile.ts`](../src/js/io/roomFile.ts) | Read untrusted uploads, route file formats, and build VRC save payloads. Compiles to `build/js/io/roomFile.js`. |
 | [`js/io/shareableLink.js`](../js/io/shareableLink.js) | Share link creation, URL loading and application state wiring. |
-| [`js/io/shareableUrl.js`](../js/io/shareableUrl.js) | Parse the compact token stream and encode room and item records. |
+| [`src/js/io/shareableUrl.ts`](../src/js/io/shareableUrl.ts) | Parse the compact token stream and encode room and item records. Compiles to `build/js/io/shareableUrl.js`. |
 | [`js/io/shareableUrlState.js`](../js/io/shareableUrlState.js) | Apply decoded room and item fields and rebuild bundle membership. |
 | [`src/js/io/shareableUrlValues.ts`](../src/js/io/shareableUrlValues.ts) | Encode and decode compound fields such as wall settings and custom windows. Compiles to `build/js/io/shareableUrlValues.js`. |
 | [`js/io/workspaceDesignerBridge.js`](../js/io/workspaceDesignerBridge.js) | Workspace Designer document workflows, messaging and live previews. |
@@ -211,7 +211,7 @@ in sync when adding or moving an eager script.
 38. `src/js/items/menuItemsAndMessages.ts` → `build/js/items/menuItemsAndMessages.js`
 39. `js/io/workspaceDesignerImport.js`
 40. `src/js/io/shareableUrlValues.ts` → `build/js/io/shareableUrlValues.js`
-41. `js/io/shareableUrl.js`
+41. `src/js/io/shareableUrl.ts` → `build/js/io/shareableUrl.js`
 42. `js/io/shareableUrlState.js`
 43. `src/js/io/workspaceDesignerRoomMetadata.ts` → `build/js/io/workspaceDesignerRoomMetadata.js`
 44. `js/io/workspaceDesignerExport.js`

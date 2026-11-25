@@ -183,6 +183,7 @@ interface VrcNamespace {
     };
     undoApply?: VrcUndoApplyApi;
     io: {
+        shareableUrl?: VrcShareableUrlApi;
         shareableUrlValues?: VrcShareableUrlValuesApi;
         workspaceDesignerRoomMetadata?: WorkspaceDesignerRoomMetadataApi;
         [key: string]: unknown;

@@ -58,7 +58,7 @@ video_room_calculator/
 │   ├── io/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
 │   │   ├── shareableUrlValues.ts # ?x= point, room-part wall, RGB, and custom-window value codecs (window.VRC.io.shareableUrlValues)
-│   │   ├── shareableUrl.js # ?x= token parser, room header, item, room surface, and L/H/J block encoders (window.VRC.io.shareableUrl)
+│   │   ├── shareableUrl.ts # ?x= token parser, room header, item, room surface, and L/H/J block encoders (compiled to build/js/io/shareableUrl.js)
 │   │   ├── shareableUrlState.js # ?x= room and per-item mapping plus Group and Custom Item membership reconciliation (window.VRC.io.shareableUrlState)
 │   │   ├── workspaceDesignerRoomMetadata.ts # VRC-only WD room metadata serialization
 │   │   └── workspaceDesignerExport.js # WD text, display, table, furniture, and wall object encoding (window.VRC.io.workspaceDesignerExport)
@@ -3159,7 +3159,7 @@ Room-level prefixes: `A` (unit/version), `B` (visibility flags),
 `C~ver~` (author version), `D`/`E`/`F`/`G` (walls), `L{n}` (layers),
 `H{n}` (groups), and `J{n}` (Custom Items). The room header, `D`/`E`/`F`/`G`
 room surface, `L`/`H`/`J` entity block, and item token encoders live in
-`js/io/shareableUrl.js`; remaining room URL composition and decode state
+`src/js/io/shareableUrl.ts`; remaining room URL composition and decode state
 mapping live in `js/io/shareableLink.js` and `js/io/shareableUrlState.js`.
 
 See `notes/URL_ENCODING.md` for the full attribute table, the
