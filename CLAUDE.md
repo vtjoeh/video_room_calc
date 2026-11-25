@@ -57,7 +57,7 @@ video_room_calculator/
 │   ├── idbStorage.js        # IndexedDB wrapper (undo/redo + bg image library + VRC Custom Item Library)
 │   ├── io/
 │   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
-│   │   ├── shareableUrlValues.js # ?x= point, room-part wall, RGB, and custom-window value codecs (window.VRC.io.shareableUrlValues)
+│   │   ├── shareableUrlValues.ts # ?x= point, room-part wall, RGB, and custom-window value codecs (window.VRC.io.shareableUrlValues)
 │   │   ├── shareableUrl.js # ?x= token parser, room header, item, room surface, and L/H/J block encoders (window.VRC.io.shareableUrl)
 │   │   ├── shareableUrlState.js # ?x= room and per-item mapping plus Group and Custom Item membership reconciliation (window.VRC.io.shareableUrlState)
 │   │   ├── workspaceDesignerRoomMetadata.js # VRC-only WD room metadata serialization
@@ -1787,7 +1787,7 @@ blob cost ~150–250+ chars PER RECORD — full UUID, JSON punctuation,
 spelled-out field/type names — the dominant contributor to a Custom
 Window Wall shareable link's length). `encodeCustomWindowsCompact()` /
 `decodeCustomWindowsToken()` / `decodeCustomWindowsCompact()` (js/
-js/io/shareableUrlValues.js, next to `hexToUrlRgb()`/`urlRgbToHex()`) implement it.
+src/js/io/shareableUrlValues.ts, next to `hexToUrlRgb()`/`urlRgbToHex()`) implement it.
 Mimics the outer `x=` link's own conventions: each record is a
 self-delimiting UPPERCASE type letter (`W`=window, `F`=windowFrame/
 "Open Window", `D`=doorFrame/"Open Doorway") followed by the IMPLICIT

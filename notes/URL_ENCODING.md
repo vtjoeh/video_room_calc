@@ -11,7 +11,7 @@ per-item token encoder, and entity block encoder live in
 `encodeRoomEntityBlocks()`. The app passes `encodeItem()` an explicit context
 containing the catalogue, unit, URL reference maps, and conversion helpers.
 Point, room-part wall, URL RGB, and compact custom-window value codecs live in
-`js/io/shareableUrlValues.js`, injected into the encoder and decoder workflows.
+`src/js/io/shareableUrlValues.ts`, injected into the encoder and decoder workflows.
 The room entity encoder returns the `L`, `H`, and `J` blocks plus their
 reference maps. `VRC.io.shareableUrlState.applyRoomEntityToken()` maps room
 header, visibility, wall, layer, Group, and Custom Item records.
@@ -320,7 +320,7 @@ needs no `encodeURIComponent`/`+`-escaping at all — a further
 simplification over the old blob, which had to round-trip through
 `replaceAll('%20', '+')` on encode and the reverse on decode.
 
-**Backward compatibility**: `decodeCustomWindowsToken()` (js/io/shareableUrlValues.js,
+**Backward compatibility**: `decodeCustomWindowsToken()` (src/js/io/shareableUrlValues.ts,
 near `hexToUrlRgb()`) auto-detects which format a `cw` value is in —
 the legacy JSON blob always decodes to a string starting with `[`; the
 compact format always starts with an uppercase `W`/`F`/`D`. Links

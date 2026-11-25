@@ -122,7 +122,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/io/shareableLink.js`](../js/io/shareableLink.js) | Share link creation, URL loading and application state wiring. |
 | [`js/io/shareableUrl.js`](../js/io/shareableUrl.js) | Parse the compact token stream and encode room and item records. |
 | [`js/io/shareableUrlState.js`](../js/io/shareableUrlState.js) | Apply decoded room and item fields and rebuild bundle membership. |
-| [`js/io/shareableUrlValues.js`](../js/io/shareableUrlValues.js) | Encode and decode compound fields such as wall settings and custom windows. |
+| [`src/js/io/shareableUrlValues.ts`](../src/js/io/shareableUrlValues.ts) | Encode and decode compound fields such as wall settings and custom windows. Compiles to `build/js/io/shareableUrlValues.js`. |
 | [`js/io/workspaceDesignerBridge.js`](../js/io/workspaceDesignerBridge.js) | Workspace Designer document workflows, messaging and live previews. |
 | [`js/io/workspaceDesignerExport.js`](../js/io/workspaceDesignerExport.js) | Encode individual Workspace Designer primitives. |
 | [`js/io/workspaceDesignerExportChildren.js`](../js/io/workspaceDesignerExportChildren.js) | Build derived Workspace Designer objects for parent devices, grids, custom walls, and Room Parts. |
@@ -206,7 +206,7 @@ in sync when adding or moving an eager script.
 37. `js/items/certifiedDisplays.js`
 38. `js/items/menuItemsAndMessages.js`
 39. `js/io/workspaceDesignerImport.js`
-40. `js/io/shareableUrlValues.js`
+40. `src/js/io/shareableUrlValues.ts` → `build/js/io/shareableUrlValues.js`
 41. `js/io/shareableUrl.js`
 42. `js/io/shareableUrlState.js`
 43. `js/io/workspaceDesignerRoomMetadata.js`

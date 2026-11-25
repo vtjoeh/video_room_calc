@@ -3,7 +3,7 @@
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "build": "tsc --project tsconfig.json",
-    "test": "npm run build && node scripts/check-item-measurement-units.cjs && node scripts/check-item-node-data.cjs && node scripts/check-item-kinds.cjs && node scripts/check-catalog.cjs",
+    "test": "npm run build && node scripts/check-item-measurement-units.cjs && node scripts/check-item-node-data.cjs && node scripts/check-item-kinds.cjs && node scripts/check-catalog.cjs && node scripts/check-shareable-url-values.cjs",
     "test:measurement": "npm run build && node scripts/check-item-measurement-units.cjs"
   },
   "devDependencies": {
