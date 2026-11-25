@@ -15,6 +15,7 @@ interface CatalogDefinition {
     defaultTilt?: number;
     displayOffSetY?: number;
     diagonalInches?: number;
+    mounts?: Array<string | Record<string, unknown>>;
     parentGroup?: CatalogCategory;
     type?: string;
     cameraParent?: string;

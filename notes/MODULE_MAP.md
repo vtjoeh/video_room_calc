@@ -221,7 +221,7 @@ in sync when adding or moving an eager script.
 50. `js/render/customItemThumbnail.js`
 51. `src/js/render/customItemMenu.ts` → `build/js/render/customItemMenu.js`
 52. `src/js/util/units.ts` → `build/js/util/units.js`
-53. `js/migrations/ceilingKitMounts.js`
+53. `src/js/migrations/ceilingKitMounts.ts` → `build/js/migrations/ceilingKitMounts.js`
 54. `js/undoApply.js`
 55. `js/idbStorage.js`
 56. `src/js/templates.ts` → `build/js/templates.js`

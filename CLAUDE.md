@@ -51,7 +51,7 @@ video_room_calculator/
 │   ├── util/
 │   │   └── units.ts         # convertToUnit / convertToMeters / convertMetersFeet (compiled to build/js/util/units.js)
 │   ├── migrations/
-│   │   ├── ceilingKitMounts.js # Legacy ceiling-kit mount normalization (window.VRC.migrations)
+│   │   ├── ceilingKitMounts.ts # Legacy ceiling-kit mount normalization (compiled to build/js/migrations/ceilingKitMounts.js)
 │   │   └── legacyItemsShape.ts # Legacy bucketed items migration (compiled and lazy-loaded)
 │   ├── undoApply.js         # VRC.undoApply diff helpers for incremental undo/redo restore (Konva-free; see "Incremental undo/redo restore" below)
 │   ├── idbStorage.js        # IndexedDB wrapper (undo/redo + bg image library + VRC Custom Item Library)
