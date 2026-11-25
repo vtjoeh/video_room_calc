@@ -310,7 +310,7 @@ The next five live inside `layerTransform` as `Konva.Group`s, not as their own `
    the flat `roomObj.items` array.
 4. `copyToCanvasClipBoard()` reads the node for copy, paste, and duplicate.
 
-Start in `js/items/itemNodeData.js` for optional placed-item settings such as
+Start in `src/js/items/itemNodeData.ts` for optional placed-item settings such as
 fill, opacity, font size, display and speaker inputs, and Room Part defaults.
 Its field list drives node writes, reads for both new records and the
 clipboard, and updates to existing records. A missing resettable field on
@@ -493,7 +493,7 @@ the WD 3D view ignores it, but it round-trips through WD JSON as the
 vrc-prefixed `vrcLineType` attr (consumed + stripped on import so it
 never leaks into `data_labelField`). URL: 2-char `lt` code (`lt1` =
 solid), decoder gated on the device-def flag. The shared settings in
-`js/items/itemNodeData.js` persist the override. `#itemLineTypeDiv` is in both group-details
+`src/js/items/itemNodeData.ts` persist the override. `#itemLineTypeDiv` is in both group-details
 `hideIds` lists. Footgun: the deselect restore in
 `removeShadingTrNodes()` re-applies the device-def `dash` to the live
 node; it must stay line-type aware (`node.data_lineType === 'solid' ?
@@ -606,7 +606,7 @@ a `colors:` array (dropdown) or `configurableColor: true` (free hex).
 
 ### Persistence of fill and opacity
 
-`js/items/itemNodeData.js` mirrors these overrides to both renderers,
+`src/js/items/itemNodeData.ts` mirrors these overrides to both renderers,
 reads them for canvas sync and clipboard, and clears them from existing
 items after Reset. The procedural renderer applies the visible fill and
 opacity with each shape's defaults.
@@ -1460,7 +1460,7 @@ attrs on blank / 0 (unlike gridWidth/Length, which only overwrite).
 ### Grid setting persistence
 
 `insertTable()` initializes the grid dimensions when drawing. The shared
-settings in `js/items/itemNodeData.js` handle sync and copy.
+settings in `src/js/items/itemNodeData.ts` handle sync and copy.
 `VRC.util.itemMeasurements` converts the four dimensions for the editor,
 WD geometry, and `data.vrc.ceilingGrids[]` metadata. See
 `notes/WORKSPACE_DESIGNER.md` for precision and legacy numeric handling.
@@ -1576,7 +1576,7 @@ default to Single Screen).
 
 ### Certified display index persistence
 
-`js/items/itemNodeData.js` handles the index when rendering, syncing, or
+`src/js/items/itemNodeData.ts` handles the index when rendering, syncing, or
 copying a display. A cleared index is removed from the saved item.
 
 ### URL encoding — the 2-char `cd` code
@@ -1714,7 +1714,7 @@ custom `sceneFunc` with an explicit `hitFunc`.
 ### Window persistence and unit conversion
 
 `insertTable()` clones the window array when drawing the wall.
-`js/items/itemNodeData.js` clones it for canvas sync and clipboard copy.
+`src/js/items/itemNodeData.ts` clones it for canvas sync and clipboard copy.
 The clipboard assigns a fresh ID to each copied window.
 `VRC.util.itemMeasurements` scales the four opening dimensions for the
 editor, WD geometry, and `data.vrc.customWindowWalls[]` metadata.
@@ -2341,7 +2341,7 @@ validated against AVIXA's published example: 75″ 16:9 → IH 36.8″, FV
 | `data_aspectRatio` | 1.78 (16:9) | 2.33 = 21:9, 1.33 = 4:3 |
 | `data_eyeLevel` | 1.2 m / 3.94 ft (AVIXA seated) | current-unit value; standing = 1.5 m; converted by `convertItemUnitBasedOnRatio()` |
 
-CV/FV/IH/IW are derived. `js/items/itemNodeData.js` stores the three
+CV/FV/IH/IW are derived. `src/js/items/itemNodeData.ts` stores the three
 user overrides when rendering, syncing, and copying.
 
 ### URL encoding — 2-char codes (parsed like `ll`/`cd`), gated on the device id
@@ -2469,7 +2469,7 @@ hardcoded specs, so existing rooms render identically.
   `convertItemUnitBasedOnRatio`), `data_speakerDeg`,
   `data_speakerConeAngle`, `data_speakerSensitivity`,
   `data_speakerPower`, `data_speakerTargetSpl`. The shared field list in
-  `js/items/itemNodeData.js` handles render, sync, and clipboard copy.
+  `src/js/items/itemNodeData.ts` handles render, sync, and clipboard copy.
 - **Resolve/derive**: `speakerResolveSettings(src)` /
   `speakerComputeGeometry(src)` (next to the DISCAS helpers; ear-level
   presets reuse `discasEyeLevelDefault/Standing`). The `speaker~`
@@ -3127,7 +3127,7 @@ The pattern is now centralized:
 1. Add the device-def with `family: 'wdText'` and (typically) a unique
    2-char URL key.
 2. Add the device id to `isTextItem(deviceId)` in
-   `js/items/itemKinds.js`.
+   `src/js/items/itemKinds.ts`.
 3. Add the device id to the `insertTable()` text branch with the
    appropriate tag fill / opacity override.
 4. The annotation type goes in Walls / Objects by default. Set the entry's `equipment` options if it needs special placement.

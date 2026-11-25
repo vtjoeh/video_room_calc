@@ -28,7 +28,8 @@ available. `js/main.js` starts hydration after those initializers finish.
 Format and catalog modules expose their interfaces on `window.VRC`. Prefer
 passing explicit data for new rules that do not need the live editor. Work
 that changes editor startup should preserve registration order, especially
-before IndexedDB hydration. The app runs without a build step.
+before IndexedDB hydration. Migrated TypeScript compiles before the static app
+is served; the browser still runs classic scripts without a server runtime.
 
 ## Ownership
 
@@ -49,7 +50,7 @@ before IndexedDB hydration. The app runs without a build step.
 | [`js/items/catalog.js`](../js/items/catalog.js) | Register types, build ID and URL lookups, and preserve rendering groups and saved catalog order. |
 | [`js/items/equipmentMenu.js`](../js/items/equipmentMenu.js) | Map types to sidebar sections, applying each definition's placement settings. |
 | [`js/items/itemTypeChoices.js`](../js/items/itemTypeChoices.js) | Find supported replacements and variant picker options. |
-| [`js/items/itemKinds.js`](../js/items/itemKinds.js) | Shared checks for item behavior used in editing, rendering, and persistence. |
+| [`src/js/items/itemKinds.ts`](../src/js/items/itemKinds.ts) | Shared checks for item behavior used in editing, rendering, and persistence. Compiles to `build/js/items/itemKinds.js`. |
 | [`src/js/items/itemNodeData.ts`](../src/js/items/itemNodeData.ts) | Optional placed-item settings shared by node creation, canvas sync, and clipboard copy. Compiles to `build/js/items/itemNodeData.js`. |
 
 ### Editor state
@@ -238,8 +239,8 @@ in sync when adding or moving an eager script.
 70. `js/io/workspaceDesignerBridge.js`
 71. `js/io/workspaceDesignerRoomExport.js`
 72. `js/io/xconfig.js`
-73. `js/items/itemKinds.js`
-74. `js/items/itemNodeData.js`
+73. `src/js/items/itemKinds.ts` → `build/js/items/itemKinds.js`
+74. `src/js/items/itemNodeData.ts` → `build/js/items/itemNodeData.js`
 75. `js/render/coverage.js`
 76. `js/render/deviceNodes.js`
 77. `js/render/floorPlans.js`
@@ -276,5 +277,5 @@ in sync when adding or moving an eager script.
 
 1. Update this map, affected notes, and matching `CLAUDE.md` references when a module changes ownership.
 2. Preserve saved IDs, URL keys, the flat `roomObj.items` array, and the Workspace Designer coordinate conventions.
-3. Add shared optional item settings to `js/items/itemNodeData.js`. Check the renderer and clipboard when a field has shape defaults or needs ID remapping.
+3. Add shared optional item settings to `src/js/items/itemNodeData.ts`. Check the renderer and clipboard when a field has shape defaults or needs ID remapping.
 4. Bump `BUILD_VERSION` and check the change on a fresh browser origin.

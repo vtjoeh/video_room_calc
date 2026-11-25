@@ -77,7 +77,7 @@ a doc.
   object and drives Equipment placement. Its `parentGroup` preserves canvas
   and export routing. Old files with the bucketed shape are migrated on
   load and must keep loading.
-- **Shared optional `data_*` settings belong in `js/items/itemNodeData.js`.**
+- **Shared optional `data_*` settings belong in `src/js/items/itemNodeData.ts`.**
   Check the renderer for shape-specific defaults and the clipboard for
   fields that need ID remapping. See "Critical Data Flow" in `CLAUDE.md`.
 - **`data_*` values are plain JS properties on the Konva node**, not Konva

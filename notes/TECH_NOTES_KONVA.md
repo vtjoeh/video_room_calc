@@ -637,7 +637,7 @@ win.
 
 - [ ] Am I about to write a CSS-style selector? → Re-read trap #1.
 - [ ] Am I assigning to `node.x` / `node.fill` / etc. directly? → Use the function form (trap #6).
-- [ ] Am I adding a shared optional `data_*` field? Start in `js/items/itemNodeData.js`. See "Critical Data Flow" in `CLAUDE.md` for shape defaults and clipboard remapping.
+- [ ] Am I adding a shared optional `data_*` field? Start in `src/js/items/itemNodeData.ts`. See "Critical Data Flow" in `CLAUDE.md` for shape defaults and clipboard remapping.
 - [ ] Am I about to add a `layer.batchDraw()` call? → Don't. Konva v8+ auto-draws (trap #12). The only legitimate use is `someGroup.batchDraw()` — and that throws because Groups have no `batchDraw` method.
 - [ ] Am I reading a node's pixel-derived state in the same tick as a mutation (e.g. before `toDataURL()`)? → Use `layer.draw()` (sync), or defer to the next rAF (trap #12, trap #16).
 - [ ] Am I calling `e.stopPropagation()` inside a Konva listener? → It is `e.evt.stopPropagation()` for DOM, or `e.cancelBubble = true` for Konva (trap #11).
