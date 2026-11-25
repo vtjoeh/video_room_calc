@@ -206,7 +206,7 @@ in sync when adding or moving an eager script.
 35. `src/js/items/itemTypeChoices.ts` → `build/js/items/itemTypeChoices.js`
 36. `src/js/items/workspaceKey.ts` → `build/js/items/workspaceKey.js`
 37. `src/js/items/certifiedDisplays.ts` → `build/js/items/certifiedDisplays.js`
-38. `js/items/menuItemsAndMessages.js`
+38. `src/js/items/menuItemsAndMessages.ts` → `build/js/items/menuItemsAndMessages.js`
 39. `js/io/workspaceDesignerImport.js`
 40. `src/js/io/shareableUrlValues.ts` → `build/js/io/shareableUrlValues.js`
 41. `js/io/shareableUrl.js`
