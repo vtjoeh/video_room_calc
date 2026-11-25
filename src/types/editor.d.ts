@@ -234,7 +234,7 @@ interface VrcNamespace {
     certifiedDisplays: CertifiedDisplayDefinition[];
     state: {
         roomItems?: VrcRoomItemsApi;
-        layers?: VrcLayersApi;
+        layers: VrcLayersApi;
         customWindowWalls?: VrcCustomWindowWallsApi;
         customItemLibrary: VrcCustomItemLibraryApi;
         [key: string]: unknown;

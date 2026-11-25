@@ -93,7 +93,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/ui/dialogs.js`](../js/ui/dialogs.js) | Common dialogs, action menus and status messages. |
 | [`js/ui/equipment.js`](../js/ui/equipment.js) | Equipment sidebar and Quick Add picker. |
 | [`js/ui/itemDetails.js`](../js/ui/itemDetails.js) | Item Details fields, type changes and formatting controls. |
-| [`js/ui/layerPanel.js`](../js/ui/layerPanel.js) | Layer controls and application of VRC layer state to Konva nodes. |
+| [`src/js/ui/layerPanel.ts`](../src/js/ui/layerPanel.ts) | Manage VRC layer records and apply visibility and lock state to Konva nodes. Compiles to `build/js/ui/layerPanel.js`. |
 | [`src/js/ui/quickSetup.ts`](../src/js/ui/quickSetup.ts) | Type checked Quick Setup device and layout creation. Compiles to `build/js/ui/quickSetup.js`. |
 | [`src/js/ui/dropdownOverride.ts`](../src/js/ui/dropdownOverride.ts) | Lazy RoomOS dropdown dialog fallback. Compiles to `build/js/ui/dropdownOverride.js`. |
 | [`js/ui/reachDialogs.js`](../js/ui/reachDialogs.js) | Certified displays, display reach and speaker reach settings. |
@@ -262,7 +262,7 @@ in sync when adding or moving an eager script.
 89. `js/ui/dialogs.js`
 90. `js/ui/equipment.js`
 91. `js/ui/itemDetails.js`
-92. `js/ui/layerPanel.js`
+92. `src/js/ui/layerPanel.ts` → `build/js/ui/layerPanel.js`
 93. `src/js/ui/quickSetup.ts` → `build/js/ui/quickSetup.js`
 94. `js/ui/reachDialogs.js`
 95. `js/ui/roomSettings.js`

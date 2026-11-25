@@ -4154,7 +4154,7 @@ A VRC Layer lets the user:
 The Layers tab uses a 5-column row layout: `[hide/show btn] [lock/unlock btn] [name] [select items btn] [delete btn]`.
 The layer data rules for reserved layers, visibility and lock queries, hidden-item
 export filtering, and URL layer numbering live in `src/js/state/layers.ts`. The
-canvas effects and Layers tab workflow live in `js/ui/layerPanel.js`.
+canvas effects and Layers tab workflow live in `src/js/ui/layerPanel.ts`, compiled to `build/js/ui/layerPanel.js`.
 
 A **header row** at the top of the list mirrors the same columns and exposes global actions across **all** layers:
 - **Global hide/show button** — if any layer is hidden, shows all; otherwise hides all (and clears the canvas selection).

@@ -58,7 +58,7 @@ const PRECACHE_ASSETS = [
   './js/ui/dialogs.js',
   './js/ui/equipment.js',
   './js/ui/itemDetails.js',
-  './js/ui/layerPanel.js',
+  './build/js/ui/layerPanel.js',
   './build/js/ui/quickSetup.js',
   './js/ui/reachDialogs.js',
   './js/ui/roomSettings.js',
