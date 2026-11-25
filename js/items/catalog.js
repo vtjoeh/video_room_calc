@@ -28,15 +28,14 @@
 
     function expandVideoDevices(devices, cameras) {
         const combined = devices.concat(cameras);
+        const indexById = new Map(combined.map((device, index) => [device.id, index]));
         for (const parentKey of ['cameraParent', 'codecParent']) {
             combined.forEach((device, index) => {
                 if (!(parentKey in device)) return;
-                combined.forEach(parent => {
-                    if (device[parentKey] === parent.id) {
-                        const { equipment, ...defaults } = parent;
-                        combined[index] = { ...defaults, ...device };
-                    }
-                });
+                const parentIndex = indexById.get(device[parentKey]);
+                if (parentIndex === undefined) return;
+                const { equipment, ...defaults } = combined[parentIndex];
+                combined[index] = { ...defaults, ...device };
             });
         }
         const cameraIds = new Set(cameras.map(camera => camera.id));

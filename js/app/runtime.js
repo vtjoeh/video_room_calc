@@ -322,11 +322,6 @@ const SPKR_DEFAULT_POWER = 2;          /* W continuous — defaults chosen so th
 
 const SPKR_DEFAULT_TARGET_SPL = 76;    /* dB SPL at the farthest listener (speech + headroom) */
 
-/* Four-place-rule attr list (node mirror, updateRoomObjFromTrNode both branches, clipboard). */
-const SPEAKER_REACH_ATTRS = ['data_speakerCalc', 'data_speakerRadius', 'data_speakerDeg',
-    'data_speakerConeAngle', 'data_speakerEarLevel',
-    'data_speakerSensitivity', 'data_speakerPower', 'data_speakerTargetSpl'];
-
 let _spkrEditItemId = null;
 
 window.updateFillSwatch = updateFillSwatch;

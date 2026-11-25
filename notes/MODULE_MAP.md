@@ -38,6 +38,7 @@ before IndexedDB hydration. The app runs without a build step.
 | [`js/items/equipmentMenu.js`](../js/items/equipmentMenu.js) | Map types to sidebar sections, applying each definition's placement settings. |
 | [`js/items/itemTypeChoices.js`](../js/items/itemTypeChoices.js) | Find supported replacements and variant picker options. |
 | [`js/items/itemKinds.js`](../js/items/itemKinds.js) | Shared checks for item behavior used in editing, rendering, and persistence. |
+| [`js/items/itemNodeData.js`](../js/items/itemNodeData.js) | Optional placed-item settings shared by node creation, canvas sync, and clipboard copy. |
 
 ### Editor state
 
@@ -226,41 +227,42 @@ in sync when adding or moving an eager script.
 71. `js/io/workspaceDesignerRoomExport.js`
 72. `js/io/xconfig.js`
 73. `js/items/itemKinds.js`
-74. `js/render/coverage.js`
-75. `js/render/deviceNodes.js`
-76. `js/render/floorPlans.js`
-77. `js/render/itemGeometry.js`
-78. `js/render/itemImages.js`
-79. `js/render/proceduralShapes.js`
-80. `js/render/roomCanvas.js`
-81. `js/state/bundles.js`
-82. `js/state/canvasSync.js`
-83. `js/state/clipboard.js`
-84. `js/state/itemCommands.js`
-85. `js/state/roomHistory.js`
-86. `js/state/roomParts.js`
-87. `js/ui/customItems.js`
-88. `js/ui/dialogs.js`
-89. `js/ui/equipment.js`
-90. `js/ui/itemDetails.js`
-91. `js/ui/layerPanel.js`
-92. `js/ui/quickSetup.js`
-93. `js/ui/reachDialogs.js`
-94. `js/ui/roomSettings.js`
-95. `js/ui/shell.js`
-96. `js/ui/splitView.js`
-97. `js/ui/storage.js`
-98. `js/ui/templates.js`
-99. `js/util/browser.js`
-100. `js/util/geometry.js`
-101. `js/util/values.js`
-102. `js/app/runtime.js`
-103. `js/main.js`
-104. `js/pocLoginCloud.js`
+74. `js/items/itemNodeData.js`
+75. `js/render/coverage.js`
+76. `js/render/deviceNodes.js`
+77. `js/render/floorPlans.js`
+78. `js/render/itemGeometry.js`
+79. `js/render/itemImages.js`
+80. `js/render/proceduralShapes.js`
+81. `js/render/roomCanvas.js`
+82. `js/state/bundles.js`
+83. `js/state/canvasSync.js`
+84. `js/state/clipboard.js`
+85. `js/state/itemCommands.js`
+86. `js/state/roomHistory.js`
+87. `js/state/roomParts.js`
+88. `js/ui/customItems.js`
+89. `js/ui/dialogs.js`
+90. `js/ui/equipment.js`
+91. `js/ui/itemDetails.js`
+92. `js/ui/layerPanel.js`
+93. `js/ui/quickSetup.js`
+94. `js/ui/reachDialogs.js`
+95. `js/ui/roomSettings.js`
+96. `js/ui/shell.js`
+97. `js/ui/splitView.js`
+98. `js/ui/storage.js`
+99. `js/ui/templates.js`
+100. `js/util/browser.js`
+101. `js/util/geometry.js`
+102. `js/util/values.js`
+103. `js/app/runtime.js`
+104. `js/main.js`
+105. `js/pocLoginCloud.js`
 
 ## Updating agent context
 
 1. Update this map, affected notes, and matching `CLAUDE.md` references when a module changes ownership.
 2. Preserve saved IDs, URL keys, the flat `roomObj.items` array, and the Workspace Designer coordinate conventions.
-3. When editing item attributes, check the two item writers in `js/render/`, the two sync paths in `js/state/canvasSync.js`, and the clipboard writer in `js/state/clipboard.js`.
+3. Add shared optional item settings to `js/items/itemNodeData.js`. Check the renderer and clipboard when a field has shape defaults or needs ID remapping.
 4. Bump `BUILD_VERSION` and check the change on a fresh browser origin.

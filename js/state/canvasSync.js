@@ -408,7 +408,7 @@ function updateRoomObjFromTrNode() {
             return;
         }
 
-        if (parentGroup === 'tables' || parentGroup === 'stageFloors' || parentGroup === 'boxes' || parentGroup === 'rooms') {
+        if (isTopLeftAnchoredGroup(parentGroup)) {
             x = attrs.x;
             y = attrs.y;
         } else {
@@ -418,7 +418,7 @@ function updateRoomObjFromTrNode() {
         }
 
         /* Round to URL encoder precision — avoids trNodes-only dedup false positives. */
-        itemAttr = {
+        const itemAttr = {
             x: round(((x - pxOffset) / scale) + activeRoomX),
             y: round(((y - pyOffset) / scale) + activeRoomY),
             rotation: round(rotation, -1),
@@ -438,35 +438,14 @@ function updateRoomObjFromTrNode() {
         }
 
         if ('points' in attrs) {
-            let points = attrs.points;
-
-            const newPoints = points.map(function (point, index) {
-                if (index % 2 !== 0) {
-                    point = (point / scale);
-                } else {
-                    point = (point / scale);;
-                }
-                return point;
-            })
-
-            itemAttr.points = newPoints;
+            itemAttr.points = attrs.points.map(point => point / scale);
         }
 
         if ('data_diagonalInches' in node) {
             itemAttr.data_diagonalInches = node.data_diagonalInches;
         }
 
-        if (node.data_certifiedDisplayIndex != null) {
-            itemAttr.data_certifiedDisplayIndex = node.data_certifiedDisplayIndex;
-        }
-
-        /* displayCustom DISCAS inputs. */
-        if (node.data_percentElementHeight != null) itemAttr.data_percentElementHeight = node.data_percentElementHeight;
-        if (node.data_aspectRatio != null) itemAttr.data_aspectRatio = node.data_aspectRatio;
-        if (node.data_eyeLevel != null) itemAttr.data_eyeLevel = node.data_eyeLevel;
-
-        /* Speaker Reach inputs. */
-        SPEAKER_REACH_ATTRS.forEach(k => { if (node[k] != null) itemAttr[k] = node[k]; });
+        itemNodeData.readDisplayAndSpeakerSettings(node, itemAttr);
 
         if ('data_zPosition' in node) {
             itemAttr.data_zPosition = node.data_zPosition;
@@ -476,7 +455,7 @@ function updateRoomObjFromTrNode() {
             itemAttr.data_vHeight = node.data_vHeight;
         }
 
-        if (parentGroup === 'tables' || parentGroup === 'stageFloors' || parentGroup === 'boxes' || parentGroup === 'rooms') {
+        if (isTopLeftAnchoredGroup(parentGroup)) {
             /* Match URL encoder rounding. wdText/vrcText are Konva.Labels with auto-computed size (attrs.width undefined), so read node.width()/height() for the rendered bounds. */
             if (isTextItem(node.data_deviceid)) {
                 itemAttr.width = round((node.width() || 0) / scale);
@@ -485,10 +464,6 @@ function updateRoomObjFromTrNode() {
                 itemAttr.width = round(attrs.width / scale);
                 itemAttr.height = round(attrs.height / scale);
             }
-        }
-
-        if ('name' in attrs) {
-            itemAttr.name = attrs.name;
         }
 
         if ('data_labelField' in node) {
@@ -549,69 +524,7 @@ function updateRoomObjFromTrNode() {
             itemAttr.data_customItemId = node.data_customItemId;
         }
 
-        if (node.data_fill) {
-            itemAttr.data_fill = node.data_fill;
-        }
-        if (node.data_opacity != null && Number(node.data_opacity) !== 1) {
-            itemAttr.data_opacity = Number(node.data_opacity);
-        }
-
-        if (node.data_fontSize != null) {
-            itemAttr.data_fontSize = Number(node.data_fontSize);
-        }
-
-        if (node.data_lineWidth != null) {
-            itemAttr.data_lineWidth = Number(node.data_lineWidth);
-        }
-
-        if (node.data_pointerSize != null) {
-            itemAttr.data_pointerSize = Number(node.data_pointerSize);
-        }
-
-        if (node.data_chairSpacing != null) {
-            itemAttr.data_chairSpacing = Number(node.data_chairSpacing);
-        }
-
-        if (node.data_radius2 != null) {
-            itemAttr.data_radius2 = Number(node.data_radius2);
-        }
-
-        if (node.data_lineType) {
-            itemAttr.data_lineType = node.data_lineType;
-        }
-
-        if (node.data_customWindows != null) {
-            itemAttr.data_customWindows = structuredClone(node.data_customWindows);
-        }
-
-        if (node.data_firstGridWidth != null) {
-            itemAttr.data_firstGridWidth = Number(node.data_firstGridWidth);
-        }
-        if (node.data_firstGridLength != null) {
-            itemAttr.data_firstGridLength = Number(node.data_firstGridLength);
-        }
-        if (node.data_gridWidth != null) {
-            itemAttr.data_gridWidth = Number(node.data_gridWidth);
-        }
-        if (node.data_gridLength != null) {
-            itemAttr.data_gridLength = Number(node.data_gridLength);
-        }
-
-        if (node.data_roomSurfaces != null) {
-            itemAttr.data_roomSurfaces = structuredClone(node.data_roomSurfaces);
-        }
-        if (node.data_workspace != null) {
-            itemAttr.data_workspace = structuredClone(node.data_workspace);
-        }
-        if (node.data_software) {
-            itemAttr.data_software = node.data_software;
-        }
-        if (node.data_roomNotes) {
-            itemAttr.data_roomNotes = node.data_roomNotes;
-        }
-        if (node.data_roomHeight != null) {
-            itemAttr.data_roomHeight = Number(node.data_roomHeight);
-        }
+        itemNodeData.readSettings(node, itemAttr);
 
         let item = roomObjItemsMap.get(node.id());
 
@@ -653,139 +566,14 @@ function updateRoomObjFromTrNode() {
                 delete item.data_customItemId;
             }
 
-            /* Explicit-delete-on-absent for fill/opacity after Reset. */
-            if (itemAttr.data_fill) {
-                item.data_fill = itemAttr.data_fill;
-            } else {
-                delete item.data_fill;
-            }
-            if (itemAttr.data_opacity != null) {
-                item.data_opacity = itemAttr.data_opacity;
-            } else {
-                delete item.data_opacity;
-            }
-
-            if (itemAttr.data_fontSize != null) {
-                item.data_fontSize = itemAttr.data_fontSize;
-            } else {
-                delete item.data_fontSize;
-            }
-
-            if (itemAttr.data_lineWidth != null) {
-                item.data_lineWidth = itemAttr.data_lineWidth;
-            } else {
-                delete item.data_lineWidth;
-            }
-
-            if (itemAttr.data_pointerSize != null) {
-                item.data_pointerSize = itemAttr.data_pointerSize;
-            } else {
-                delete item.data_pointerSize;
-            }
-
-            if (itemAttr.data_chairSpacing != null) {
-                item.data_chairSpacing = itemAttr.data_chairSpacing;
-            } else {
-                delete item.data_chairSpacing;
-            }
-
-            if (itemAttr.data_radius2 != null) {
-                item.data_radius2 = itemAttr.data_radius2;
-            } else {
-                delete item.data_radius2;
-            }
-
-            if (itemAttr.data_lineType) {
-                item.data_lineType = itemAttr.data_lineType;
-            } else {
-                delete item.data_lineType;
-            }
-
-            if (itemAttr.data_customWindows != null) {
-                item.data_customWindows = itemAttr.data_customWindows;
-            } else {
-                delete item.data_customWindows;
-            }
-
-            if (itemAttr.data_firstGridWidth != null) {
-                item.data_firstGridWidth = itemAttr.data_firstGridWidth;
-            } else {
-                delete item.data_firstGridWidth;
-            }
-            if (itemAttr.data_firstGridLength != null) {
-                item.data_firstGridLength = itemAttr.data_firstGridLength;
-            } else {
-                delete item.data_firstGridLength;
-            }
-            if (itemAttr.data_gridWidth != null) {
-                item.data_gridWidth = itemAttr.data_gridWidth;
-            } else {
-                delete item.data_gridWidth;
-            }
-            if (itemAttr.data_gridLength != null) {
-                item.data_gridLength = itemAttr.data_gridLength;
-            } else {
-                delete item.data_gridLength;
-            }
-
-            if (itemAttr.data_roomSurfaces != null) {
-                item.data_roomSurfaces = itemAttr.data_roomSurfaces;
-            } else {
-                delete item.data_roomSurfaces;
-            }
-            if (itemAttr.data_workspace != null) {
-                item.data_workspace = itemAttr.data_workspace;
-            } else {
-                delete item.data_workspace;
-            }
-            if (itemAttr.data_software != null) {
-                item.data_software = itemAttr.data_software;
-            } else {
-                delete item.data_software;
-            }
-            if (itemAttr.data_roomNotes != null) {
-                item.data_roomNotes = itemAttr.data_roomNotes;
-            } else {
-                delete item.data_roomNotes;
-            }
-            if (itemAttr.data_roomHeight != null) {
-                item.data_roomHeight = itemAttr.data_roomHeight;
-            } else {
-                delete item.data_roomHeight;
-            }
-
-            if (itemAttr.data_certifiedDisplayIndex != null) {
-                item.data_certifiedDisplayIndex = itemAttr.data_certifiedDisplayIndex;
-            } else {
-                delete item.data_certifiedDisplayIndex;
-            }
-
-            /* displayCustom DISCAS inputs — explicit-delete-on-absent so a reset propagates. */
-            if (itemAttr.data_percentElementHeight != null) item.data_percentElementHeight = itemAttr.data_percentElementHeight;
-            else delete item.data_percentElementHeight;
-            if (itemAttr.data_aspectRatio != null) item.data_aspectRatio = itemAttr.data_aspectRatio;
-            else delete item.data_aspectRatio;
-            if (itemAttr.data_eyeLevel != null) item.data_eyeLevel = itemAttr.data_eyeLevel;
-            else delete item.data_eyeLevel;
-
-            /* Speaker Reach inputs — explicit-delete-on-absent so a reset propagates. */
-            SPEAKER_REACH_ATTRS.forEach(k => {
-                if (itemAttr[k] != null) item[k] = itemAttr[k];
-                else delete item[k];
-            });
-
+            itemNodeData.updateSettings(item, itemAttr);
         } else {
             /* New item — trust map, no findIndex scan. */
             roomObj.items.push(itemAttr);
             roomObjItemsMap.set(itemAttr.id, itemAttr);
             canvasNodesMap.set(itemAttr.id, itemAttr);
         }
-
-
-
     });
-
-
 }
 
 /* Save tr.nodes() UUIDs to roomObj.trNodes for undo/redo selection restore. */

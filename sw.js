@@ -40,6 +40,7 @@ const PRECACHE_ASSETS = [
   './js/io/workspaceDesignerRoomExport.js',
   './js/io/xconfig.js',
   './js/items/itemKinds.js',
+  './js/items/itemNodeData.js',
   './js/render/coverage.js',
   './js/render/deviceNodes.js',
   './js/render/floorPlans.js',

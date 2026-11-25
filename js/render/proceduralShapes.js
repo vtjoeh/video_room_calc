@@ -1194,9 +1194,6 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
 
     tblWallFlr.data_trapNarrowWidth = attrs.data_trapNarrowWidth;
 
-    /* wallChairs chair-on-center spacing (Number in current unit; absent ⇒ device default at render). */
-    tblWallFlr.data_chairSpacing = (attrs.data_chairSpacing == null) ? null : Number(attrs.data_chairSpacing);
-
     /* perfectDrawEnabled() is a Konva.Shape method; wdText is a Konva.Label (Group) without it, hence the typeof guard. */
     if (typeof tblWallFlr.perfectDrawEnabled === 'function') {
         tblWallFlr.perfectDrawEnabled(perfectDrawEnabled);
@@ -1237,23 +1234,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
     tblWallFlr.data_groupId = attrs.data_groupId || null;
     tblWallFlr.data_customItemId = attrs.data_customItemId || null;
 
-    tblWallFlr.data_fill = attrs.data_fill || null;
-    tblWallFlr.data_opacity = (attrs.data_opacity == null) ? null : Number(attrs.data_opacity);
-    tblWallFlr.data_lineType = attrs.data_lineType || null;
-
-    /* wdText font size (Number; absent ⇒ null). */
-    tblWallFlr.data_fontSize = (attrs.data_fontSize == null) ? null : Number(attrs.data_fontSize);
-
-    /* Dimension Line line width + pointer size (Numbers; absent ⇒ null). The isDimensionLine branch above seeds these for first paint; this write just normalises types. */
-    tblWallFlr.data_lineWidth = (attrs.data_lineWidth == null) ? null : Number(attrs.data_lineWidth);
-    tblWallFlr.data_pointerSize = (attrs.data_pointerSize == null) ? null : Number(attrs.data_pointerSize);
-
-    /* boxRoomPart per-room default-walls config (objects cloned to keep nodes independent). */
-    tblWallFlr.data_roomSurfaces = attrs.data_roomSurfaces ? structuredClone(attrs.data_roomSurfaces) : null;
-    tblWallFlr.data_workspace = attrs.data_workspace ? structuredClone(attrs.data_workspace) : null;
-    tblWallFlr.data_software = attrs.data_software || null;
-    tblWallFlr.data_roomHeight = attrs.data_roomHeight || null;
-    tblWallFlr.data_roomNotes = attrs.data_roomNotes || null;
+    itemNodeData.applySettings(tblWallFlr, attrs);
 
     if ('name' in attrs) {
         tblWallFlr.name(attrs.name);

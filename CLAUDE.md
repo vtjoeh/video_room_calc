@@ -304,31 +304,24 @@ The next five live inside `layerTransform` as `Konva.Group`s, not as their own `
 
 ## Critical Data Flow: Item Updates
 
-**IMPORTANT:** When adding new `data_*` attributes to items, you must update THREE places:
+1. `updateItem()` reads the Details form.
+2. `insertShapeItem()` or `insertTable()` creates or updates the Konva node.
+3. `canvasToJson()` calls `updateRoomObjFromTrNode()` to sync the selection to
+   the flat `roomObj.items` array.
+4. `copyToCanvasClipBoard()` reads the node for copy, paste, and duplicate.
 
-### Flow: Item Update → Konva Node → roomObj
+Start in `js/items/itemNodeData.js` for optional placed-item settings such as
+fill, opacity, font size, display and speaker inputs, and Room Part defaults.
+Its field list drives node writes, reads for both new records and the
+clipboard, and updates to existing records. A missing resettable field on
+the node clears the corresponding saved override. Numeric zero is preserved
+where it is a value, and mutable objects are cloned.
 
-1. **User clicks Update** → `updateItem()` reads form values
-2. **Node rebuilt** → `insertShapeItem()` or `insertTable()` creates Konva node
-3. **Custom data added** → `data_*` attributes set on the Konva node object
-4. **Sync to roomObj** → `canvasToJson()` reads `data_*` from nodes and writes to `roomObj.items`
-
-### Adding a new data_* attribute requires changes in:
-
-| Location | Function | Purpose |
-|----------|----------|---------|
-| `insertShapeItem()` | `imageItem.data_xxx = attrs.data_xxx` | Set on Konva node for non-table items |
-| `insertTable()` | `tblWallFlr.data_xxx = attrs.data_xxx` | Set on Konva node for tables/walls |
-| `canvasToJson()` → `updateRoomObjFromTrNode()` | `itemAttr.data_xxx = node.data_xxx`, then `roomObj.items.push(itemAttr)` (new item) or patch on the existing `roomObjItemsMap.get(id)` entry | Read from node, write to the flat `roomObj.items` array. The legacy nested `getNodesJson()` was removed in May 2026 when `roomObj.items` was flattened — see the short pointer comment in `canvasToJson()`. |
-| `copyToCanvasClipBoard()` | `newAttr.data_xxx = node.data_xxx` | Preserve during copy/paste |
-
-### Why this matters:
-- Konva only supports standard attributes (x, y, width, rotation, etc.)
-- Custom `data_*` attributes are stored directly on the node object
-- `canvasToJson()` calls `updateRoomObjFromTrNode()`, which syncs the current `tr.nodes()` selection back to `roomObj.items` (the source of truth). For brand-new items (e.g. just pasted), this is the *only* writer that creates the `roomObj.items[]` entry, so the field MUST be added to its `itemAttr` builder. Mirror it on both code paths inside that function: the `roomObjItemsMap.get(...)`-hit branch (existing item — patch on the existing entry) AND the `else` branch (new item — push a fresh `itemAttr`).
-- If you skip any step, the attribute will appear to save but then disappear when clicking another item, OR — more subtly — round-trip correctly for items created in-place but vanish for items created via paste/duplicate (the bug pattern that broke group URL persistence on copy/paste in May 2026).
-
-Recent example: `data_fontSize` (wdText / vrcText text items) follows the same four-place rule — wired into `insertTable()`, the defensive mirror in `insertShapeItem()` → `updateNodeAttributes()`, the push + map-hit branches in `updateRoomObjFromTrNode()`, and `copyToCanvasClipBoard()`. The Details-panel form input is read in `updateItem()` under the `isTextItem(item.data_deviceid)` branch (single helper that returns `true` for both `wdText` and `vrcText` — see "VRC-only text item (vrcText)" below).
+Shape-derived values such as cone radius and grid spacing are initialized in
+`insertTable()`. Bundle membership, layer rules, and the clipboard's fresh
+window IDs stay in their owning workflows. For a field that needs special
+handling, check node creation, both sync paths, and copy and paste. Store
+`data_*` directly on the node as JavaScript properties.
 
 ---
 
@@ -389,11 +382,8 @@ intentionally `configurableColor: true` only (no `wdOpacity`) — the
 device-def fallback opacity (0.8) renders the sphere with a soft, semi-
 transparent body that matches the original look.
 
-`shape.data_fill` is populated by the four-place rule writer line
-(`tblWallFlr.data_fill = attrs.data_fill || null`) which runs AFTER
-the `new Konva.Shape({...})` constructor but BEFORE the first redraw,
-so the `sceneFunc`'s read sees the correct value on every draw,
-including the very first one.
+`itemNodeData.applySettings()` sets `shape.data_fill` after construction
+and before the first draw, so the scene function can read it immediately.
 
 ### Cone (cylinder variant with `data_radius2`)
 
@@ -502,10 +492,8 @@ box/boxdrop and stageFloor `insertTable()` branches. Canvas-only —
 the WD 3D view ignores it, but it round-trips through WD JSON as the
 vrc-prefixed `vrcLineType` attr (consumed + stripped on import so it
 never leaks into `data_labelField`). URL: 2-char `lt` code (`lt1` =
-solid), decoder gated on the device-def flag. Standard four-place rule
-wiring (`insertTable` writer, `updateNodeAttributes` mirror,
-`updateRoomObjFromTrNode` push + map-hit delete-on-absent,
-`copyToCanvasClipBoard`). `#itemLineTypeDiv` is in both group-details
+solid), decoder gated on the device-def flag. The shared settings in
+`js/items/itemNodeData.js` persist the override. `#itemLineTypeDiv` is in both group-details
 `hideIds` lists. Footgun: the deselect restore in
 `removeShadingTrNodes()` re-applies the device-def `dash` to the live
 node; it must stay line-type aware (`node.data_lineType === 'solid' ?
@@ -616,16 +604,12 @@ item.data_opacity = 0.5;        // 0 ≤ n < 1, absent ⇒ 1.0 (default)
 The two systems never coexist on a single device — a device has either
 a `colors:` array (dropdown) or `configurableColor: true` (free hex).
 
-### Where `data_fill` / `data_opacity` Must Be Updated
+### Persistence of fill and opacity
 
-Same four-place rule as `data_groupId` / `data_color` / `data_layerId`:
-
-| Location | Function | Done? |
-|----------|----------|-------|
-| `insertTable()` | `tblWallFlr.data_fill = attrs.data_fill \|\| null; tblWallFlr.data_opacity = …`. Also wires the Konva rect's actual `fill` and `opacity` from these attrs (with the hardcoded fallback) | ✓ |
-| `insertShapeItem()` → `updateNodeAttributes()` | Defensive mirror — box/carpet/stageFloor route through `insertTable`, but the four-place rule wants both writers consistent | ✓ |
-| `canvasToJson()` → `updateRoomObjFromTrNode()` | Push branch AND map-hit branch. Map-hit branch uses the explicit-delete-on-absent pattern (`delete item.data_fill`) so a node rebuilt without `data_fill` (e.g. after the user clicks the Reset button, which routes through `updateItem()` → `insertTable()`/`insertShapeItem()` with the attr unset) propagates the deletion back to `roomObj.items` | ✓ |
-| `copyToCanvasClipBoard()` | Preserve both on copy/paste | ✓ |
+`js/items/itemNodeData.js` mirrors these overrides to both renderers,
+reads them for canvas sync and clipboard, and clears them from existing
+items after Reset. The procedural renderer applies the visible fill and
+opacity with each shape's defaults.
 
 ### URL Encoding
 
@@ -1473,14 +1457,12 @@ group-details `hideIds` reset lists). Populate shows blank when the
 attr is absent; `updateItem()` stores `> 0` values and DELETES the
 attrs on blank / 0 (unlike gridWidth/Length, which only overwrite).
 
-### Four-place rule (`data_gridWidth`, `data_gridLength`, `data_firstGridWidth`, `data_firstGridLength`)
-Same four-place rule as `data_radius2` / `data_fill`: `insertTable()`
-writer + `insertShapeItem()` → `updateNodeAttributes()` mirror;
-`updateRoomObjFromTrNode()` push branch AND map-hit branch
-(explicit-delete-on-absent); `copyToCanvasClipBoard()`. All four fields
-are walked by both unit-conversion loops
-(`convertItemUnitBasedOnRatio()` + `convertToMeters()`) and by the
-`data.vrc.ceilingGrids[]` meters whitelist on WD export.
+### Grid setting persistence
+
+`insertTable()` initializes the grid dimensions when drawing. The shared
+settings in `js/items/itemNodeData.js` handle sync and copy. All four
+fields are walked by `convertItemUnitBasedOnRatio()` and `convertToMeters()`,
+and by the `data.vrc.ceilingGrids[]` meters whitelist on WD export.
 
 ### URL encoding
 New item prefix `WS`. Two 2-char per-item codes gated on
@@ -1591,13 +1573,10 @@ switching an existing display to `certifiedDisplay` via the Item-Type
 dropdown **preserves the previously-picked screen role** (fresh inserts
 default to Single Screen).
 
-### Four-place rule for `data_certifiedDisplayIndex`
+### Certified display index persistence
 
-| Location | Function | Done? |
-|----------|----------|-------|
-| `insertShapeItem()` → `updateNodeAttributes()` | `node.data_certifiedDisplayIndex = attrs.data_certifiedDisplayIndex ?? null` | ✓ |
-| `updateRoomObjFromTrNode()` | push branch + map-hit branch (explicit-delete-on-absent) | ✓ |
-| `copyToCanvasClipBoard()` | carried on `newAttr` for copy/paste/duplicate | ✓ |
+`js/items/itemNodeData.js` handles the index when rendering, syncing, or
+copying a display. A cleared index is removed from the saved item.
 
 ### URL encoding — the 2-char `cd` code
 
@@ -1731,18 +1710,14 @@ Without an explicit `hitFunc` (a full-footprint rect via
 clicked, dragged, or double-clicked at all. Always pair a multi-color
 custom `sceneFunc` with an explicit `hitFunc`.
 
-### Four-place rule + unit conversion
+### Window persistence and unit conversion
 
-Same `structuredClone()` pattern as `data_roomSurfaces` at all four
-sites (`insertTable()` writer, `updateNodeAttributes()` mirror,
-`updateRoomObjFromTrNode()` push + map-hit delete-on-absent,
-`copyToCanvasClipBoard()` — the clipboard copy also mints fresh
-`crypto.randomUUID()`s for every sub-record so pasted/duplicated walls
-don't share array references). The array's four numeric fields
-(`distFromLeft`, `width`, `height`, `baseZ`) are also walked in BOTH
-unit-conversion loops: `convertItemUnitBasedOnRatio()` (js/ui/roomSettings.js,
-feet/meters toggle) and `convertToMeters()` (`js/util/units.js`, WD
-export path) — a new per-item array field needs both, not just one.
+`insertTable()` clones the window array when drawing the wall.
+`js/items/itemNodeData.js` clones it for canvas sync and clipboard copy.
+The clipboard assigns a fresh ID to each copied window. The four numeric
+fields (`distFromLeft`, `width`, `height`, `baseZ`) are scaled by
+`convertItemUnitBasedOnRatio()` for the feet/meters toggle and by
+`convertToMeters()` for WD export.
 
 ### Orphaned records after shortening the wall (export-time pruning only)
 
@@ -2366,10 +2341,8 @@ validated against AVIXA's published example: 75″ 16:9 → IH 36.8″, FV
 | `data_aspectRatio` | 1.78 (16:9) | 2.33 = 21:9, 1.33 = 4:3 |
 | `data_eyeLevel` | 1.2 m / 3.94 ft (AVIXA seated) | current-unit value; standing = 1.5 m; converted by `convertItemUnitBasedOnRatio()` |
 
-CV/FV/IH/IW are always derived, never stored. The four-place rule is
-wired for all three attrs (`updateNodeAttributes`,
-`updateRoomObjFromTrNode` push + map-hit delete-on-absent,
-`copyToCanvasClipBoard`).
+CV/FV/IH/IW are derived. `js/items/itemNodeData.js` stores the three
+user overrides when rendering, syncing, and copying.
 
 ### URL encoding — 2-char codes (parsed like `ll`/`cd`), gated on the device id
 
@@ -2495,10 +2468,8 @@ hardcoded specs, so existing rooms render identically.
   `data_speakerEarLevel` (current-unit lengths, converted by
   `convertItemUnitBasedOnRatio`), `data_speakerDeg`,
   `data_speakerConeAngle`, `data_speakerSensitivity`,
-  `data_speakerPower`, `data_speakerTargetSpl`. The shared list
-  `SPEAKER_REACH_ATTRS` drives the four-place rule (node mirror in
-  `updateNodeAttributes`, `updateRoomObjFromTrNode` push + map-hit
-  delete-on-absent, `copyToCanvasClipBoard`).
+  `data_speakerPower`, `data_speakerTargetSpl`. The shared field list in
+  `js/items/itemNodeData.js` handles render, sync, and clipboard copy.
 - **Resolve/derive**: `speakerResolveSettings(src)` /
   `speakerComputeGeometry(src)` (next to the DISCAS helpers; ear-level
   presets reuse `discasEyeLevelDefault/Standing`). The `speaker~`
@@ -2567,7 +2538,7 @@ Inventory too, and switching back does not bring it back.
 
 | Concern | Where |
 |---------|-------|
-| Why the count is not just stored | Historical, and changing it now means the four-place rule, a URL letter, the WD/DXF export and every old `.vrc.json`. Preserving the invariant at each writer is the cheap version of the same guarantee |
+| Why the count is derived | Saved designs already carry the row dimensions and spacing. An explicit count would need migration, URL encoding, and support in WD and DXF export. |
 | The bug this section exists for | `convertItemUnitBasedOnRatio()` rounds `data_chairSpacing` to 2dp (`round()` defaults to `place = -2`) but converts `height` at FULL precision. In meters that turns 2.35 ft into 0.72 rather than 0.716280, and 6 × 0.716280 / 0.72 = 5.969 — under 6 by more than the epsilon, so **6 chairs became 5 on a single feet-to-meters switch**. Confirmed live, including that switching back left it at 5 |
 | The fix | The count is captured at the top of `convertItemUnitBasedOnRatio()` (using the OLD unit's spacing — `convertMetersFeet()` sets `roomObj.unit` to the new one BEFORE calling this, so the old unit is the other one) and `height` is rebuilt as `round(count × newSpacing)` after the spacing converts. The count is preserved by construction, and the row stays flush with its last chair |
 | Which rows were at risk | Only ones carrying an explicit `data_chairSpacing`, which is any row whose Distance between Center of Chairs box has ever been typed in — **including typing the default 2.35, which stores it**. A row left alone stores no spacing, so `getChairSpacing()` returns the full-precision default and nothing rounds. That is why this went unnoticed |
@@ -3044,7 +3015,7 @@ stays readable against the opaque grey tag.
 
 Everything else — `data_fontSize`, `configurableColor`, `wdOpacity`,
 tilt/lean, rotation, the multi-line `\n` literal handling, the
-Details-panel surface, the four-place rule for `data_fontSize`, the URL
+Details-panel surface, shared `data_fontSize` persistence, the URL
 `w{n}` font-size encoding, perfectDrawEnabled guarding, the
 `removeShadingTrNodes` / `updateTrNodesShading` skip, the
 `computeWdTextKonvaFontSize` scale calibration, the `addLabel` skip in
@@ -3431,7 +3402,7 @@ if (node.data_groupId && node.data_deviceid !== 'group') return;
 
 ### Where `data_groupId` Must Be Updated
 
-When adding new data to items, the four-place rule still applies. For `data_groupId` specifically:
+Group membership follows its own persistence rules:
 
 | Location | Function | Done? |
 |----------|----------|-------|
@@ -3609,7 +3580,7 @@ item.data_groupId       = "groupid-string"        // omitted if not in a group; 
 ```
 
 **`customitemid` vs `customItemBaseId` — when to use which:**
-- `customitemid` is the **instance** id. It's regenerated on paste/duplicate (the new copy is a distinct bundle on the canvas). All four-place-rule wiring (`data_customItemId` on member nodes, clipboard remapping, etc.) uses `customitemid`.
+- `customitemid` is the **instance** id. Paste and duplicate generate a new one for each copied bundle. Member nodes and clipboard remapping use it as `data_customItemId`.
 - `customItemBaseId` is the **template / "family"** id. It persists across copies, paste, export, and IDB library round-trips. It's the **primary key** of the `customItems` IndexedDB store and the dedup key on import. Every copy of a CustomItem on the canvas points back to the same library template via this id.
 - Edits to ANY canvas instance with a matching baseId auto-save back to the same library record (see auto-save flow in "VRC Custom Item Library"). The "strict family" model means there is no per-instance override of the template — diverging two instances requires explicitly changing one's `customItemBaseId` (no UI for this in v1).
 
@@ -3831,7 +3802,7 @@ the JSON shape and implementation cross-reference table.
 
 ### Where `data_customItemId` Must Be Updated
 
-Same four-place rule as `data_groupId` and `data_layerId`:
+The renderers, canvas sync, and clipboard handle Custom Item membership.
 
 | Location | Function | Done? |
 |----------|----------|-------|
@@ -3872,10 +3843,8 @@ Same four-place rule as `data_groupId` and `data_layerId`:
 
 ### Where `customItemBaseId` Must Be Updated
 
-Mirror of the four-place rule for `data_groupId` / `data_customItemId` /
-`data_layerId`, but applied to the **template-id propagation** paths.
-The rule: every flow that creates or rehydrates a `customItem` MUST
-ensure `customItemBaseId` is present.
+Every flow that creates or rehydrates a `customItem` must set or preserve
+its template ID in `customItemBaseId`.
 
 | Location | Function | Behaviour |
 |----------|----------|-----------|
@@ -4265,7 +4234,7 @@ item.data_layerId = 'some-uuid';    // custom layer
 
 ### Where `data_layerId` Must Be Updated
 
-When adding new data to items, the critical four places still apply (see Critical Data Flow above). For `data_layerId` specifically:
+Layer assignment follows its own persistence rules:
 
 | Location | Function | Done? |
 |----------|----------|-------|

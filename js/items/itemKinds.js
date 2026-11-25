@@ -1,5 +1,9 @@
 /* Shared item classification used by editing, drawing and persistence. */
 
+function isTopLeftAnchoredGroup(group) {
+    return group === 'tables' || group === 'stageFloors' || group === 'boxes' || group === 'rooms';
+}
+
 /* Konva.Label text items (wdText + vrcText) share the same render structure and text special-case code paths. */
 function isTextItem(deviceId) {
     return deviceId === 'wdText' || deviceId === 'vrcText';

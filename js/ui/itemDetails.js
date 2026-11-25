@@ -363,7 +363,7 @@ function updateFormatDetails(eventOrShapeId, updateAutoZvalue = false) {
         document.getElementById('itemLabeldiv').textContent = 'Item Label:'
     }
 
-    if (parentGroup === 'tables' || parentGroup === 'stageFloors' || parentGroup === 'boxes' || parentGroup === 'rooms') {
+    if (isTopLeftAnchoredGroup(parentGroup)) {
         document.getElementById('itemWidth').disabled = false;
         document.getElementById('itemLength').disabled = false;
     } else {
@@ -516,7 +516,7 @@ function updateFormatDetails(eventOrShapeId, updateAutoZvalue = false) {
     }
     let x, y;
 
-    if (parentGroup === 'tables' || parentGroup === 'stageFloors' || parentGroup === 'boxes' || parentGroup === 'rooms') {
+    if (isTopLeftAnchoredGroup(parentGroup)) {
         x = shape.x();
         y = shape.y();
 
@@ -647,7 +647,7 @@ function updateFormatDetails(eventOrShapeId, updateAutoZvalue = false) {
     }
 
     /* ceilingGrid excluded: Z alone is the grid plane height (a stored data_vHeight would silently raise the plane by z + vHeight on WD export). */
-    if ((shape.data_deviceid.startsWith('wall') || shape.data_deviceid.startsWith('column') || parentGroup === 'tables' || parentGroup === 'stageFloors' || parentGroup === 'boxes' || parentGroup === 'rooms') && shape.data_deviceid !== 'ceilingGrid') {
+    if ((shape.data_deviceid.startsWith('wall') || shape.data_deviceid.startsWith('column') || isTopLeftAnchoredGroup(parentGroup)) && shape.data_deviceid !== 'ceilingGrid') {
         document.getElementById('itemVheightDiv').style.display = '';
     } else {
         document.getElementById('itemVheightDiv').style.display = 'none';

@@ -131,7 +131,7 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
     groupName = group.name();
 
     /* tables/stageFloors class devices (walls, columns, boxes) route to insertTable instead. */
-    if (groupName === 'tables' || groupName === 'stageFloors' || groupName === 'boxes' || groupName === 'rooms') {
+    if (isTopLeftAnchoredGroup(groupName)) {
         insertTable(insertDevice, groupName, attrs, uuid, selectTrNode)
         return;
     }
@@ -288,15 +288,7 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
             node.data_diagonalInches = data_diagonalInches;
         }
 
-        node.data_certifiedDisplayIndex = (attrs.data_certifiedDisplayIndex != null) ? attrs.data_certifiedDisplayIndex : null;
-
-        /* displayCustom DISCAS inputs (absent = standard default). */
-        node.data_percentElementHeight = (attrs.data_percentElementHeight != null) ? attrs.data_percentElementHeight : null;
-        node.data_aspectRatio = (attrs.data_aspectRatio != null) ? attrs.data_aspectRatio : null;
-        node.data_eyeLevel = (attrs.data_eyeLevel != null) ? attrs.data_eyeLevel : null;
-
-        /* Speaker Reach inputs (absent = device default). */
-        SPEAKER_REACH_ATTRS.forEach(k => { node[k] = (attrs[k] != null) ? attrs[k] : null; });
+        itemNodeData.applyDisplayAndSpeakerSettings(node, attrs);
 
         if ('data_zPosition' in attrs && !(attrs.data_zPosition === '')) {
             node.data_zPosition = data_zPosition;
@@ -350,31 +342,7 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
         node.data_groupId = attrs.data_groupId || null;
         node.data_customItemId = attrs.data_customItemId || null;
 
-        /* Defensive mirrors: these devices render via insertTable(), but the four-place rule keeps both writers in sync for any future Image-rendered device adopting these attrs. */
-        node.data_fill = attrs.data_fill || null;
-        node.data_opacity = (attrs.data_opacity == null) ? null : Number(attrs.data_opacity);
-        node.data_fontSize = (attrs.data_fontSize == null) ? null : Number(attrs.data_fontSize);
-        node.data_lineWidth = (attrs.data_lineWidth == null) ? null : Number(attrs.data_lineWidth);
-        node.data_pointerSize = (attrs.data_pointerSize == null) ? null : Number(attrs.data_pointerSize);
-        node.data_chairSpacing = (attrs.data_chairSpacing == null) ? null : Number(attrs.data_chairSpacing);
-
-        node.data_radius2 = (attrs.data_radius2 == null) ? null : Number(attrs.data_radius2);
-
-        node.data_lineType = attrs.data_lineType || null;
-
-        node.data_customWindows = attrs.data_customWindows ? structuredClone(attrs.data_customWindows) : null;
-
-        node.data_gridWidth = (attrs.data_gridWidth == null) ? null : Number(attrs.data_gridWidth);
-        node.data_firstGridWidth = (attrs.data_firstGridWidth == null) ? null : Number(attrs.data_firstGridWidth);
-        node.data_firstGridLength = (attrs.data_firstGridLength == null) ? null : Number(attrs.data_firstGridLength);
-        node.data_gridLength = (attrs.data_gridLength == null) ? null : Number(attrs.data_gridLength);
-
-        /* boxRoomPart per-room default-walls config — defensive mirror. */
-        node.data_roomSurfaces = attrs.data_roomSurfaces ? structuredClone(attrs.data_roomSurfaces) : null;
-        node.data_workspace = attrs.data_workspace ? structuredClone(attrs.data_workspace) : null;
-        node.data_software = attrs.data_software || null;
-        node.data_roomHeight = attrs.data_roomHeight || null;
-        node.data_roomNotes = attrs.data_roomNotes || null;
+        itemNodeData.applySettings(node, attrs, { image: true });
 
         if ('name' in insertDevice) {
             node.name(insertDevice.name);

@@ -13,7 +13,7 @@ Ground rules that apply to every phase:
 - No em dashes or hyphens breaking sentences in strings, comments or docs.
 - Comments to a minimum; the reasoning lives in CLAUDE.md, not inline.
 - No new `data_*` attribute unless a phase says so. Every field below
-  already exists and already rides the four-place rule and the URL codes.
+  already exists and uses the shared item settings and URL codes.
 - The wire values `data_speakerCalc = 'cone' | 'spl'` and the URL codes
   (`sm`, `sr`, `sg`, `sn`, `sh`, `sq`, `sw`, `st`) do NOT change. Only
   labels change. A saved room or link from today must load identically.

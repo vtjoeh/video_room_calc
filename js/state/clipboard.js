@@ -118,7 +118,7 @@ function copyToCanvasClipBoard(nodes) {
          * ever standing in for it. */
         const anchorGroup = allDeviceTypes[node.data_deviceid]?.parentGroup;
 
-        if (anchorGroup === 'tables' || anchorGroup === 'stageFloors' || anchorGroup === 'boxes' || anchorGroup === 'rooms') {
+        if (isTopLeftAnchoredGroup(anchorGroup)) {
             center.x = node.x();
             center.y = node.y();
         } else {
@@ -150,17 +150,7 @@ function copyToCanvasClipBoard(nodes) {
             newAttr.data_diagonalInches = node.data_diagonalInches;
         }
 
-        if (node.data_certifiedDisplayIndex != null) {
-            newAttr.data_certifiedDisplayIndex = node.data_certifiedDisplayIndex;
-        }
-
-        /* displayCustom DISCAS inputs. */
-        if (node.data_percentElementHeight != null) newAttr.data_percentElementHeight = node.data_percentElementHeight;
-        if (node.data_aspectRatio != null) newAttr.data_aspectRatio = node.data_aspectRatio;
-        if (node.data_eyeLevel != null) newAttr.data_eyeLevel = node.data_eyeLevel;
-
-        /* Speaker Reach inputs. */
-        SPEAKER_REACH_ATTRS.forEach(k => { if (node[k] != null) newAttr[k] = node[k]; });
+        itemNodeData.readDisplayAndSpeakerSettings(node, newAttr);
 
         if ('data_zPosition' in node) {
             newAttr.data_zPosition = node.data_zPosition;
@@ -230,71 +220,11 @@ function copyToCanvasClipBoard(nodes) {
             newAttr.data_customItemId = node.data_customItemId;
         }
 
-        /* Configurable fill/opacity — no UUID remapping needed. */
-        if (node.data_fill) {
-            newAttr.data_fill = node.data_fill;
-        }
-        if (node.data_opacity != null && Number(node.data_opacity) !== 1) {
-            newAttr.data_opacity = Number(node.data_opacity);
-        }
-
-        /* wdText font size — preserve through copy/paste. */
-        if (node.data_fontSize != null) {
-            newAttr.data_fontSize = Number(node.data_fontSize);
-        }
-
-        /* Dimension Line line width + pointer size — preserve through copy/paste. */
-        if (node.data_lineWidth != null) {
-            newAttr.data_lineWidth = Number(node.data_lineWidth);
-        }
-        if (node.data_pointerSize != null) {
-            newAttr.data_pointerSize = Number(node.data_pointerSize);
-        }
-
-        /* wallChairs chair-on-center spacing — preserve through copy/paste. */
-        if (node.data_chairSpacing != null) {
-            newAttr.data_chairSpacing = Number(node.data_chairSpacing);
-        }
-
-        if (node.data_radius2 != null) {
-            newAttr.data_radius2 = Number(node.data_radius2);
-        }
-
-        if (node.data_lineType) {
-            newAttr.data_lineType = node.data_lineType;
-        }
-
-        if (node.data_customWindows != null) {
-            newAttr.data_customWindows = structuredClone(node.data_customWindows).map(w => ({ ...w, id: crypto.randomUUID() }));
-        }
-
-        if (node.data_firstGridWidth != null) {
-            newAttr.data_firstGridWidth = Number(node.data_firstGridWidth);
-        }
-        if (node.data_firstGridLength != null) {
-            newAttr.data_firstGridLength = Number(node.data_firstGridLength);
-        }
-        if (node.data_gridWidth != null) {
-            newAttr.data_gridWidth = Number(node.data_gridWidth);
-        }
-        if (node.data_gridLength != null) {
-            newAttr.data_gridLength = Number(node.data_gridLength);
-        }
-
-        if (node.data_roomSurfaces != null) {
-            newAttr.data_roomSurfaces = structuredClone(node.data_roomSurfaces);
-        }
-        if (node.data_workspace != null) {
-            newAttr.data_workspace = structuredClone(node.data_workspace);
-        }
-        if (node.data_software) {
-            newAttr.data_software = node.data_software;
-        }
-        if (node.data_roomNotes) {
-            newAttr.data_roomNotes = node.data_roomNotes;
-        }
-        if (node.data_roomHeight != null) {
-            newAttr.data_roomHeight = Number(node.data_roomHeight);
+        itemNodeData.readSettings(node, newAttr);
+        if (newAttr.data_customWindows != null) {
+            newAttr.data_customWindows = newAttr.data_customWindows.map(window => ({
+                ...window, id: crypto.randomUUID(),
+            }));
         }
 
         clipBoardArray.push({ deviceId: deviceId, parent: node.getParent().name(), newAttr: newAttr, uuid: crypto.randomUUID() });

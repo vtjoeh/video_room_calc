@@ -75,11 +75,9 @@ a doc.
   object and drives Equipment placement. Its `parentGroup` preserves canvas
   and export routing. Old files with the bucketed shape are migrated on
   load and must keep loading.
-- **A new `data_*` attribute goes in four places**: `insertTable()`,
-  `insertShapeItem()` (`updateNodeAttributes()`), both branches of
-  `updateRoomObjFromTrNode()`, and `copyToCanvasClipBoard()`. Miss one and it
-  vanishes after a click, or only after a paste. See "Critical Data Flow" in
-  `CLAUDE.md`.
+- **Shared optional `data_*` settings belong in `js/items/itemNodeData.js`.**
+  Check the renderer for shape-specific defaults and the clipboard for
+  fields that need ID remapping. See "Critical Data Flow" in `CLAUDE.md`.
 - **`data_*` values are plain JS properties on the Konva node**, not Konva
   attributes. Never `setAttr` them.
 - **VRC layers are not Konva layers.** `roomObj.layers` is the user's grouping;
