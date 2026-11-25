@@ -37,6 +37,8 @@ interface CatalogKeySummary {
 
 interface VrcCatalogApi {
     displayMetrics?: Record<string, number>;
+    replacementOptions?: (currentId: string, byId: Record<string, CatalogDefinition>) => string[];
+    variantOptions?: (pickerId: string, byId: Record<string, CatalogDefinition>) => string[];
     registerType(
         type: string,
         renderGroup: CatalogRenderGroup,

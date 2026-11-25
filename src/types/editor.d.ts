@@ -142,6 +142,7 @@ interface WorkspaceDesignerRoomMetadataApi {
 
 interface VrcNamespace {
     items: VrcCatalogApi;
+    dummyMenuKey: Record<string, string[]>;
     state: {
         roomItems?: VrcRoomItemsApi;
         layers?: VrcLayersApi;

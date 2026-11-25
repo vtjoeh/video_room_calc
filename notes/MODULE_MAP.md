@@ -49,7 +49,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/items/images/`](../js/items/images/) | Shared design object artwork. |
 | [`src/js/items/catalog.ts`](../src/js/items/catalog.ts) | Register types, build ID and URL lookups, and preserve rendering groups and saved catalog order. Compiles to `build/js/items/catalog.js`; shared catalog types live in `src/types/catalog.d.ts`. |
 | [`js/items/equipmentMenu.js`](../js/items/equipmentMenu.js) | Map types to sidebar sections, applying each definition's placement settings. |
-| [`js/items/itemTypeChoices.js`](../js/items/itemTypeChoices.js) | Find supported replacements and variant picker options. |
+| [`src/js/items/itemTypeChoices.ts`](../src/js/items/itemTypeChoices.ts) | Find supported replacements and variant picker options from catalog definitions. Compiles to `build/js/items/itemTypeChoices.js`. |
 | [`src/js/items/itemKinds.ts`](../src/js/items/itemKinds.ts) | Shared checks for item behavior used in editing, rendering, and persistence. Compiles to `build/js/items/itemKinds.js`. |
 | [`src/js/items/itemNodeData.ts`](../src/js/items/itemNodeData.ts) | Optional placed-item settings shared by node creation, canvas sync, and clipboard copy. Compiles to `build/js/items/itemNodeData.js`. |
 
@@ -201,7 +201,7 @@ in sync when adding or moving an eager script.
 32. `src/js/items/objects/videoDevices.ts` → `build/js/items/objects/videoDevices.js`
 33. `src/js/items/objects/walls.ts` → `build/js/items/objects/walls.js`
 34. `js/items/equipmentMenu.js`
-35. `js/items/itemTypeChoices.js`
+35. `src/js/items/itemTypeChoices.ts` → `build/js/items/itemTypeChoices.js`
 36. `js/items/workspaceKey.js`
 37. `js/items/certifiedDisplays.js`
 38. `js/items/menuItemsAndMessages.js`

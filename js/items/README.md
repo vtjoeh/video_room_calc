@@ -28,7 +28,7 @@ live in this folder alongside `objects/` and `images/`.
    `equipment: { order: 25 }` only if you want it between existing tiles
    with order 20 and 30. Items without an order appear after ordered tiles.
 4. Use `workspaceKey.js` if it round trips through Workspace Designer.
-   Use `itemTypeChoices.js` if it can replace another design object in
+   Use `src/js/items/itemTypeChoices.ts` if it can replace another design object in
    Item Details. Check Equipment, Quick Add, insertion, and a saved link.
 
 ## Move or hide a sidebar tile

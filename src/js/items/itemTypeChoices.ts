@@ -23,18 +23,18 @@
         ['wdText', 'vrcText'],
     ];
 
-    function selectableIds(ids, byId, currentId) {
+    function selectableIds(ids: string[], byId: Record<string, CatalogDefinition>, currentId?: string): string[] {
         return ids.filter(id => byId[id] && (id === currentId || !byId[id].retired));
     }
 
-    function replacementOptions(currentId, byId) {
+    function replacementOptions(currentId: string, byId: Record<string, CatalogDefinition>): string[] {
         const { dummyMenuCodec, dummyMenuSwitch } = window.VRC.dummyMenuKey;
         const groups = replacementGroups.concat([dummyMenuCodec, dummyMenuSwitch]);
         const group = groups.find(ids => ids.includes(currentId));
         return group ? selectableIds(group, byId, currentId) : [];
     }
 
-    function variantOptions(pickerId, byId) {
+    function variantOptions(pickerId: string, byId: Record<string, CatalogDefinition>): string[] {
         return selectableIds(window.VRC.dummyMenuKey[pickerId], byId);
     }
 
