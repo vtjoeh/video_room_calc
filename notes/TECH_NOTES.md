@@ -98,7 +98,7 @@ inputs. `src/main.ts` starts IndexedDB hydration after the runtime is ready.
 
 ### Current
 
-`qrcode.js` and `drpDownOverride.js` are lazy-loaded via
+`qrcode.js` and `build/js/ui/dropdownOverride.js` are lazy-loaded via
 the `setExternalScripts` flag in `js/app/runtime.js`. Other large optional code
 (`dxfWriter.js`, `dxfBlockLibrary.js`, `templates.js`) is eager-loaded
 even though most users never use those features.

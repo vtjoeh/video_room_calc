@@ -4,7 +4,7 @@ RoomOS and Tesla browser have issues showing Select drop down menus. Create a di
 
 */
 
-const elements = document.querySelectorAll(".drpDown");
+const elements = document.querySelectorAll<HTMLSelectElement>(".drpDown");
 
 elements.forEach((element) => {
   element.addEventListener('click', () => {
@@ -21,7 +21,7 @@ function closeDialogModals() {
   });
 }
 
-function showRoleSelectionDialog(element) {
+function showRoleSelectionDialog(element: HTMLSelectElement): void {
   const dialogSelect = document.createElement('dialog');
   dialogSelect.classList.add('dialogWhiteBox')
 

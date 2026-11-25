@@ -20,7 +20,7 @@ window.VRC.constants = Object.freeze({
     /* Paths to lazy-loaded scripts. Centralized so the loader and the
      * HTML never disagree on filename casing or relative path. */
     SCRIPT_QRCODE:                 './js/qrcode.js',
-    SCRIPT_DRPDOWN_OVERRIDE:       './js/drpDownOverride.js',
+    SCRIPT_DRPDOWN_OVERRIDE:       './build/js/ui/dropdownOverride.js',
     SCRIPT_DXF_WRITER:             './js/dxfWriter.js',
     SCRIPT_DXF_BLOCK_LIB:          './js/dxfBlockLibrary.js',
     SCRIPT_MIGRATE_LEGACY_ITEMS:   './build/js/migrations/legacyItemsShape.js',

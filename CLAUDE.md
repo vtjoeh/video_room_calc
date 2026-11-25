@@ -74,7 +74,7 @@ video_room_calculator/
 │   ├── app/runtime.js       # Shared editor state and synchronous startup wiring
 │   ├── templates.js         # Pre-built room templates             (eager-loaded so the New Room dialog opens with tiles populated)
 │   ├── qrcode.js            # QR code generation                   (lazy-loaded — first QR render)
-│   ├── drpDownOverride.js   # Dropdown UI for RoomOS               (lazy-loaded — RoomOS only)
+│   ├── src/js/ui/dropdownOverride.ts   # Dropdown UI for RoomOS     (lazy-loaded — RoomOS only)
 │   ├── dxfWriter.js         # DXF (CAD) writer                     (lazy-loaded — first DXF export)
 │   └── dxfBlockLibrary.js   # DXF symbol block library             (lazy-loaded — first DXF export)
 ├── scripts/                 # Optional helper tools, never deployed (prepare-deployment.py)
@@ -115,7 +115,7 @@ comment in `js/app/runtime.js` and the IIFE pattern note in
 = [...]`) and carries no `VRC` surface — it is eager-loaded so the New
 Room dialog can render its tiles synchronously the first time it opens.
 
-The lazy-loaded scripts (`qrcode.js`, `drpDownOverride.js`,
+The lazy-loaded scripts (`qrcode.js`, `build/js/ui/dropdownOverride.js`,
 `dxfWriter.js`, `dxfBlockLibrary.js`, `build/js/migrations/legacyItemsShape.js`) are
 pulled in on demand by `loadScriptOnce()` and are *not* listed in
 `RoomCalculator.html`.

@@ -81,7 +81,7 @@ const PRECACHE_ASSETS = [
   './build/js/migrations/legacyItemsShape.js',
   './js/dxfWriter.js',
   './js/dxfBlockLibrary.js',
-  './js/drpDownOverride.js',
+  './build/js/ui/dropdownOverride.js',
   './js/pathEditor/pathEditor.js',
   './js/pathEditor/pathEditor.css',
   './js/windowEditor/windowEditor.js',
