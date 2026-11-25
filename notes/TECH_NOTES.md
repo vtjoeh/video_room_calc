@@ -84,7 +84,7 @@ fix is the only justification for a behavior change.
 ## 2. JavaScript architecture
 
 The editor is organized by responsibility under `js/`. Design object
-definitions live in `js/items/objects/`, with shared artwork in
+migrated definitions live in `src/js/items/objects/` and compile into the eager script sequence. Shared artwork lives in
 `js/items/images/` and catalog logic in `js/items/`. See
 [MODULE_MAP.md](MODULE_MAP.md) for ownership and load order.
 

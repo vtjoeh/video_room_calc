@@ -201,5 +201,5 @@
     ]);
 
     const displayMetrics = { displayDepth, displayHeight, displayWidth, displayDepth_2, displayHeight_2, displayWidth_2, diagonalInches, displayDepth21_9, displayHeight21_9, displayWidth21_9, displayDepth21_9_2, displayHeight21_9_2, displayWidth21_9_2, diagonalInches21_9 };
-    VRC.items.displayMetrics = displayMetrics;
+    window.VRC.items.displayMetrics = displayMetrics;
 })();

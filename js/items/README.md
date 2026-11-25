@@ -1,10 +1,10 @@
 # Design objects
 
-The [object catalog](objects/) contains one definition file per type. Start
-with [tables.js](objects/tables.js) for a table,
-[microphones.js](objects/microphones.js) for a microphone,
-[cameras.js](objects/cameras.js) for a camera, or
-[ceilingFixtures.js](objects/ceilingFixtures.js) for a ceiling fixture.
+The [object catalog](../../src/js/items/objects/) contains one TypeScript definition file per type. Start
+with [tables.ts](../../src/js/items/objects/tables.ts) for a table,
+[microphones.ts](../../src/js/items/objects/microphones.ts) for a microphone,
+[cameras.ts](../../src/js/items/objects/cameras.ts) for a camera, or
+[ceilingFixtures.ts](../../src/js/items/objects/ceilingFixtures.ts) for a ceiling fixture.
 A placed item refers to a catalog definition by `data_deviceid`.
 
 Catalog registration and lookup, Equipment rules, and replacement choices
@@ -18,7 +18,7 @@ live in this folder alongside `objects/` and `images/`.
 
 ## Add a table
 
-1. Put its definition in `objects/tables.js` with a unique `id` and unused uppercase
+1. Put its definition in `src/js/items/objects/tables.ts` with a unique `id` and unused uppercase
    URL `key`. Keep dimensions in millimeters. Copy the render family and
    resize settings from the closest existing table.
 2. Put its images in `images/` and reference the file names as `frontImage`
@@ -37,7 +37,7 @@ live in this folder alongside `objects/` and `images/`.
   accept several types. For example, the Microphones & Speakers section
   accepts both `microphone` and `speaker`. Change this mapping when adding a
   new type to the sidebar.
-- When adding a new type file, load it after `build/js/items/catalog.js` and before
+- When adding a new type file, load its compiled output after `build/js/items/catalog.js` and before
   `equipmentMenu.js` in `RoomCalculator.html`. Add its path to the
   precache list in `sw.js`.
 - `equipment: { section: 'ciscoDesktop' }` overrides the item's default

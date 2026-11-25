@@ -1,5 +1,5 @@
 (function () {
-    const systems = [
+    const systems: CatalogDefinition[] = [
         {
             name: "Room Bar", id: 'roomBar', key: 'AB', wideHorizontalFOV: 120, teleHorizontalFOV: 120,
             onePersonZoom: 2.94, twoPersonDistance: 4.456, topImage: 'roomBar-top.png',
@@ -230,7 +230,7 @@
 
     /* Room Bar Pro */
     const roomBarPro = systems.find(device => device.id === 'roomBarPro');
-    if (roomBarPro) roomBarPro.multiLensReach = [
+    if (roomBarPro && roomBarPro.teleHorizontalFOV !== undefined && roomBarPro.wideHorizontalFOV !== undefined) roomBarPro.multiLensReach = [
         { rotation: roomBarPro.teleHorizontalFOV / 2 + 90, teleAngle: 13, onePersonDistance: 2.5, twoPersonDistance: 6.85 },
         { rotation: (180 - roomBarPro.wideHorizontalFOV) / 2 + ((roomBarPro.wideHorizontalFOV - roomBarPro.teleHorizontalFOV) / 2) - 13, teleAngle: 13, onePersonDistance: 2.5, twoPersonDistance: 6.85 },
         { rotation: roomBarPro.teleHorizontalFOV / 2 + 90 + 13, teleAngle: 20, onePersonDistance: 1.4, twoPersonDistance: 4 },
@@ -239,7 +239,7 @@
 
     /* Desk Pro G2 */
     const deskProG2 = systems.find(device => device.id === 'webexDeskProG2');
-    if (deskProG2) deskProG2.multiLensReach = [
+    if (deskProG2 && deskProG2.teleHorizontalFOV !== undefined) deskProG2.multiLensReach = [
         { rotation: deskProG2.teleHorizontalFOV / 2 + 90, teleAngle: 17, onePersonDistance: 1.3, twoPersonDistance: 2.7 },
         { rotation: 37.5, teleAngle: 17, onePersonDistance: 1.3, twoPersonDistance: 2.75 },
     ];

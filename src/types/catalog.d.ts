@@ -14,6 +14,14 @@ interface CatalogDefinition {
     type?: string;
     cameraParent?: string;
     codecParent?: string;
+    wideHorizontalFOV?: number;
+    teleHorizontalFOV?: number;
+    multiLensReach?: Array<{
+        rotation: number;
+        teleAngle: number;
+        onePersonDistance: number;
+        twoPersonDistance: number;
+    }>;
     cameraOnly?: boolean;
     equipment?: unknown;
     [key: string]: unknown;
@@ -28,6 +36,7 @@ interface CatalogKeySummary {
 }
 
 interface VrcCatalogApi {
+    displayMetrics?: Record<string, number>;
     registerType(
         type: string,
         renderGroup: CatalogRenderGroup,
