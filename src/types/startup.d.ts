@@ -219,7 +219,6 @@ declare const SPLIT_VIEW_MAX_PCT: number;
 declare const SPLIT_VIEW_FULL_PCT: number;
 declare const SPLIT_VIEW_DEFAULT_PCT: number;
 declare let testiFrameInitialized: boolean;
-declare const THEME_STORAGE_KEY: string;
 declare function showToast(message: string): void;
 declare let testiFrame: boolean;
 declare let qrCodeButtonsVisible: boolean;

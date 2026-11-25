@@ -37,6 +37,7 @@ is served; the browser still runs classic scripts without a server runtime.
 
 | Module | Owns |
 | --- | --- |
+| [`src/js/theme.ts`](../src/js/theme.ts) | Apply and persist the selected theme and control the accessible theme picker. Compiles to `build/js/theme.js` and loads in the page head. |
 | [`src/js/app/diagnostics.ts`](../src/js/app/diagnostics.ts) | Typed performance overlay and session diagnostics. Compiles to `build/js/app/diagnostics.js`. |
 | [`js/app/runtime.js`](../js/app/runtime.js) | Initialize shared editor state and wire browser and Konva handlers. |
 | [`src/main.ts`](../src/main.ts) | Restore history and preferences, load the room, and register the service worker. |
