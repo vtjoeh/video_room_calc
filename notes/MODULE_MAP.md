@@ -99,7 +99,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/ui/reachDialogs.js`](../js/ui/reachDialogs.js) | Certified displays, display reach and speaker reach settings. |
 | [`js/ui/roomSettings.js`](../js/ui/roomSettings.js) | Room dimensions, units and default wall controls. |
 | [`src/js/ui/shell.ts`](../src/js/ui/shell.ts) | Strictly typed tabs, sidebar controls, and scroll hints. Compiles to `build/js/ui/shell.js`. |
-| [`js/ui/splitView.js`](../js/ui/splitView.js) | Workspace Designer split view controls and sizing. |
+| [`src/js/ui/splitView.ts`](../src/js/ui/splitView.ts) | Manage Workspace Designer split view controls, sizing, and drag behavior. Compiles to `build/js/ui/splitView.js`. |
 | [`src/js/ui/storage.ts`](../src/js/ui/storage.ts) | Typed IndexedDB usage summaries and local data controls. Compiles to `build/js/ui/storage.js`. |
 | [`src/js/ui/templates.ts`](../src/js/ui/templates.ts) | Typed template selection, room restoration, and default unit handling. Compiles to `build/js/ui/templates.js`. |
 
@@ -267,7 +267,7 @@ in sync when adding or moving an eager script.
 94. `js/ui/reachDialogs.js`
 95. `js/ui/roomSettings.js`
 96. `src/js/ui/shell.ts` → `build/js/ui/shell.js`
-97. `js/ui/splitView.js`
+97. `src/js/ui/splitView.ts` → `build/js/ui/splitView.js`
 98. `src/js/ui/storage.ts` → `build/js/ui/storage.js`
 99. `src/js/ui/templates.ts` → `build/js/ui/templates.js`
 100. `src/js/util/browser.ts` → `build/js/util/browser.js`

@@ -205,9 +205,19 @@ declare const chairs: CatalogDefinition[];
 interface SplitViewRuntimeState {
     iframeLoaded: boolean;
     isActive: boolean;
+    rightWidthPct: number;
+    isDragging: boolean;
 }
-declare let splitViewState: SplitViewRuntimeState | undefined;
-declare function splitViewClose(): void;
+declare let splitViewState: SplitViewRuntimeState;
+declare function splitViewClose(fromDrag?: boolean): void;
+declare function splitViewSetWidth(pct: number, forceExact?: boolean): void;
+declare function loadSplitViewIframe(): void;
+declare function copyLinkToClipboard(value: number): void;
+declare const SPLIT_VIEW_CLOSE_PCT: number;
+declare const SPLIT_VIEW_MIN_PCT: number;
+declare const SPLIT_VIEW_MAX_PCT: number;
+declare const SPLIT_VIEW_FULL_PCT: number;
+declare const SPLIT_VIEW_DEFAULT_PCT: number;
 declare let testiFrameInitialized: boolean;
 declare const THEME_STORAGE_KEY: string;
 declare function showToast(message: string): void;

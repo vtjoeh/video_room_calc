@@ -1,27 +1,28 @@
 /* Workspace Designer split view controls and sizing. */
 
-function customSplitView() {
+function customSplitView(): void {
     const dlg = document.getElementById('dialogCustomSplitView');
     const input = document.getElementById('customSplitViewInput');
-    if (!dlg || !input) return;
+    if (!(dlg instanceof HTMLDialogElement) || !(input instanceof HTMLInputElement)) return;
     dlg.showModal();
     setTimeout(() => { input.focus(); }, 0);
 }
 
-function confirmCustomSplitViewFromDialog() {
+function confirmCustomSplitViewFromDialog(): void {
     const input = document.getElementById('customSplitViewInput');
-    const value = parseInt(input.value);
+    if (!(input instanceof HTMLInputElement)) return;
+    const value = parseInt(input.value, 10);
     if (value >= 25 && value <= 100) {
         copyLinkToClipboard(value);
         const dlg = document.getElementById('dialogCustomSplitView');
-        if (dlg) dlg.close();
+        if (dlg instanceof HTMLDialogElement) dlg.close();
     } else {
         alert('Please enter a number 25-100');
     }
 }
 
 /* Makes an html element draggable. If the element has an ID of {element.id}-dragger, use the that -dragger element as the part to drag, otherwise make the whole element draggable. Works on touch devices too. */
-function dragElement(element) {
+function dragElement(element: HTMLElement): void {
     let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
     const dragger = document.getElementById(element.id + "-dragger");
 
@@ -33,7 +34,7 @@ function dragElement(element) {
         element.ontouchstart = dragTouchStart;
     }
 
-    function dragMouseDown(e) {
+    function dragMouseDown(e: MouseEvent): void {
         e.preventDefault();
         pos3 = e.clientX;
         pos4 = e.clientY;
@@ -42,7 +43,7 @@ function dragElement(element) {
         element.style.boxShadow = 'var(--vrc-shadow-2)';
     }
 
-    function dragTouchStart(e) {
+    function dragTouchStart(e: TouchEvent): void {
         e.preventDefault();
         const touch = e.touches[0];
         pos3 = touch.clientX;
@@ -52,7 +53,7 @@ function dragElement(element) {
         element.style.boxShadow = 'var(--vrc-shadow-2)';
     }
 
-    function elementDrag(e) {
+    function elementDrag(e: MouseEvent): void {
         e.preventDefault();
         pos1 = pos3 - e.clientX;
         pos2 = pos4 - e.clientY;
@@ -61,7 +62,7 @@ function dragElement(element) {
         moveElement();
     }
 
-    function elementTouchDrag(e) {
+    function elementTouchDrag(e: TouchEvent): void {
         e.preventDefault();
         const touch = e.touches[0];
         pos1 = pos3 - touch.clientX;
@@ -107,37 +108,43 @@ function dragElement(element) {
 
 }
 
-function floatingWorkspaceResize(size) {
+function floatingWorkspaceResize(size: 'fullScreen' | 'slideOver' | 'pip'): void {
 
-    document.getElementById('floatingWorkspaceBtnFullScreen').style.borderStyle = 'hidden';
-    document.getElementById('floatingWorkspaceBtnPip').style.borderStyle = 'hidden';
-    document.getElementById('floatingWorkspaceBtnSlideOver').style.borderStyle = 'hidden';
+    const fullScreenButton = document.getElementById('floatingWorkspaceBtnFullScreen');
+    const pipButton = document.getElementById('floatingWorkspaceBtnPip');
+    const slideOverButton = document.getElementById('floatingWorkspaceBtnSlideOver');
+    const workspace = document.getElementById('floatingWorkspace');
+    if (!fullScreenButton || !pipButton || !slideOverButton || !workspace) return;
+
+    fullScreenButton.style.borderStyle = 'hidden';
+    pipButton.style.borderStyle = 'hidden';
+    slideOverButton.style.borderStyle = 'hidden';
 
     if (size === 'fullScreen') {
-        document.getElementById('floatingWorkspace').style.left = 0 + 'px';
-        document.getElementById('floatingWorkspaceBtnFullScreen').style.borderStyle = '';
-        document.getElementById('floatingWorkspace').style.top = 0 + 'px';
-        document.getElementById('floatingWorkspace').style.width = '100%';
-        document.getElementById('floatingWorkspace').style.height = '100%';
+        workspace.style.left = 0 + 'px';
+        fullScreenButton.style.borderStyle = '';
+        workspace.style.top = 0 + 'px';
+        workspace.style.width = '100%';
+        workspace.style.height = '100%';
     }
     else if (size === 'slideOver') {
-        document.getElementById('floatingWorkspaceBtnSlideOver').style.borderStyle = '';
-        document.getElementById('floatingWorkspace').style.left = (window.innerWidth) * 0.595 + 'px';
-        document.getElementById('floatingWorkspace').style.top = '1%';
-        document.getElementById('floatingWorkspace').style.width = (window.innerWidth) * 0.4 + 'px';
-        document.getElementById('floatingWorkspace').style.height = '98%';
+        slideOverButton.style.borderStyle = '';
+        workspace.style.left = window.innerWidth * 0.595 + 'px';
+        workspace.style.top = '1%';
+        workspace.style.width = window.innerWidth * 0.4 + 'px';
+        workspace.style.height = '98%';
     }
     else if (size === 'pip') {
-        document.getElementById('floatingWorkspaceBtnPip').style.borderStyle = '';
-        document.getElementById('floatingWorkspace').style.left = (window.innerWidth * 3 / 4 - 10) + 'px';
-        document.getElementById('floatingWorkspace').style.top = (window.innerHeight * 1 / 2 + 70) + 'px';
-        document.getElementById('floatingWorkspace').style.width = (window.innerWidth * .25) + 'px';
-        document.getElementById('floatingWorkspace').style.height = (window.innerHeight * .25) + 'px';
+        pipButton.style.borderStyle = '';
+        workspace.style.left = (window.innerWidth * 3 / 4 - 10) + 'px';
+        workspace.style.top = (window.innerHeight * 1 / 2 + 70) + 'px';
+        workspace.style.width = (window.innerWidth * .25) + 'px';
+        workspace.style.height = (window.innerHeight * .25) + 'px';
     }
 
 }
 
-function splitViewOpen(desiredPct, forceExact) {
+function splitViewOpen(desiredPct?: number, forceExact?: boolean): void {
 
     if (splitViewState.isActive && splitViewState.rightWidthPct > 0) {
         splitViewClose();
@@ -145,14 +152,15 @@ function splitViewOpen(desiredPct, forceExact) {
     }
     splitViewState.isActive = true;
 
-    document.getElementById('txtOpenWorkspaceDesigner').innerText = "Toggle Workspace Designer";
+    const toggleLabel = document.getElementById('txtOpenWorkspaceDesigner');
+    if (toggleLabel) toggleLabel.innerText = "Toggle Workspace Designer";
 
     let container = document.getElementById('splitViewContainer');
     let reopenTab = document.getElementById('splitViewReopenTab');
 
     let right = document.getElementById('splitViewRight');
 
-    if (mobileDevice === 'RoomOS') {
+    if (mobileDevice === 'RoomOS' && right) {
         right.style.borderRightColor = 'black';
         right.style.borderRightStyle = 'solid';
         right.style.borderRightWidth = '25px';
@@ -162,7 +170,7 @@ function splitViewOpen(desiredPct, forceExact) {
     if (reopenTab) { reopenTab.style.display = 'none'; }
 
 
-    if (Number.isFinite(desiredPct)) {
+    if (typeof desiredPct === 'number' && Number.isFinite(desiredPct)) {
         splitViewSetWidth(desiredPct, forceExact === true);
     } else if (window.innerWidth < 800) {
         splitViewSetWidth(100);
@@ -172,7 +180,7 @@ function splitViewOpen(desiredPct, forceExact) {
 }
 
 /* splitViewToggle(): called by ctrl-3 / ctrl-w. Opens if closed, closes if open. */
-function splitViewToggle() {
+function splitViewToggle(): void {
     if (splitViewState.isActive && splitViewState.rightWidthPct > 0) {
         splitViewClose();
     } else {
@@ -182,7 +190,7 @@ function splitViewToggle() {
 
 /* splitViewClose(): hides the panel, resets widths.
     fromDrag=false (Preview toggle) hides it completely. */
-function splitViewClose(fromDrag) {
+function splitViewClose(fromDrag = false): void {
     let container = document.getElementById('splitViewContainer');
 
     let expandBtn = document.getElementById('splitViewExpandBtn');
@@ -206,7 +214,8 @@ function splitViewClose(fromDrag) {
     }
     splitViewState.isActive = false;
 
-    document.getElementById('txtOpenWorkspaceDesigner').innerText = "Open Workspace Designer";
+    const toggleLabel = document.getElementById('txtOpenWorkspaceDesigner');
+    if (toggleLabel) toggleLabel.innerText = "Open Workspace Designer";
 
     splitViewState.rightWidthPct = 0;
 
@@ -221,7 +230,7 @@ function splitViewClose(fromDrag) {
    pct > 75  → fullscreen (100%)
    Loads the iframe on the first non-zero call.
 */
-function splitViewSetWidth(pct, forceExact) {
+function splitViewSetWidth(pct: number, forceExact = false): void {
     if (forceExact === true) {
         if (!Number.isFinite(pct)) { return; }
         if (pct < 1) { splitViewClose(true); return; }
@@ -284,12 +293,12 @@ function splitViewSetWidth(pct, forceExact) {
    Called once from DOMContentLoaded.
    IMPORTANT: mousemove and mouseup are on window at CAPTURE phase so they
    fire before Konva.js canvas listeners can swallow them during drag. */
-function splitViewInitDragBar() {
+function splitViewInitDragBar(): void {
     let bar = document.getElementById('splitViewBar');
     if (!bar) { return; }
 
     /* ── Mouse ── */
-    bar.addEventListener('mousedown', function (e) {
+    bar.addEventListener('mousedown', function (e: MouseEvent) {
         e.preventDefault();
         e.stopPropagation();
         splitViewState.isDragging = true;
@@ -302,13 +311,13 @@ function splitViewInitDragBar() {
     });
 
     /* Capture phase on window — fires before Konva canvas handlers */
-    window.addEventListener('mousemove', function (e) {
+    window.addEventListener('mousemove', function (e: MouseEvent) {
         if (!splitViewState.isDragging) { return; }
         e.preventDefault();
         splitViewApplyDrag(e.clientX);
     }, true);
 
-    window.addEventListener('mouseup', function (e) {
+    window.addEventListener('mouseup', function (_e: MouseEvent) {
         if (!splitViewState.isDragging) { return; }
         splitViewState.isDragging = false;
         bar.classList.remove('dragging');
@@ -320,7 +329,7 @@ function splitViewInitDragBar() {
     }, true);
 
     /* ── Touch (iPad / touchscreen Mac) ── */
-    bar.addEventListener('touchstart', function (e) {
+    bar.addEventListener('touchstart', function (e: TouchEvent) {
         if (e.touches.length !== 1) { return; }
         e.preventDefault();   /* stops scroll and long-press */
         e.stopPropagation();
@@ -328,13 +337,13 @@ function splitViewInitDragBar() {
         bar.classList.add('dragging');
     }, { passive: false, capture: true });
 
-    window.addEventListener('touchmove', function (e) {
+    window.addEventListener('touchmove', function (e: TouchEvent) {
         if (!splitViewState.isDragging || e.touches.length !== 1) { return; }
         e.preventDefault();
         splitViewApplyDrag(e.touches[0].clientX);
     }, { passive: false, capture: true });
 
-    window.addEventListener('touchend', function (e) {
+    window.addEventListener('touchend', function (_e: TouchEvent) {
         if (!splitViewState.isDragging) { return; }
         splitViewState.isDragging = false;
         bar.classList.remove('dragging');
@@ -343,7 +352,7 @@ function splitViewInitDragBar() {
 }
 
 /* splitViewApplyDrag(clientX): updates pane widths and vrcWrapper live. */
-function splitViewApplyDrag(clientX) {
+function splitViewApplyDrag(clientX: number): void {
     let totalW = window.innerWidth;
     let rightPx = totalW - clientX;
     let rightPct = Math.max(0, Math.min(100, (rightPx / totalW) * 100));
@@ -372,7 +381,7 @@ function splitViewApplyDrag(clientX) {
 }
 
 /* splitViewSnapOnRelease(): applies new snap zones on mouseup/touchend. */
-function splitViewSnapOnRelease() {
+function splitViewSnapOnRelease(): void {
     let pct = splitViewState.rightWidthPct;
     let right = document.getElementById('splitViewRight');
     let left = document.getElementById('splitViewLeft');
@@ -407,7 +416,7 @@ function splitViewSnapOnRelease() {
 /* responsive breakpoint classes on body     */
 /* Mirrors @media breakpoints based on actual content width during split    */
 /* view. Called from splitViewSetWidth, splitViewApplyDrag, splitViewClose.  */
-function splitViewUpdateBreakpointClasses() {
+function splitViewUpdateBreakpointClasses(): void {
     let bodyEl = document.body;
     if (!splitViewState.isActive || splitViewState.rightWidthPct <= 0) {
         bodyEl.classList.remove('svBp900', 'svBp783', 'svBp650', 'svBp405');
