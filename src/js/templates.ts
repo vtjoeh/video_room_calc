@@ -1,4 +1,4 @@
-const templates = [
+const templates: RoomTemplate[] = [
   {
     id: 'round-angle',
     name: 'Round corner table at angle',

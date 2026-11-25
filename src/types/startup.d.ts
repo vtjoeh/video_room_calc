@@ -4,6 +4,15 @@ interface UndoRedoHydrationState {
     priorHadData: unknown;
 }
 
+interface RoomTemplate {
+    id: string;
+    name: string;
+    url: string;
+    image?: string;
+    note?: string;
+    noteUrl?: string;
+}
+
 interface StartupIdbStore {
     hydrateUndoRedoFromIdb(): Promise<UndoRedoHydrationState>;
     undoPopLast(): Promise<void>;

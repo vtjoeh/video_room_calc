@@ -224,7 +224,7 @@ in sync when adding or moving an eager script.
 53. `js/migrations/ceilingKitMounts.js`
 54. `js/undoApply.js`
 55. `js/idbStorage.js`
-56. `js/templates.js`
+56. `src/js/templates.ts` → `build/js/templates.js`
 57. `js/app/diagnostics.js`
 58. `js/input/canvasPointer.js`
 59. `js/input/equipmentDrag.js`
