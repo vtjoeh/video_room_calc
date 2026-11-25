@@ -199,6 +199,7 @@ interface VrcNamespace {
     undoApply?: VrcUndoApplyApi;
     io: {
         shareableUrl?: VrcShareableUrlApi;
+        shareableUrlState?: VrcShareableUrlStateApi;
         shareableUrlValues?: VrcShareableUrlValuesApi;
         workspaceDesignerRoomMetadata?: WorkspaceDesignerRoomMetadataApi;
         [key: string]: unknown;

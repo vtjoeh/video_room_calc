@@ -1,53 +1,113 @@
+interface ShareableUrlStateToken {
+    sid: string;
+    [key: string]: string;
+}
+
+interface ShareableUrlStateItem {
+    id?: string;
+    data_deviceid?: string;
+    data_layerId?: string;
+    name?: string;
+    x?: number;
+    y?: number;
+    width?: number;
+    length?: number;
+    height?: number;
+    rotation?: number;
+    points?: number[];
+    [key: string]: unknown;
+}
+
+interface ShareableUrlStateRoom extends RoomObject {
+    overlaysVisible: Record<string, boolean>;
+    workspace: { addCeiling: boolean; removeDefaultWalls: boolean; theme: string; [key: string]: unknown };
+    roomSurfaces: ShareableRoomSurface;
+    software?: string;
+    authorVersion?: string;
+    groups: BundleEntityRecord[];
+    customItems: BundleEntityRecord[];
+}
+
+interface ShareableUrlStateContext {
+    certifiedDisplays: Array<{ index: number; size: number }>;
+    allDeviceTypes: Record<string, CatalogDefinition & { data_deviceid?: string; speakerRadius?: unknown; lineTypeOption?: unknown }>;
+    randomUUID(): string;
+    populateRoleFromUrl(item: ShareableUrlStateItem, value?: string): void;
+    populateColorFromUrl(item: ShareableUrlStateItem, value?: string): void;
+    parseShadingDecimalToBinary(item: ShareableUrlStateItem, value: string): void;
+    parseUrlPoints(value: string): number[];
+    getDefaultLayers(): VrcLayerRecord[];
+    ensureGroups(room: ShareableUrlStateRoom): void;
+    ensureCustomItems(room: ShareableUrlStateRoom): void;
+    ensureCustomItemBaseIds(room: ShareableUrlStateRoom): void;
+    urlRgbToHex(value: string): string;
+    decodeCustomWindowsToken(value: string): unknown[];
+    decodeRoomPartWallsDigits(value: string, item: ShareableUrlStateItem): void;
+    sanitize(value: string): string;
+    isTextItem(deviceId?: string): boolean;
+    isDimensionLine(deviceId?: string): boolean;
+    isRoomPart(deviceId?: string): boolean;
+    isWallChairs(deviceId?: string): boolean;
+    round(value: number): number;
+    populateMountFromUrl(item: ShareableUrlStateItem, value?: string): void;
+}
+
+interface VrcShareableUrlStateApi {
+    applyRoomEntityToken(item: ShareableUrlStateToken, room: ShareableUrlStateRoom, context: ShareableUrlStateContext): void;
+    applyItemToken(item: ShareableUrlStateToken, room: ShareableUrlStateRoom, keyIdObj: Record<string, CatalogKeySummary>, context: ShareableUrlStateContext): void;
+    finishRoomFromTokens(room: ShareableUrlStateRoom, context: ShareableUrlStateContext): void;
+}
+
 (function () {
     window.VRC = window.VRC || {};
     window.VRC.io = window.VRC.io || {};
 
-    function applyItemToken(item, room, keyIdObj, context) {
+    function applyItemToken(item: ShareableUrlStateToken, room: ShareableUrlStateRoom, keyIdObj: Record<string, CatalogKeySummary>, context: ShareableUrlStateContext): void {
         if (item.sid in keyIdObj) {
 
-            let newItem = {};
+            const newItem: ShareableUrlStateItem = {};
 
             newItem.data_deviceid = keyIdObj[item.sid].data_deviceid;
 
             newItem.name = keyIdObj[item.sid].name;
 
-            newItem.width = keyIdObj[item.sid].width / 1000;
-            newItem.height = keyIdObj[item.sid].height / 1000;
+            newItem.width = Number(keyIdObj[item.sid].width) / 1000;
+            newItem.height = Number(keyIdObj[item.sid].height) / 1000;
 
-            room.items.push(newItem);
+            room.items.push(newItem as PlacedItemRecord);
 
             if (room.unit === 'feet') {
-                newItem.width = newItem.width * 3.28084;
-                newItem.height = newItem.height * 3.28084;
+                newItem.width = Number(newItem.width) * 3.28084;
+                newItem.height = Number(newItem.height) * 3.28084;
             }
 
             if ('value' in item) {
-                newItem.x = item.value / 100;
+                newItem.x = Number(item.value) / 100;
 
             }
 
             if ('a' in item) {
-                newItem.y = item.a / 100;
+                newItem.y = Number(item.a) / 100;
             }
 
             if ('b' in item) {
-                newItem.data_zPosition = item.b / 100;
+                newItem.data_zPosition = Number(item.b) / 100;
             }
 
             if ('c' in item) {
-                newItem.width = item.c / 100;
+                newItem.width = Number(item.c) / 100;
             }
 
             if ('d' in item) {
-                newItem.length = item.d / 100;
+                newItem.length = Number(item.d) / 100;
             }
 
             if ('e' in item) {
-                newItem.height = item.e / 100;
+                newItem.height = Number(item.e) / 100;
             }
 
             if ('f' in item) {
-                newItem.rotation = item.f / 10;
+                newItem.rotation = Number(item.f) / 10;
             } else {
                 newItem.rotation = 0;
             }
@@ -84,7 +144,7 @@
 
             /* Speaker Reach inputs (see the encoder for the code table). */
             {
-                const spkrDev = context.allDeviceTypes[newItem.data_deviceid];
+                const spkrDev = context.allDeviceTypes[newItem.data_deviceid || ''];
                 if (spkrDev && ('speakerRadius' in spkrDev)) {
                     if ('sm' in item) {
                         const smNum = Number(item.sm);
@@ -123,21 +183,21 @@
             }
 
             if ('h' in item) {
-                newItem.tblRectRadius = item.h / 100;
+                newItem.tblRectRadius = Number(item.h) / 100;
             }
 
             if ('i' in item) {
-                newItem.tblRectRadiusRight = item.i / 100;
+                newItem.tblRectRadiusRight = Number(item.i) / 100;
             }
 
             if ('j' in item) {
-                newItem.data_vHeight = item.j / 100;
+                newItem.data_vHeight = Number(item.j) / 100;
             } else {
                 newItem.data_vHeight = "";
             }
 
             if ('k' in item) {
-                newItem.data_trapNarrowWidth = item.k / 100;
+                newItem.data_trapNarrowWidth = Number(item.k) / 100;
             }
 
             if ('l' in item) {
@@ -157,11 +217,11 @@
             }
 
             if ('o' in item) {
-                newItem.data_tilt = item.o / 10;
+                newItem.data_tilt = Number(item.o) / 10;
             }
 
             if ('p' in item) {
-                newItem.data_slant = item.p / 10;
+                newItem.data_slant = Number(item.p) / 10;
             }
 
             if ('q' in item) {
@@ -305,8 +365,8 @@
             }
 
             /* lt = VRC Line Type (1 = solid), gated on device support. */
-            if ('lt' in item && context.allDeviceTypes[newItem.data_deviceid]
-                && context.allDeviceTypes[newItem.data_deviceid].lineTypeOption
+            if ('lt' in item && context.allDeviceTypes[newItem.data_deviceid || '']
+                && context.allDeviceTypes[newItem.data_deviceid || ''].lineTypeOption
                 && Number(item.lt) === 1) {
                 newItem.data_lineType = 'solid';
             }
@@ -361,14 +421,14 @@
         }
     }
 
-    function finishRoomFromTokens(room, context) {
+    function finishRoomFromTokens(room: ShareableUrlStateRoom, context: ShareableUrlStateContext): void {
         if (room.groups && room.groups.length) {
             room.groups.forEach(g => { g.groupMembers = []; });
 
             room.items.forEach(it => {
                 if (!it.data_groupId) return;
                 const g = room.groups.find(grp => grp.groupid === it.data_groupId);
-                if (g) g.groupMembers.push(it.id);
+                if (g) g.groupMembers?.push(it.id);
             });
 
             room.groups = room.groups.filter(g => g.groupMembers && g.groupMembers.length);
@@ -380,7 +440,7 @@
             room.items.forEach(it => {
                 if (!it.data_customItemId) return;
                 const c = room.customItems.find(cit => cit.customitemid === it.data_customItemId);
-                if (c) c.customItemMembers.push(it.id);
+                if (c) c.customItemMembers?.push(it.id);
             });
 
             room.customItems = room.customItems.filter(c => c.customItemMembers && c.customItemMembers.length);
@@ -389,7 +449,7 @@
         }
     }
 
-    function applyRoomEntityToken(item, room, context) {
+    function applyRoomEntityToken(item: ShareableUrlStateToken, room: ShareableUrlStateRoom, context: ShareableUrlStateContext): void {
         if (item.sid === "A") {
             if ('text' in item) {
                 room.name = context.sanitize(item.text);
@@ -405,15 +465,15 @@
             }
 
             if ('b' in item) {
-                room.room.roomWidth = item.b / 100;
+                room.room.roomWidth = Number(item.b) / 100;
             }
 
             if ('c' in item) {
-                room.room.roomLength = item.c / 100;
+                room.room.roomLength = Number(item.c) / 100;
             }
 
             if ('f' in item) {
-                room.room.roomHeight = context.round(item.f / 100);
+                room.room.roomHeight = context.round(Number(item.f) / 100);
             }
 
             if ('e' in item) {
@@ -651,8 +711,8 @@
             }
         }
         else if (item.sid === "D" || item.sid === "E" || item.sid === "F" || item.sid === "G") {
-            let roomSurface = {};
-            let wall;
+            const roomSurface: ShareableRoomSurfaceWall = {};
+            let wall: keyof ShareableRoomSurface | undefined;
 
             if ('value' in item) {
                 if (item.value === '0') {
@@ -697,7 +757,7 @@
                 wall = 'backwall';
             }
 
-            room.roomSurfaces[wall] = roomSurface;
+            if (wall) room.roomSurfaces[wall] = roomSurface;
         }
 
     }
