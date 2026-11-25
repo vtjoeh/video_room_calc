@@ -95,6 +95,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/ui/dialogs.js`](../js/ui/dialogs.js) | Common dialogs, action menus and status messages. |
 | [`js/ui/equipment.js`](../js/ui/equipment.js) | Equipment sidebar and Quick Add picker. |
 | [`js/ui/itemDetails.js`](../js/ui/itemDetails.js) | Item Details fields, type changes and formatting controls. |
+| [`src/js/colorPicker.ts`](../src/js/colorPicker.ts) | Lazily render and apply shared color and opacity controls. Compiles to `build/js/colorPicker.js`. |
 | [`src/js/ui/layerPanel.ts`](../src/js/ui/layerPanel.ts) | Manage VRC layer records and apply visibility and lock state to Konva nodes. Compiles to `build/js/ui/layerPanel.js`. |
 | [`src/js/ui/quickSetup.ts`](../src/js/ui/quickSetup.ts) | Type checked Quick Setup device and layout creation. Compiles to `build/js/ui/quickSetup.js`. |
 | [`src/js/ui/dropdownOverride.ts`](../src/js/ui/dropdownOverride.ts) | Lazy RoomOS dropdown dialog fallback. Compiles to `build/js/ui/dropdownOverride.js`. |

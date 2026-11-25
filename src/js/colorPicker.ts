@@ -2,13 +2,38 @@
 (function () {
     'use strict';
 
+    interface ColorPickerState {
+        h: number;
+        s: number;
+        v: number;
+        alpha: number;
+        cfg: ColorPickerConfig & { showColor: boolean; showOpacity: boolean };
+    }
+    interface ColorPickerDom {
+        root: HTMLDivElement;
+        close: HTMLButtonElement;
+        colorSection: HTMLElement;
+        hexRow: HTMLElement;
+        sv: HTMLElement;
+        svThumb: HTMLElement;
+        hue: HTMLInputElement;
+        hexInput: HTMLInputElement;
+        copy: HTMLButtonElement;
+        opacitySection: HTMLElement;
+        opacitySlider: HTMLInputElement;
+        opacityInput: HTMLInputElement;
+        reset: HTMLButtonElement;
+        preview: HTMLElement;
+        done: HTMLButtonElement;
+    }
+
     const APPLY_DEBOUNCE_MS = 250;
 
-    function clamp(v, min, max) {
+    function clamp(v: number, min: number, max: number): number {
         return Math.min(max, Math.max(min, v));
     }
 
-    function normalizeHex(hex) {
+    function normalizeHex(hex: unknown): string | null {
         if (typeof hex !== 'string') return null;
         let h = hex.trim().replace(/^#/, '');
         if (/^[0-9a-fA-F]{3}$/.test(h)) {
@@ -20,7 +45,7 @@
         return null;
     }
 
-    function colorNameToHex(name) {
+    function colorNameToHex(name: unknown): string | null {
         if (typeof name !== 'string') return null;
         const key = name.trim();
         if (!key) return null;
@@ -49,7 +74,7 @@
         return null;
     }
 
-    function hexToRgb(hex) {
+    function hexToRgb(hex: unknown): { r: number; g: number; b: number } {
         const h = normalizeHex(hex) || '#FFFFFF';
         return {
             r: parseInt(h.slice(1, 3), 16),
@@ -58,12 +83,12 @@
         };
     }
 
-    function rgbToHex(r, g, b) {
-        const to2 = n => clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0');
+    function rgbToHex(r: number, g: number, b: number): string {
+        const to2 = (n: number): string => clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0');
         return '#' + to2(r) + to2(g) + to2(b);
     }
 
-    function rgbToHsv(r, g, b) {
+    function rgbToHsv(r: number, g: number, b: number): { h: number; s: number; v: number } {
         r /= 255; g /= 255; b /= 255;
         const max = Math.max(r, g, b), min = Math.min(r, g, b);
         const d = max - min;
@@ -80,7 +105,7 @@
         return { h, s, v };
     }
 
-    function hsvToRgb(h, s, v) {
+    function hsvToRgb(h: number, s: number, v: number): { r: number; g: number; b: number } {
         const c = v * s;
         const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
         const m = v - c;
@@ -98,10 +123,16 @@
         };
     }
 
-    let dom = null;
-    let state = null;
-    let applyTimer = null;
-    let currentSwatch = null;
+    let dom: ColorPickerDom;
+    let state: ColorPickerState;
+    let applyTimer: ReturnType<typeof setTimeout> | null = null;
+    let currentSwatch: HTMLElement | null = null;
+
+    function requiredElement<T extends Element>(parent: ParentNode, selector: string, type: { new(): T }): T {
+        const element = parent.querySelector(selector);
+        if (!(element instanceof type)) throw new Error(`Color picker element ${selector} is missing.`);
+        return element;
+    }
 
     function buildDom() {
         const root = document.createElement('div');
@@ -161,27 +192,27 @@
 
         dom = {
             root,
-            close: root.querySelector('.colorPickerClose'),
-            colorSection: root.querySelector('.colorPickerColorSection'),
-            hexRow: root.querySelector('.colorPickerHexRow'),
-            sv: root.querySelector('.colorPickerSV'),
-            svThumb: root.querySelector('.colorPickerSVThumb'),
-            hue: root.querySelector('.colorPickerHue'),
-            hexInput: root.querySelector('.colorPickerHexInput'),
-            copy: root.querySelector('.colorPickerCopy'),
-            opacitySection: root.querySelector('.colorPickerOpacitySection'),
-            opacitySlider: root.querySelector('.colorPickerOpacitySlider'),
-            opacityInput: root.querySelector('.colorPickerOpacityInput'),
-            reset: root.querySelector('.colorPickerReset'),
-            preview: root.querySelector('.colorPickerPreviewColor'),
-            done: root.querySelector('.colorPickerDone'),
+            close: requiredElement(root, '.colorPickerClose', HTMLButtonElement),
+            colorSection: requiredElement(root, '.colorPickerColorSection', HTMLElement),
+            hexRow: requiredElement(root, '.colorPickerHexRow', HTMLElement),
+            sv: requiredElement(root, '.colorPickerSV', HTMLElement),
+            svThumb: requiredElement(root, '.colorPickerSVThumb', HTMLElement),
+            hue: requiredElement(root, '.colorPickerHue', HTMLInputElement),
+            hexInput: requiredElement(root, '.colorPickerHexInput', HTMLInputElement),
+            copy: requiredElement(root, '.colorPickerCopy', HTMLButtonElement),
+            opacitySection: requiredElement(root, '.colorPickerOpacitySection', HTMLElement),
+            opacitySlider: requiredElement(root, '.colorPickerOpacitySlider', HTMLInputElement),
+            opacityInput: requiredElement(root, '.colorPickerOpacityInput', HTMLInputElement),
+            reset: requiredElement(root, '.colorPickerReset', HTMLButtonElement),
+            preview: requiredElement(root, '.colorPickerPreviewColor', HTMLElement),
+            done: requiredElement(root, '.colorPickerDone', HTMLButtonElement),
         };
 
         wireEvents();
     }
 
     /* Anchor the popover above-left of its swatch, clamped to the viewport. */
-    function positionPopover() {
+    function positionPopover(): void {
         const root = dom.root;
         root.style.visibility = 'hidden';
         root.style.display = 'block';
@@ -200,19 +231,20 @@
         root.style.visibility = '';
     }
 
-    function onDocPointerDown(e) {
-        if (!dom) return;
-        if (dom.root.contains(e.target)) return;
-        if (currentSwatch && currentSwatch.contains(e.target)) return;
+    function onDocPointerDown(e: PointerEvent): void {
+        const target = e.target;
+        if (!(target instanceof Node)) return;
+        if (dom.root.contains(target)) return;
+        if (currentSwatch && currentSwatch.contains(target)) return;
         closePicker();
     }
 
-    function currentHex() {
+    function currentHex(): string {
         const rgb = hsvToRgb(state.h, state.s, state.v);
         return rgbToHex(rgb.r, rgb.g, rgb.b);
     }
 
-    function render(skipHexInput) {
+    function render(skipHexInput = false): void {
         const hex = currentHex();
         const hueRgb = hsvToRgb(state.h, 1, 1);
 
@@ -233,10 +265,12 @@
         dom.preview.style.opacity = String(state.alpha);
     }
 
-    function commit() {
+    function commit(): void {
         const cfg = state.cfg;
-        const fillEl = document.getElementById(cfg.fillId);
-        const opEl = document.getElementById(cfg.opacityId);
+        const fillCandidate = document.getElementById(cfg.fillId);
+        const opacityCandidate = document.getElementById(cfg.opacityId);
+        const fillEl = fillCandidate instanceof HTMLInputElement ? fillCandidate : null;
+        const opEl = opacityCandidate instanceof HTMLInputElement ? opacityCandidate : null;
 
         if (fillEl && cfg.showColor) {
             fillEl.value = currentHex();
@@ -258,16 +292,17 @@
             window.updateFillSwatch(cfg.fillId, cfg.opacityId, cfg.swatchId);
         }
 
-        if (typeof cfg.onApply === 'function') {
+        const onApply = cfg.onApply;
+        if (typeof onApply === 'function') {
             if (applyTimer) clearTimeout(applyTimer);
             applyTimer = setTimeout(() => {
                 applyTimer = null;
-                cfg.onApply();
+                onApply();
             }, APPLY_DEBOUNCE_MS);
         }
     }
 
-    function svPointer(evt) {
+    function svPointer(evt: PointerEvent): void {
         const rect = dom.sv.getBoundingClientRect();
         const x = clamp(evt.clientX - rect.left, 0, rect.width);
         const y = clamp(evt.clientY - rect.top, 0, rect.height);
@@ -277,7 +312,7 @@
         commit();
     }
 
-    function wireEvents() {
+    function wireEvents(): void {
         dom.close.addEventListener('click', closePicker);
         dom.done.addEventListener('click', closePicker);
         document.addEventListener('keydown', onKeyDown);
@@ -370,13 +405,13 @@
         });
     }
 
-    function onKeyDown(e) {
+    function onKeyDown(e: KeyboardEvent): void {
         if (e.key === 'Escape' && dom && dom.root.style.display !== 'none') {
             closePicker();
         }
     }
 
-    function closePicker() {
+    function closePicker(): void {
         if (applyTimer) {
             clearTimeout(applyTimer);
             applyTimer = null;
@@ -386,7 +421,7 @@
         if (dom) dom.root.style.display = 'none';
     }
 
-    window.VRC_openColorPicker = function (cfg) {
+    window.VRC_openColorPicker = function (cfg: ColorPickerConfig): void {
         if (!dom) buildDom();
 
         /* Reparent the (singleton, lazily-built) popover into cfg.container when given —
@@ -400,8 +435,10 @@
         if (dom.root.parentNode !== targetParent) targetParent.appendChild(dom.root);
 
         currentSwatch = document.getElementById(cfg.swatchId) || null;
-        const fillEl = document.getElementById(cfg.fillId);
-        const opEl = document.getElementById(cfg.opacityId);
+        const fillCandidate = document.getElementById(cfg.fillId);
+        const opacityCandidate = document.getElementById(cfg.opacityId);
+        const fillEl = fillCandidate instanceof HTMLInputElement ? fillCandidate : null;
+        const opEl = opacityCandidate instanceof HTMLInputElement ? opacityCandidate : null;
 
         const showColor = cfg.showColor !== false;
         const showOpacity = cfg.showOpacity !== false;

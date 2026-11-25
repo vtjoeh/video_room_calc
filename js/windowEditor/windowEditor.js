@@ -3,7 +3,7 @@
  * Everything the editor needs comes in through opts; nothing in this file reads
  * VRC globals (roomObj, stage, scale, ...) so the module stays separable, mirroring
  * js/pathEditor/pathEditor.js. Konva is the only external dependency (the shared
- * js/colorPicker.js is lazy-loaded on demand for the color swatch — see below).
+ * compiled build/js/colorPicker.js is lazy-loaded on demand for the color swatch — see below).
  *
  * Coordinate model: an ELEVATION view of the wall, internally always in METERS
  * regardless of the room's display unit. X = distance along the wall's run (0 at the
@@ -687,7 +687,7 @@
         ui.ctxMenu.style.top = Math.max(2, Math.min(clientY, window.innerHeight - box.height - 4)) + 'px';
     }
 
-    /* ---------------- shared color picker (js/colorPicker.js) ---------------- */
+    /* ---------------- shared color picker (build/js/colorPicker.js) ---------------- */
 
     let colorPickerLoadPromise = null;
 
@@ -696,7 +696,7 @@
         if (colorPickerLoadPromise) return colorPickerLoadPromise;
         colorPickerLoadPromise = new Promise((resolve, reject) => {
             const s = document.createElement('script');
-            s.src = './js/colorPicker.js';
+            s.src = VRC.constants.SCRIPT_COLOR_PICKER;
             s.onload = resolve;
             s.onerror = reject;
             document.head.appendChild(s);

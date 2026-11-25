@@ -2126,7 +2126,8 @@ remain. Removed on explicit request; the dotted guides were judged
 sufficient for alignment and the plain grid was visual noise.
 
 **Color/opacity for the selected window uses the exact same shared
-popover the rest of VRC uses** (`js/colorPicker.js` /
+popover the rest of VRC uses** (`src/js/colorPicker.ts`, compiled to
+`build/js/colorPicker.js` /
 `window.VRC_openColorPicker`), not a separate native `<input
 type="color">`. The color row is a `fillSwatchBtn` + `fillSwatchColor`
 span (same markup/CSS classes as the Details panel's
@@ -2135,17 +2136,16 @@ span (same markup/CSS classes as the Details panel's
 this works because the picker module is entirely DOM-id-driven and
 was already reusable for any `fillId`/`opacityId`/`swatchId` triple,
 not actually coupled to the main Details panel the way an earlier
-version of this doc assumed. The editor lazy-loads `js/colorPicker.js`
-itself on first use (`ensureColorPickerLoaded()`, a small inline
-loader — NOT `loadScriptOnce`/`VRC.constants`, since this module
-intentionally reads no VRC globals) rather than depending on the main
-app having already opened a picker elsewhere. Same default (`#2FA6C0`
+version of this doc assumed. The editor lazy-loads the compiled
+`build/js/colorPicker.js` on first use (`ensureColorPickerLoaded()`)
+from the shared `VRC.constants.SCRIPT_COLOR_PICKER` path rather than
+depending on the main app having already opened a picker elsewhere. Same default (`#2FA6C0`
 / `0.15`) as the WD export.
 
 **Footgun — a native `<dialog>` shown via `showModal()` renders in the
 browser's top layer, which always wins over z-index for anything
 outside that dialog's own subtree.** `colorPickerPopover`
-(`js/colorPicker.js`) is a normal `<div>` singleton, lazily built and
+(`src/js/colorPicker.ts`, compiled to `build/js/colorPicker.js`) is a normal `<div>` singleton, lazily built and
 appended to `document.body` the first time ANY caller opens it —
 fine for the main app (no competing modal), but opening it from
 inside the Window Editor's modal `<dialog>` drew the popover BEHIND
@@ -2222,7 +2222,7 @@ Editor's Base Elevation field, so the item-level Z has no meaning
 here.
 
 **Color picker Reset + the 100% opacity bug.** Both trace back to one
-assumption baked into the shared `js/colorPicker.js` popover: opacity
+assumption baked into the shared `src/js/colorPicker.ts` popover: opacity
 `1.0` (100%) is the app-wide "no override" sentinel, stored as `''`
 (empty string) so it round-trips through `updateItem()`'s
 delete-on-default rule (see "Reset semantics" above) — correct for

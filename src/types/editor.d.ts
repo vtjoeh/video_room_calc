@@ -321,7 +321,22 @@ interface WorkspaceDesignerKeyDefinition {
 }
 
 interface Window {
+    updateFillSwatch?: (fillId: string, opacityId: string, swatchId: string) => void;
+    VRC_openColorPicker?: (config: ColorPickerConfig) => void;
     VRC: VrcNamespace;
+}
+
+interface ColorPickerConfig {
+    fillId: string;
+    opacityId: string;
+    swatchId: string;
+    container?: HTMLElement;
+    showColor?: boolean;
+    showOpacity?: boolean;
+    onApply?: () => void;
+    omitOpacityAtFull?: boolean;
+    resetHex?: unknown;
+    resetAlpha?: unknown;
 }
 
 declare let roomObj: RoomObject;

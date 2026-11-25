@@ -27,7 +27,7 @@ lives in `js/ui/itemDetails.js` so swatches render on item-select
 before the picker is ever loaded. Exposed on `window` so the picker can refresh
 it live.
 
-## Popover (`js/colorPicker.js`)
+## Popover (`src/js/colorPicker.ts`, compiled to `build/js/colorPicker.js`)
 
 - **Lazy-loaded** by `openFillPicker(which)` via `loadScriptOnce(SCRIPT_COLOR_PICKER)`
   on the first swatch click only.
