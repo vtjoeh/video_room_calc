@@ -2,3 +2,5 @@
 .cursor/
 .vscode/
 .claude/launch.json
+node_modules/
+build/

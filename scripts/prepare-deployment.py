@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EXCLUDED = {".git", ".ai", ".agents", ".claude", ".codex", ".cursor", ".vscode", "notes", "scripts"}
+EXCLUDED = {".git", ".ai", ".agents", ".claude", ".codex", ".cursor", ".vscode", "node_modules", "notes", "scripts"}
 
 
 def main() -> None:
@@ -25,6 +25,7 @@ def main() -> None:
     status = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, check=True, text=True, capture_output=True).stdout
     if status.strip():
         raise SystemExit("Source checkout must be clean for deployment provenance.")
+    subprocess.run(["npm", "run", "build"], cwd=ROOT, check=True)
     branch = subprocess.run(["git", "branch", "--show-current"], cwd=ROOT, check=True, text=True, capture_output=True).stdout.strip()
     revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, check=True, text=True, capture_output=True).stdout.strip()
 
@@ -37,7 +38,7 @@ def main() -> None:
     digest = hashlib.sha256()
     normalized = re.sub(pattern, 'const BUILD_VERSION = "";', source_version)
     digest.update(b"js/version.js\0" + normalized.encode())
-    app_roots = {ROOT / "js", ROOT / "assets", ROOT / "data"}
+    app_roots = {ROOT / "js", ROOT / "build", ROOT / "assets", ROOT / "data"}
     app_files = {ROOT / name for name in ("RoomCalculator.html", "style.css", "sw.js", "manifest.json", "favicon.ico")}
     files = []
     for path in sorted(ROOT.rglob("*")):

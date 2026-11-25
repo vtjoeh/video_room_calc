@@ -4,6 +4,18 @@ Use this map when finding the owner of an editor behavior. Start with
 `js/items/README.md` for adding or retiring design objects and `CONTEXT.md`
 for the room model vocabulary.
 
+## TypeScript build
+
+TypeScript files under `src/js/` compile individually to the matching path
+under `build/js/`. The output remains classic scripts so eager and deferred
+script order, lexical globals, and inline HTML handlers keep their existing
+behavior. `npm ci`, `npm run typecheck`, `npm run build`, and
+`npm run test:measurement` are the local commands. The deployment preparer
+checks that the source tree is clean, builds the compiler output, and includes
+`build/` in the immutable static artifact. Generated files are ignored in the
+source checkout. Do not add imports or exports to a script until its browser
+loading contract has been migrated with it.
+
 ## Startup and shared state
 
 `RoomCalculator.html` loads vendored libraries and data first. The editor
@@ -38,7 +50,7 @@ before IndexedDB hydration. The app runs without a build step.
 | [`js/items/equipmentMenu.js`](../js/items/equipmentMenu.js) | Map types to sidebar sections, applying each definition's placement settings. |
 | [`js/items/itemTypeChoices.js`](../js/items/itemTypeChoices.js) | Find supported replacements and variant picker options. |
 | [`js/items/itemKinds.js`](../js/items/itemKinds.js) | Shared checks for item behavior used in editing, rendering, and persistence. |
-| [`js/items/itemNodeData.js`](../js/items/itemNodeData.js) | Optional placed-item settings shared by node creation, canvas sync, and clipboard copy. |
+| [`src/js/items/itemNodeData.ts`](../src/js/items/itemNodeData.ts) | Optional placed-item settings shared by node creation, canvas sync, and clipboard copy. Compiles to `build/js/items/itemNodeData.js`. |
 
 ### Editor state
 

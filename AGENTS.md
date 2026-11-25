@@ -8,10 +8,10 @@ files it points to.
 ## What this is
 
 A browser app for laying out Cisco video meeting rooms on a 2D canvas, with a
-round trip to Cisco's Workspace Designer for 3D. Vanilla JavaScript and
-Konva.js, every library vendored in `js/`, no build step. To run it, serve this
-folder with any local web server bound to 127.0.0.1 and open
-`RoomCalculator.html`.
+round trip to Cisco's Workspace Designer for 3D. The editor uses classic
+browser scripts and Konva.js, with third-party libraries vendored in `js/`.
+Migrated TypeScript sources compile one file at a time into `build/js/` for
+static hosting. See `notes/MODULE_MAP.md` for the compile and startup rules.
 
 | Where | What |
 |-------|------|
@@ -19,12 +19,14 @@ folder with any local web server bound to 127.0.0.1 and open
 | `js/main.js`, `js/app/runtime.js` | Startup, shared editor state, and event wiring |
 | `js/io/`, `js/state/`, `js/render/`, `js/input/` | Feature modules by responsibility. See `notes/MODULE_MAP.md` for current status |
 | `js/version.js` | `APP_VERSION` and `BUILD_VERSION`, read by the page and by `sw.js` |
+| `src/js/` | Editable TypeScript sources, mirrored to `build/js/` by `npm run build` |
+| `build/js/` | Generated browser scripts, ignored in source control and included in deployment output |
 | `js/items/objects/` | One definition file per design object type |
 | `js/items/` | Catalog registration, Equipment rules, replacement choices, artwork, and Workspace Designer mappings |
 | `js/util/` | Shared helpers |
 | `sw.js` | Service worker, cache first. Why the version rule below matters |
 | `notes/` | Detailed references, one topic per file |
-| `scripts/` | Optional helper tools. The app does not depend on them and they are never deployed |
+| `scripts/` | Optional helper tools. The deployment preparer builds TypeScript before staging and scripts are never deployed |
 | `CLAUDE.md` | The full developer reference, 4,500 lines (see below) |
 
 ## Where the detail is

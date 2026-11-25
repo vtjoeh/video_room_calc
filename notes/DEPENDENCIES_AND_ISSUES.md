@@ -19,6 +19,13 @@ vendored into `js/` and served from the same origin:
 | `js/konva.min.js` | Konva.js | eager, `<script>` in `RoomCalculator.html` |
 | `js/purify.min.js` | DOMPurify 3.0.6 | eager, `<script>` in `RoomCalculator.html` (first script in `<head>`) |
 
+TypeScript 5.9.3 is pinned as a development-only npm dependency. It is not a
+browser dependency. `npm ci` installs it, `npm run typecheck` checks migrated
+sources, and `npm run build` writes one classic script per TypeScript source
+under `build/js/`. `scripts/prepare-deployment.py` builds these scripts before
+including them in the static artifact. Vendored browser libraries remain
+unchanged.
+
 DOMPurify was previously pulled from
 `cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js`. It is
 now local, so it works offline, is covered by the service worker

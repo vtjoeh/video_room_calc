@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "build": "tsc --project tsconfig.json",
+    "test": "npm run build && node scripts/check-item-measurement-units.cjs && node scripts/check-item-node-data.cjs",
+    "test:measurement": "npm run build && node scripts/check-item-measurement-units.cjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
