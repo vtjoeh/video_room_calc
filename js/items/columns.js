@@ -1,0 +1,26 @@
+window.VRC.items.registerType('column', 'tables', [
+    {
+        name: 'Column',
+        id: 'columnRect',
+        key: 'WC',
+        frontImage: 'columnRect-front.png',
+        family: 'wallBox',
+        resizeable: ['width', 'depth', 'vheight'],
+        configurableColor: true,
+        wdOpacity: true,
+        equipment: { order: 60 },
+    },
+    {
+        name: 'Column / Cylinder',
+        id: 'cylinder',
+        key: 'WK',
+        frontImage: 'cylinder-menu.png',
+        family: 'resizeItem',
+        stroke: 'black',
+        strokeWidth: 1,
+        opacity: 0.4,
+        resizeable: [],
+        configurableColor: true,
+        equipment: { order: 70 },
+    },
+]);

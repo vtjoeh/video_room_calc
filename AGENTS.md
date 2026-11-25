@@ -19,7 +19,7 @@ folder with any local web server bound to 127.0.0.1 and open
 | `js/main.js`, `js/app/runtime.js` | Startup, shared editor state, and event wiring |
 | `js/io/`, `js/state/`, `js/render/`, `js/input/` | Feature modules by responsibility. See `notes/MODULE_MAP.md` for current status |
 | `js/version.js` | `APP_VERSION` and `BUILD_VERSION`, read by the page and by `sw.js` |
-| `js/items/` | Built-in design objects, menu placement, artwork, and Workspace Designer mappings |
+| `js/items/` | One definition file per design object type, plus Equipment rules, artwork, and Workspace Designer mappings |
 | `js/util/` | Shared helpers |
 | `sw.js` | Service worker, cache first. Why the version rule below matters |
 | `notes/` | Detailed references, one topic per file |
@@ -70,9 +70,10 @@ a doc.
 
 ## Rules that are easy to break
 
-- **`roomObj.items` is a flat array.** An item's category comes from
-  `allDeviceTypes[item.data_deviceid].parentGroup`. Old files with the bucketed
-  shape are migrated on load and must keep loading.
+- **`roomObj.items` is a flat array.** A definition's `type` describes the
+  object and drives Equipment placement. Its `parentGroup` preserves canvas
+  and export routing. Old files with the bucketed shape are migrated on
+  load and must keep loading.
 - **A new `data_*` attribute goes in four places**: `insertTable()`,
   `insertShapeItem()` (`updateNodeAttributes()`), both branches of
   `updateRoomObjFromTrNode()`, and `copyToCanvasClipBoard()`. Miss one and it

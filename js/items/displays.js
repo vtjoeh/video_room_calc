@@ -18,7 +18,23 @@
 
     let diagonalInches21_9 = 105;
 
-    let displays = [
+    window.VRC.items.registerType('display', 'chairs', [
+        {
+            name: 'PC Monitor 27"',
+            id: 'displayMonitor',
+            key: 'ST',
+            frontImage: 'displayMonitor-menu.png',
+            topImage: 'displayMonitor-top.png',
+            width: 615,
+            depth: 35,
+            height: 450,
+            defaultVert: 710,
+            roles: [{ firstMonitor: 'First Monitor' }, { secondMonitor: 'Second Monitor' }],
+            equipment: { order: 20, section: 'desktop' },
+        },
+    ]);
+
+    window.VRC.items.registerType('display', 'displays', [
         {
             name: '_Single Display',
             id: 'displaySngl',
@@ -30,7 +46,8 @@
             height: displayHeight,
             diagonalInches: diagonalInches,
             defaultVert: 1010,
-            roles: [{ 'singleScreen': 'Single Screen' }, { 'firstScreen': 'First Screen' }, { 'secondScreen': 'Second Screen' }, { 'thirdScreen': 'PresenterTrack Display' }]
+            roles: [{ 'singleScreen': 'Single Screen' }, { 'firstScreen': 'First Screen' }, { 'secondScreen': 'Second Screen' }, { 'thirdScreen': 'PresenterTrack Display' }],
+            equipment: false,
         },
         {
             name: '_Dual Displays',
@@ -43,6 +60,7 @@
             height: displayHeight,
             diagonalInches: diagonalInches,
             defaultVert: 1010,
+            equipment: false,
         },
         {
             name: '_Triple Displays',
@@ -55,9 +73,8 @@
             height: displayHeight,
             diagonalInches: diagonalInches,
             defaultVert: 1010,
-
+            equipment: false,
         },
-
         {
             name: 'Single 21:9 display',
             id: 'display21_9',
@@ -69,6 +86,7 @@
             height: displayHeight21_9,
             diagonalInches: diagonalInches21_9,
             defaultVert: 1010,
+            equipment: { order: 40 },
         },
         {
             name: '_Projector Screen',
@@ -81,10 +99,9 @@
             height: displayHeight * 2,
             diagonalInches: diagonalInches * 2,
             defaultVert: 1010,
-            roles: [{ 'singleScreen': 'Single Screen' }, { 'firstScreen': 'First Screen' }, { 'secondScreen': 'Second Screen' }, { 'thirdScreen': 'PresenterTrack Display' }]
+            roles: [{ 'singleScreen': 'Single Screen' }, { 'firstScreen': 'First Screen' }, { 'secondScreen': 'Second Screen' }, { 'thirdScreen': 'PresenterTrack Display' }],
+            equipment: false,
         },
-
-
         {
             name: 'Single Display',
             id: 'displaySngl_2',
@@ -96,7 +113,8 @@
             height: displayHeight_2,
             diagonalInches: diagonalInches,
             defaultVert: 1010,
-            roles: [{ 'singleScreen': 'Single Screen' }, { 'firstScreen': 'First Screen' }, { 'secondScreen': 'Second Screen' }, { 'thirdScreen': 'PresenterTrack Display' }]
+            roles: [{ 'singleScreen': 'Single Screen' }, { 'firstScreen': 'First Screen' }, { 'secondScreen': 'Second Screen' }, { 'thirdScreen': 'PresenterTrack Display' }],
+            equipment: { order: 10 },
         },
         {
             name: 'Dual Displays',
@@ -109,6 +127,7 @@
             height: displayHeight_2,
             diagonalInches: diagonalInches,
             defaultVert: 1010,
+            equipment: { order: 20 },
         },
         {
             name: 'Triple Displays',
@@ -121,7 +140,7 @@
             height: displayHeight_2,
             diagonalInches: diagonalInches,
             defaultVert: 1010,
-
+            equipment: { order: 30 },
         },
         {
             name: '_Single 21:9 display',
@@ -134,6 +153,7 @@
             height: displayHeight21_9_2,
             diagonalInches: diagonalInches21_9,
             defaultVert: 1010,
+            equipment: false,
         },
         {
             name: 'Projector Screen',
@@ -146,9 +166,9 @@
             height: displayHeight_2 * 2,
             diagonalInches: diagonalInches * 2,
             defaultVert: 1010,
-            roles: [{ 'singleScreen': 'Single Screen' }, { 'firstScreen': 'First Screen' }, { 'secondScreen': 'Second Screen' }, { 'thirdScreen': 'PresenterTrack Display' }]
+            roles: [{ 'singleScreen': 'Single Screen' }, { 'firstScreen': 'First Screen' }, { 'secondScreen': 'Second Screen' }, { 'thirdScreen': 'PresenterTrack Display' }],
+            equipment: { order: 80 },
         },
-
         {
             name: 'Certified Display',
             id: 'certifiedDisplay',
@@ -161,10 +181,9 @@
             diagonalInches: diagonalInches,
             defaultVert: 1010,
             aspect: '16:9',
-            roles: [{ 'singleScreen': 'Single Screen' }, { 'firstScreen': 'First Screen' }, { 'secondScreen': 'Second Screen' }, { 'thirdScreen': 'PresenterTrack Display' }]
+            roles: [{ 'singleScreen': 'Single Screen' }, { 'firstScreen': 'First Screen' }, { 'secondScreen': 'Second Screen' }, { 'thirdScreen': 'PresenterTrack Display' }],
+            equipment: { order: 50 },
         },
-
-        /* Coverage drawn per the AVIXA DISCAS standard (ANSI/AVIXA V201.01) — see the discas* helpers and the displayCustom branch of the dispDist~ coverage builder. */
         {
             name: 'Custom Reach Display*',
             id: 'displayCustom',
@@ -176,13 +195,11 @@
             height: displayHeight_2,
             diagonalInches: diagonalInches,
             defaultVert: 1010,
-            roles: [{ 'singleScreen': 'Single Screen' }, { 'firstScreen': 'First Screen' }, { 'secondScreen': 'Second Screen' }, { 'thirdScreen': 'PresenterTrack Display' }]
+            roles: [{ 'singleScreen': 'Single Screen' }, { 'firstScreen': 'First Screen' }, { 'secondScreen': 'Second Screen' }, { 'thirdScreen': 'PresenterTrack Display' }],
+            equipment: { order: 60, legacyOnly: true },
         },
-
-
-    ]
+    ]);
 
     const displayMetrics = { displayDepth, displayHeight, displayWidth, displayDepth_2, displayHeight_2, displayWidth_2, diagonalInches, displayDepth21_9, displayHeight21_9, displayWidth21_9, displayDepth21_9_2, displayHeight21_9_2, displayWidth21_9_2, diagonalInches21_9 };
-
-    Object.assign(window.VRC.items, { displays, displayMetrics });
+    VRC.items.displayMetrics = displayMetrics;
 })();

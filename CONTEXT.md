@@ -10,6 +10,12 @@ room designs with Workspace Designer.
 A built-in device, furniture type, shape, annotation, or Room Part defined
 in the item catalog. Its ID and URL key identify the type across saved designs.
 
+### Design object type
+
+The kind of object a definition describes, such as table, microphone, or
+ceiling fixture. Equipment sections accept one or more types. Rendering and
+export still route by the definition's legacy rendering group.
+
 ### Placed item
 
 An instance of a design object in a room. It has its own ID and geometry and

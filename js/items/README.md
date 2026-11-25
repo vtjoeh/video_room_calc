@@ -1,40 +1,48 @@
 # Design objects
 
-The files in this folder define the built-in devices, furniture, shapes, and
-Room Parts. A placed instance lives in the room's flat `items` array and refers
-to its definition by `data_deviceid`.
+Each built-in object belongs to a type file. Start with `tables.js` for a
+table, `microphones.js` for a microphone, `cameras.js` for a camera, or
+`ceilingFixtures.js` for a ceiling fixture. A placed item refers to a catalog
+definition by `data_deviceid`.
 
-| File | Definitions |
+| Setting | What it controls |
 | --- | --- |
-| `videoDevices.js` | Video systems and cameras, including inherited variants |
-| `microphones.js` | Microphones, speakers, navigators, and equipment picker entries |
-| `furniture.js` | Tables, walls, chairs, doors, and accessories |
-| `displays.js` | Display and projector definitions and sizing defaults |
-| `shapes.js` | Stage floors, boxes, annotations, and Room Parts |
-| `equipmentMenu.js` | Equipment order, visibility, and Item Type choices |
-| `menuItemsAndMessages.js` | Picker choices and device specific insertion messages |
-| `workspaceKey.js` | Workspace Designer matching and export data |
-| `certifiedDisplays.js` | Indexed certified display models |
-| `images/` | Top views, Equipment images, and shared object artwork |
+| First argument to `registerType` | Sets `type` for every definition in that block. |
+| Second argument to `registerType` | Keeps the existing canvas and export routing via `parentGroup`. Follow a nearby item with the same rendering behavior. |
+| `equipment` | Optional sidebar placement, visibility, and order. |
 
-## Add a design object
+## Add a table
 
-1. Add a definition next to a similar object. Give it a unique `id` and
-   unused uppercase URL `key`. The catalog builds its ID and URL lookups
-   from these definitions. Device dimensions use millimeters.
-2. Put its artwork in `images/` and reference the file names in
-   `topImage` and `frontImage`, where applicable. Existing render families
-   can draw some items without a top view.
-3. Add its ID to the desired Equipment section in `equipmentMenu.js`.
-   Quick Add already searches named definitions using its existing visibility
-   rules. Add the ID to a replacement group if it can replace an existing
-   object from Item Details. Use `workspaceKey.js` for objects that round trip through Workspace
-   Designer.
-4. Check Equipment, Quick Add, insertion, and reloading a shared link. For
-   supported objects, check the Workspace Designer round trip.
+1. Put its definition in `tables.js` with a unique `id` and unused uppercase
+   URL `key`. Keep dimensions in millimeters. Copy the render family and
+   resize settings from the closest existing table.
+2. Put its images in `images/` and reference the file names as `frontImage`
+   for the Equipment tile and `topImage` for an image based canvas object.
+   Procedural tables draw their own top view.
+3. The `table` type already goes to the Tables section. Add
+   `equipment: { order: 25 }` only if you want it between existing tiles
+   with order 20 and 30. Items without an order appear after ordered tiles.
+4. Use `workspaceKey.js` if it round trips through Workspace Designer.
+   Use `itemTypeChoices.js` if it can replace another design object in
+   Item Details. Check Equipment, Quick Add, insertion, and a saved link.
 
-To retire a shipped object from the item pickers, set `retired: true` on its
-definition. Keep its ID, URL key, artwork, and Workspace Designer
-mapping available for existing designs. Certified display indexes are
-append only. The catalog distinguishes picker entries without a URL key
-from placeable item definitions.
+## Move or hide a sidebar tile
+
+- `equipmentMenu.js` connects types to Equipment sections. A section can
+  accept several types. For example, the Microphones & Speakers section
+  accepts both `microphone` and `speaker`. Change this mapping when adding a
+  new type to the sidebar.
+- `equipment: { section: 'ciscoDesktop' }` overrides the item's default
+  section. Section names match the HTML container prefix.
+- `equipment: { legacyOnly: true }` shows the tile when the legacy items
+  setting is enabled. Combine it with `section` or `order` as needed.
+- `equipment: false` omits the permanent tile. Eligible items can still
+  appear in Equipment search or Quick Add.
+- `retired: true` keeps the definition available for saved designs and
+  excludes the item from default Equipment, Quick Add, and new replacement
+  choices. Keep its saved ID, URL key, and any artwork or format mappings.
+
+The catalog maintains the order of shipped definitions for search and
+rendering. New definitions need no entry in that compatibility list.
+Append certified display models to `certifiedDisplays.js` to preserve their
+saved indexes.
