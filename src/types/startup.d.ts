@@ -20,6 +20,10 @@ interface KonvaContainerLike {
 interface KonvaStageLike extends KonvaContainerLike {
     toDataURL(options?: { pixelRatio?: number }): string;
     height(): number;
+    scaleX(): number;
+    scaleY(): number;
+    x(): number;
+    y(): number;
     find(selector: string): InventoryCanvasNode[];
     findOne(selector: string): InventoryCanvasNode | null;
 }
@@ -34,6 +38,7 @@ interface InventoryCanvasNode extends TransformableKonvaNode {
 }
 
 interface KonvaDrawNode extends InventoryCanvasNode {
+    getClientRect(): { x: number; y: number; width: number; height: number };
     destroy(): void;
     on(event: string, listener: () => void): this;
     opacity(): number;
@@ -49,6 +54,11 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     moveTo(layer: KonvaLayerLike): this;
 }
 
+interface KonvaLineLike extends KonvaDrawNode {
+    points(): number[];
+    getAbsoluteTransform(): { point(point: GeometryPoint): GeometryPoint };
+}
+
 interface KonvaLayerLike extends KonvaDrawNode {
     add(node: KonvaDrawNode): this;
 }
@@ -62,6 +72,7 @@ interface KonvaGlobal {
     Layer: new() => KonvaLayerLike;
     Image: new(options: { x?: number; y?: number; image: HTMLImageElement; width?: number; height?: number; opacity?: number; rotation?: number; id?: string; listening?: boolean; name?: string }) => KonvaDrawNode;
     Rect: new(options: { x: number; y: number; width: number; height: number; stroke: string; strokeWidth: number; cornerRadius: number; fill: string }) => KonvaDrawNode;
+    Line: new(options: Record<string, unknown>) => KonvaLineLike;
 }
 
 interface VisibilityNode {
@@ -251,6 +262,9 @@ declare let layerBackgroundImageFloor: KonvaLayerLike;
 declare let layerSelectionBox: KonvaLayerLike;
 declare let layerTransform: KonvaLayerLike & { data_scale: number; data_pxOffset: number; data_pyOffset: number };
 declare let movingBackgroundImage: boolean;
+declare let defaultWallHeight: number;
+declare let roomObjItemsMap: Map<string, PlacedItemRecord>;
+declare function activeRoomHeight(): number;
 declare const distanceLine: { points(): number[] };
 declare function getNodeCenter(node: KonvaDrawNode): GeometryPoint;
 declare function hideSelect2PointsShapes(): void;
@@ -268,7 +282,7 @@ declare const groupBackground: VisibilityNode;
 declare function downloadWithFallback(content: string | Blob, fileName: string, mimeType: string): Promise<void>;
 declare function alertDialog(title: string, message: string): void;
 declare function roomPartItemMarginUnits(deviceId?: string): number;
-declare function getBoundingBoxInUnit(node: InventoryCanvasNode): { corners?: GeometryPoint[] } | null;
+declare function getBoundingBoxInUnit(node: InventoryCanvasNode): { x: number; y: number; width: number; height: number; corners: GeometryPoint[] } | null;
 declare function findFourCorners(item: PlacedItemRecord): GeometryPoint[];
 declare function expandPolygonByMargin(points: GeometryPoint[], margin: number): GeometryPoint[];
 declare function isRoomPartEdgeDevice(deviceId: string): boolean;

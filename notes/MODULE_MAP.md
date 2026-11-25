@@ -79,7 +79,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/render/customItemThumbnail.js`](../js/render/customItemThumbnail.js) | Render previews of saved Custom Items. |
 | [`js/render/deviceNodes.js`](../js/render/deviceNodes.js) | Image item nodes, equipment labels and composite device geometry. |
 | [`src/js/render/floorPlans.ts`](../src/js/render/floorPlans.ts) | Floor plan images on the canvas and their scaling controls. |
-| [`js/render/itemGeometry.js`](../js/render/itemGeometry.js) | Coordinate transforms and measurement for placed items. |
+| [`src/js/render/itemGeometry.ts`](../src/js/render/itemGeometry.ts) | Strict coordinate transforms and measurement for placed items. |
 | [`src/js/render/itemImages.ts`](../src/js/render/itemImages.ts) | Typed image caching, preload, and small item highlights. Compiles to `build/js/render/itemImages.js`. |
 | [`js/render/proceduralShapes.js`](../js/render/proceduralShapes.js) | Procedural item rendering and shape specific resize behavior. |
 | [`js/render/roomCanvas.js`](../js/render/roomCanvas.js) | Room drawing, grid, title and default wall previews. |
@@ -246,7 +246,7 @@ in sync when adding or moving an eager script.
 75. `js/render/coverage.js`
 76. `js/render/deviceNodes.js`
 77. `src/js/render/floorPlans.ts` → `build/js/render/floorPlans.js`
-78. `js/render/itemGeometry.js`
+78. `src/js/render/itemGeometry.ts` → `build/js/render/itemGeometry.js`
 79. `src/js/render/itemImages.ts` → `build/js/render/itemImages.js`
 80. `js/render/proceduralShapes.js`
 81. `js/render/roomCanvas.js`

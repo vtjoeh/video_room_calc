@@ -1,15 +1,38 @@
 /* Coordinate transforms and measurement for placed items. */
 
+interface PositionedItem extends PlacedItemRecord {
+    x: number;
+    y: number;
+    rotation: number;
+    width: number;
+    height: number;
+}
+
+interface GeometryBox {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    corners: GeometryPoint[];
+}
+
+function positionedItem(item: PlacedItemRecord | undefined): PositionedItem | null {
+    if (!item) return null;
+    const values = [item.x, item.y, item.rotation ?? 0, item.width, item.height].map(Number);
+    if (!values.every(Number.isFinite)) return null;
+    return { ...item, x: values[0], y: values[1], rotation: values[2], width: values[3], height: values[4] };
+}
+
 /* Derived height (current unit) for ceiling-hung items: ceiling height minus the stored
  * base elevation (data_zPosition). Never stored on the item — the Details Height input
  * shows it read-only, and the WD export recomputes it in meters. */
-function ceilingPoleDerivedHeight(baseZ) {
+function ceilingPoleDerivedHeight(baseZ: number | string | null | undefined): number {
     const ceilH = Number(activeRoomHeight())
         || (defaultWallHeight * (roomObj.unit === 'feet' ? 3.28084 : 1));
     return Math.max(0.01, round(ceilH - (Number(baseZ) || 0)));
 }
 
-function findUpperLeftXY(shape) {
+function findUpperLeftXY(shape: Pick<PositionedItem, 'x' | 'y' | 'rotation' | 'width' | 'height'>): GeometryPoint {
 
     return {
         x:
@@ -24,15 +47,16 @@ function findUpperLeftXY(shape) {
 }
 
 /* Four corners in room units; pathShape/polyRoom use getClientRect. */
-function findFourCorners(item) {
+function findFourCorners(item: PlacedItemRecord): GeometryPoint[] {
 
-    let shapeCorners = [];
+    const shapeCorners: GeometryPoint[] = [];
 
-    let width, height;
+    let width: number;
+    let height: number;
 
     /* pathShape/polyRoom: bbox from live Konva node. */
     if (item.data_deviceid === 'pathShape' || item.data_deviceid === 'polyRoom') {
-        const node = stage.findOne('#' + item.id);
+        const node = stage.findOne('#' + item.id) as KonvaDrawNode | null;
         if (node) {
             let b = node.getClientRect();
 
@@ -60,40 +84,45 @@ function findFourCorners(item) {
         }
     }
     else if ('width' in item) {
-        width = item.width;
-        height = item.height;
+        const positioned = positionedItem(item);
+        if (!positioned) return shapeCorners;
+        width = positioned.width;
+        height = positioned.height;
 
-        shapeCorners[0] = { x: item.x, y: item.y };
-        shapeCorners[1] = findNewTransformationCoordinate(item, -width, 0);
-        shapeCorners[2] = findNewTransformationCoordinate(item, -width, -height);
-        shapeCorners[3] = findNewTransformationCoordinate(item, 0, -height);
+        shapeCorners[0] = { x: positioned.x, y: positioned.y };
+        shapeCorners[1] = findNewTransformationCoordinate(positioned, -width, 0);
+        shapeCorners[2] = findNewTransformationCoordinate(positioned, -width, -height);
+        shapeCorners[3] = findNewTransformationCoordinate(positioned, 0, -height);
 
     } else {
-        width = allDeviceTypes[item.data_deviceid].width / 1000;
-        height = allDeviceTypes[item.data_deviceid].depth / 1000;
+        const definition = item.data_deviceid ? allDeviceTypes[item.data_deviceid] : undefined;
+        const positioned = positionedItem(item);
+        if (!definition || typeof definition.width !== 'number' || typeof definition.depth !== 'number' || !positioned) return shapeCorners;
+        width = definition.width / 1000;
+        height = definition.depth / 1000;
 
         if (roomObj.unit === 'feet') {
             width = width * 3.28084;
             height = height * 3.28084;
         }
 
-        shapeCorners[0] = findNewTransformationCoordinate(item, width / 2, height / 2);
-        shapeCorners[1] = findNewTransformationCoordinate(item, -width / 2, height / 2);
-        shapeCorners[2] = findNewTransformationCoordinate(item, - width / 2, - height / 2);
-        shapeCorners[3] = findNewTransformationCoordinate(item, width / 2, - height / 2);
+        shapeCorners[0] = findNewTransformationCoordinate(positioned, width / 2, height / 2);
+        shapeCorners[1] = findNewTransformationCoordinate(positioned, -width / 2, height / 2);
+        shapeCorners[2] = findNewTransformationCoordinate(positioned, - width / 2, - height / 2);
+        shapeCorners[3] = findNewTransformationCoordinate(positioned, width / 2, - height / 2);
 
     }
 
     return shapeCorners;
 }
 
-function findFourCornersOfNode(node) {
+function findFourCornersOfNode(node: KonvaDrawNode): GeometryPoint[] {
     let width = node.width();
     let height = node.height();
     let x = node.x();
     let y = node.y();
     let rotation = node.rotation();
-    let shapeCorners = [];
+    const shapeCorners: GeometryPoint[] = [];
 
     if (!rotation) {
         rotation = 0;
@@ -111,7 +140,7 @@ function findFourCornersOfNode(node) {
         shapeCorners[2] = { x: x + width, y: y + height };
         shapeCorners[3] = { x: x, y: y + height };
     } else {
-        let attrs = {};
+        const attrs: Pick<PositionedItem, 'x' | 'y' | 'rotation'> = { x, y, rotation };
         attrs.x = x;
         attrs.y = y;
         attrs.rotation = rotation;
@@ -126,17 +155,18 @@ function findFourCornersOfNode(node) {
 }
 
 /* returns the bounding box of a node in the local unit (meters/feet) */
-function getBoundingBoxInUnit(node) {
+function getBoundingBoxInUnit(node: InventoryCanvasNode): GeometryBox | null {
 
 
     if (node instanceof Konva.Line) {
 
-        return getAbsolutePointsOfLine(node);
+        return getAbsolutePointsOfLine(node as KonvaLineLike);
 
     } else {
-        let shapeCorners = [];
-        let item = (typeof roomObjItemsMap !== 'undefined' && roomObjItemsMap.get(node.id()))
-            || (Array.isArray(roomObj.items) ? roomObj.items.find(s => s.id === node.id()) : undefined);
+        const shapeCorners: GeometryPoint[] = [];
+        const item = positionedItem((typeof roomObjItemsMap !== 'undefined' && roomObjItemsMap.get(node.id()))
+            || (Array.isArray(roomObj.items) ? roomObj.items.find(s => s.id === node.id()) : undefined));
+        if (!item) return null;
 
         let minX = Infinity;
         let minY = Infinity;
@@ -180,11 +210,11 @@ function getBoundingBoxInUnit(node) {
 }
 
 // Function to get absolute positions of all points in a line for konva.
-function getAbsolutePointsOfLine(node, pixelUnit = false) {
+function getAbsolutePointsOfLine(node: KonvaLineLike, pixelUnit = false): GeometryBox {
     const localPoints = node.points();
     const absoluteTransform = node.getAbsoluteTransform(); // Get the combined transform
-    const absolutePoints = [];
-    const unitPoints = [];
+    const absolutePoints: GeometryPoint[] = [];
+    const unitPoints: GeometryPoint[] = [];
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -243,7 +273,7 @@ function getAbsolutePointsOfLine(node, pixelUnit = false) {
     return { corners: unitPoints, x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 
-function findNewTransformationCoordinate(item, deltaX, deltaY) {
+function findNewTransformationCoordinate(item: Pick<PositionedItem, 'x' | 'y' | 'rotation'>, deltaX: number, deltaY: number): GeometryPoint {
     return {
         x:
             item.x
@@ -257,7 +287,7 @@ function findNewTransformationCoordinate(item, deltaX, deltaY) {
 }
 
 /* Get center of a shape from upper left x, upper right y cooridnate. A shape comes from Canvas / Konva.js */
-function getNodeCenter(node) {
+function getNodeCenter(node: KonvaDrawNode): GeometryPoint {
 
     return {
 
@@ -273,7 +303,7 @@ function getNodeCenter(node) {
 }
 
 /* Get center of an item from upper left x, y cooridnates. An 'item' is found in roomObj.items[] */
-function getItemCenter(item) {
+function getItemCenter(item: PositionedItem): GeometryPoint {
 
     return {
         x:
@@ -288,10 +318,10 @@ function getItemCenter(item) {
 
 }
 
-function getListOfNodes(smallDeviceTypeIdArray) {
-    let arraySmallItems = [];
+function getListOfNodes(smallDeviceTypeIdArray: string[]): PlacedItemRecord[] {
+    const arraySmallItems: PlacedItemRecord[] = [];
     roomObj.items.forEach(item => {
-        if (smallDeviceTypeIdArray.includes(item.data_deviceid)) {
+        if (item.data_deviceid && smallDeviceTypeIdArray.includes(item.data_deviceid)) {
             arraySmallItems.push(item);
         }
     });
