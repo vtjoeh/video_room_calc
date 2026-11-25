@@ -63,7 +63,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/state/canvasSync.js`](../js/state/canvasSync.js) | Reconcile room data and Konva nodes for save, redraw and history. |
 | [`js/state/clipboard.js`](../js/state/clipboard.js) | Copy, cut, paste and duplicate placed items and bundles. |
 | [`js/state/customItemLibrary.js`](../js/state/customItemLibrary.js) | Own saved library records, meter conversion, and the membership cache. |
-| [`js/state/customWindowWalls.js`](../js/state/customWindowWalls.js) | Derive window and wall spans and prune out of range records on export. |
+| [`src/js/state/customWindowWalls.ts`](../src/js/state/customWindowWalls.ts) | Derive window and wall spans from unknown records and prune out of range records on export. Compiles to `build/js/state/customWindowWalls.js`. |
 | [`js/state/itemCommands.js`](../js/state/itemCommands.js) | Insert, edit, delete, select and rotate placed items. |
 | [`src/js/state/layers.ts`](../src/js/state/layers.ts) | Own reserved layers, defaults, lock and visibility lookups, and URL numbering. Compiles to `build/js/state/layers.js`. |
 | [`js/state/roomHistory.js`](../js/state/roomHistory.js) | Undo and redo snapshots and history navigation. |
@@ -216,7 +216,7 @@ in sync when adding or moving an eager script.
 45. `js/state/customItemLibrary.js`
 46. `src/js/state/roomItems.ts` → `build/js/state/roomItems.js`
 47. `src/js/state/layers.ts` → `build/js/state/layers.js`
-48. `js/state/customWindowWalls.js`
+48. `src/js/state/customWindowWalls.ts` → `build/js/state/customWindowWalls.js`
 49. `js/io/workspaceDesignerExportChildren.js`
 50. `js/render/customItemThumbnail.js`
 51. `js/render/customItemMenu.js`

@@ -1658,7 +1658,7 @@ state into a shared hidden field needs the same treatment: **clear it
 on every selection change, not only when the field is relevant.**
 
 **Solid wall segments are DERIVED, never stored.** `VRC.state.customWindowWalls.computeSegments(runUnit, windows)` in
-`js/state/customWindowWalls.js` sorts
+`src/js/state/customWindowWalls.ts` sorts
 the array by `distFromLeft` and returns the ordered list of spans —
 solid gaps plus each window/frame span — shared by the canvas
 `sceneFunc` and the WD export child builder so both always agree.
@@ -1735,7 +1735,7 @@ after being lengthened, or if the room is inspected via `.vrc.json` /
 the Window Editor's own record list.
 
 `VRC.state.customWindowWalls.pruneForExport(items)` in
-`js/state/customWindowWalls.js` drops any
+`src/js/state/customWindowWalls.ts` drops any
 `data_customWindows` record whose `distFromLeft >= item.height` —
 the same "invisible" test the segment builder already applies,
 made explicit and run once at read time instead of live-editing the

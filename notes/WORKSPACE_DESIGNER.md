@@ -511,7 +511,7 @@ push a solid-below piece simply never fires.
 | Concern | Location |
 |---------|----------|
 | Device def | `src/js/items/objects/walls.ts` (`id:'wallCustomWindow'`, `key:'WY'`, `family:'wallBox'`, `configurableColor:true`, `wdOpacity:true`) |
-| Segment derivation (shared scene/export) | `VRC.state.customWindowWalls.computeSegments(runUnit, windows)` in `js/state/customWindowWalls.js` |
+| Segment derivation (shared scene/export) | `VRC.state.customWindowWalls.computeSegments(runUnit, windows)` in `src/js/state/customWindowWalls.ts` |
 | Export — dispatch | `wdBuckets.tables` loop in `exportRoomObjToWorkspace()` — `wallCustomWindow` branch calls `VRC.io.workspaceDesignerExportChildren.pushCustomWindowWallChildren(item, context)`. MUST be checked before the generic `data_deviceid.startsWith('wall')` branch, which `wallCustomWindow` would otherwise also match |
 | Export — children | `VRC.io.workspaceDesignerExportChildren.pushCustomWindowWallChildren(parent, context)` |
 | Export — verbatim record | `workspaceDesignerRoomMetadata.append()`, right after the `data.vrc.ceilingGrids` emit |

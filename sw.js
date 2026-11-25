@@ -131,7 +131,7 @@ const PRECACHE_ASSETS = [
   './js/state/customItemLibrary.js',
   './build/js/state/roomItems.js',
   './build/js/state/layers.js',
-  './js/state/customWindowWalls.js',
+  './build/js/state/customWindowWalls.js',
   './js/io/workspaceDesignerExportChildren.js',
   './js/render/customItemThumbnail.js',
   './js/render/customItemMenu.js',

@@ -68,6 +68,18 @@ interface VrcLayersApi {
     nextUrlNumber(layers: VrcLayerRecord[]): number;
 }
 
+interface CustomWindowWallSegment {
+    start: number;
+    end: number;
+    kind: unknown;
+    record?: unknown;
+}
+
+interface VrcCustomWindowWallsApi {
+    computeSegments(runUnit: number, windows: unknown): CustomWindowWallSegment[];
+    pruneForExport(items: unknown): unknown;
+}
+
 interface LayeredItemRecord {
     data_layerId?: string;
 }
@@ -148,6 +160,7 @@ interface VrcNamespace {
     state: {
         roomItems?: VrcRoomItemsApi;
         layers?: VrcLayersApi;
+        customWindowWalls?: VrcCustomWindowWallsApi;
         [key: string]: unknown;
     };
     io: {
