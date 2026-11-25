@@ -120,7 +120,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/io/floorPlanFiles.js`](../js/io/floorPlanFiles.js) | Import, validate, store and restore floor plan artwork. |
 | [`src/js/io/imageExport.ts`](../src/js/io/imageExport.ts) | Typed PNG and transparent PNG exports from the canvas. Compiles to `build/js/io/imageExport.js`. |
 | [`src/js/io/inventory.ts`](../src/js/io/inventory.ts) | Strictly checked equipment inventory grouping and CSV export. Compiles to `build/js/io/inventory.js`. |
-| [`js/io/roomFile.js`](../js/io/roomFile.js) | Read and write saved room files and route local file uploads. |
+| [`src/js/io/roomFile.ts`](../src/js/io/roomFile.ts) | Read untrusted uploads, route file formats, and build VRC save payloads. Compiles to `build/js/io/roomFile.js`. |
 | [`js/io/shareableLink.js`](../js/io/shareableLink.js) | Share link creation, URL loading and application state wiring. |
 | [`js/io/shareableUrl.js`](../js/io/shareableUrl.js) | Parse the compact token stream and encode room and item records. |
 | [`js/io/shareableUrlState.js`](../js/io/shareableUrlState.js) | Apply decoded room and item fields and rebuild bundle membership. |
@@ -236,7 +236,7 @@ in sync when adding or moving an eager script.
 65. `js/io/floorPlanFiles.js`
 66. `src/js/io/imageExport.ts` → `build/js/io/imageExport.js`
 67. `src/js/io/inventory.ts` → `build/js/io/inventory.js`
-68. `js/io/roomFile.js`
+68. `src/js/io/roomFile.ts` → `build/js/io/roomFile.js`
 69. `js/io/shareableLink.js`
 70. `js/io/workspaceDesignerBridge.js`
 71. `js/io/workspaceDesignerRoomExport.js`
