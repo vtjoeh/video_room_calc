@@ -47,7 +47,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | --- | --- |
 | [`js/items/objects/`](../js/items/objects/) | One definition file per design object type. See `js/items/README.md`. |
 | [`js/items/images/`](../js/items/images/) | Shared design object artwork. |
-| [`js/items/catalog.js`](../js/items/catalog.js) | Register types, build ID and URL lookups, and preserve rendering groups and saved catalog order. |
+| [`src/js/items/catalog.ts`](../src/js/items/catalog.ts) | Register types, build ID and URL lookups, and preserve rendering groups and saved catalog order. Compiles to `build/js/items/catalog.js`; shared catalog types live in `src/types/catalog.d.ts`. |
 | [`js/items/equipmentMenu.js`](../js/items/equipmentMenu.js) | Map types to sidebar sections, applying each definition's placement settings. |
 | [`js/items/itemTypeChoices.js`](../js/items/itemTypeChoices.js) | Find supported replacements and variant picker options. |
 | [`src/js/items/itemKinds.ts`](../src/js/items/itemKinds.ts) | Shared checks for item behavior used in editing, rendering, and persistence. Compiles to `build/js/items/itemKinds.js`. |
@@ -170,7 +170,7 @@ in sync when adding or moving an eager script.
 1. `js/version.js`
 2. `js/konva.min.js`
 3. `js/constants.js`
-4. `js/items/catalog.js`
+4. `src/js/items/catalog.ts` → `build/js/items/catalog.js`
 5. `js/items/objects/accessibility.js`
 6. `js/items/objects/annotations.js`
 7. `js/items/objects/cabinets.js`

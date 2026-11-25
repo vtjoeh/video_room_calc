@@ -87,7 +87,7 @@ const PRECACHE_ASSETS = [
   './js/windowEditor/windowEditor.js',
   './js/windowEditor/windowEditor.css',
   './js/util/units.js',
-  './js/items/catalog.js',
+  './build/js/items/catalog.js',
   './js/items/objects/accessibility.js',
   './js/items/objects/annotations.js',
   './js/items/objects/cabinets.js',
