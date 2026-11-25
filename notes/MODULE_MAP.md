@@ -93,7 +93,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/ui/equipment.js`](../js/ui/equipment.js) | Equipment sidebar and Quick Add picker. |
 | [`js/ui/itemDetails.js`](../js/ui/itemDetails.js) | Item Details fields, type changes and formatting controls. |
 | [`js/ui/layerPanel.js`](../js/ui/layerPanel.js) | Layer controls and application of VRC layer state to Konva nodes. |
-| [`js/ui/quickSetup.js`](../js/ui/quickSetup.js) | Quick Setup equipment and table layout. |
+| [`src/js/ui/quickSetup.ts`](../src/js/ui/quickSetup.ts) | Type checked Quick Setup device and layout creation. Compiles to `build/js/ui/quickSetup.js`. |
 | [`js/ui/reachDialogs.js`](../js/ui/reachDialogs.js) | Certified displays, display reach and speaker reach settings. |
 | [`js/ui/roomSettings.js`](../js/ui/roomSettings.js) | Room dimensions, units and default wall controls. |
 | [`js/ui/shell.js`](../js/ui/shell.js) | Browser controls, sidebar visibility and scrolling. |
@@ -261,7 +261,7 @@ in sync when adding or moving an eager script.
 90. `js/ui/equipment.js`
 91. `js/ui/itemDetails.js`
 92. `js/ui/layerPanel.js`
-93. `js/ui/quickSetup.js`
+93. `src/js/ui/quickSetup.ts` → `build/js/ui/quickSetup.js`
 94. `js/ui/reachDialogs.js`
 95. `js/ui/roomSettings.js`
 96. `js/ui/shell.js`

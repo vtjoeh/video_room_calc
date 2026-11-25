@@ -10,6 +10,11 @@ interface CatalogDefinition {
     name: string;
     width?: number;
     depth?: number;
+    defaultVert?: number;
+    defaultLean?: number;
+    defaultTilt?: number;
+    displayOffSetY?: number;
+    diagonalInches?: number;
     parentGroup?: CatalogCategory;
     type?: string;
     cameraParent?: string;

@@ -1,8 +1,20 @@
 /* Quick Setup equipment and table layout. */
 
+function requiredQuickSetupSelect(id: string): HTMLSelectElement {
+    const element = document.getElementById(id);
+    if (!(element instanceof HTMLSelectElement)) throw new Error(`Expected select element #${id}`);
+    return element;
+}
+
+function requiredQuickSetupInput(id: string): HTMLInputElement {
+    const element = document.getElementById(id);
+    if (!(element instanceof HTMLInputElement)) throw new Error(`Expected input element #${id}`);
+    return element;
+}
+
 function updateSelectVideoDeviceOptions() {
 
-    let drpVideoDevice = document.getElementById('drpVideoDevice');
+    const drpVideoDevice = requiredQuickSetupSelect('drpVideoDevice');
     videoDevices.forEach((device) => {
 
         let name = device.name;
@@ -21,9 +33,9 @@ function updateSelectVideoDeviceOptions() {
 
 function quickSetupUpdate() {
     roomObj.items = [];
-    roomObj.room.roomWidth = document.getElementById('roomWidth2').value;
-    roomObj.room.roomLength = document.getElementById('roomLength2').value;
-    roomObj.name = document.getElementById('roomName2').value;
+    roomObj.room.roomWidth = requiredQuickSetupInput('roomWidth2').value;
+    roomObj.room.roomLength = requiredQuickSetupInput('roomLength2').value;
+    roomObj.name = requiredQuickSetupInput('roomName2').value;
 
     drawRoom(true, true, true);
     setTimeout(() => { quickSetupInsert() }, 100);
@@ -33,18 +45,18 @@ function quickSetupInsert() {
 
     let tableWidth = getNumberValue('tableWidth');
     let tableLength = getNumberValue('tableLength');
-    let videoDeviceId = document.getElementById('drpVideoDevice').value;
+    const videoDeviceId = requiredQuickSetupSelect('drpVideoDevice').value;
     let distDisplayToTable = getNumberValue('distDisplayToTable');
     let frntWallToTv = getNumberValue('frntWallToTv');
     let tvDiag = getNumberValue('tvDiag');
-    let drpTvNum = document.getElementById('drpTvNum').value;
+    const drpTvNum = requiredQuickSetupSelect('drpTvNum').value;
     let roomWidth = getNumberValue('roomWidth');
 
 
     const newItemLayerId = getDefaultLayerForNewItems();
 
     let tableUuid = crypto.randomUUID();
-    let tblAttrs = {};
+    const tblAttrs: PlacedItemRecord = { id: tableUuid };
     tblAttrs.x = roomWidth / 2 - tableWidth / 2;
     tblAttrs.y = frntWallToTv + distDisplayToTable;
     tblAttrs.width = tableWidth;
@@ -60,26 +72,25 @@ function quickSetupInsert() {
     createTableChairs(tblAttrs, tableUuid);
 
     let videoDeviceUuid = crypto.randomUUID();
-    let videoAttr = {};
+    const videoAttr: PlacedItemRecord = { id: videoDeviceUuid };
     videoAttr.x = roomWidth / 2;
     videoAttr.rotation = 0;
 
-    if ('defaultVert' in allDeviceTypes[videoDeviceId]) {
-        let defaultVert = allDeviceTypes[videoDeviceId].defaultVert / 1000;
+    const videoDefinition = allDeviceTypes[videoDeviceId];
+    if (typeof videoDefinition?.defaultVert === 'number') {
+        let defaultVert = videoDefinition.defaultVert / 1000;
         if (roomObj.unit === 'feet') {
             defaultVert = round(defaultVert * 3.28084)
         }
         videoAttr.data_zPosition = defaultVert;
     }
 
-    if ('defaultLean' in allDeviceTypes[videoDeviceId]) {
-
-        videoAttr.data_slant = allDeviceTypes[videoDeviceId].defaultLean;
+    if (typeof videoDefinition?.defaultLean === 'number') {
+        videoAttr.data_slant = videoDefinition.defaultLean;
     }
 
-    if ('defaultTilt' in allDeviceTypes[videoDeviceId]) {
-
-        videoAttr.data_tilt = allDeviceTypes[videoDeviceId].defaultTilt;
+    if (typeof videoDefinition?.defaultTilt === 'number') {
+        videoAttr.data_tilt = videoDefinition.defaultTilt;
     }
 
 
@@ -87,10 +98,12 @@ function quickSetupInsert() {
         if (videoDeviceId === item.id) {
             let displayId;
 
-            let offset = (item.depth / 1000) / 2;
+            let offset = typeof item.depth === 'number' ? (item.depth / 1000) / 2 : Number.NaN;
 
             if ('displayOffSetY' in item) {
-                offset = offset - (item.displayOffSetY / 1000);
+                offset = typeof item.displayOffSetY === 'number'
+                    ? offset - (item.displayOffSetY / 1000)
+                    : Number.NaN;
             }
 
             if (unit === 'feet') {
@@ -104,7 +117,7 @@ function quickSetupInsert() {
             } else {
                 primaryDeviceIsAllInOne = false;
                 let displayUuid = crypto.randomUUID();
-                let displayAttr = {};
+                const displayAttr: PlacedItemRecord = { id: displayUuid };
 
                 displayAttr.x = roomWidth / 2;
 
@@ -112,17 +125,18 @@ function quickSetupInsert() {
                 displayAttr.data_diagonalInches = tvDiag;
                 displayAttr.rotation = 0;
 
-                if (drpTvNum == 1) {
+                if (drpTvNum === '1') {
                     displayId = 'displaySngl_2';
-                } else if (drpTvNum == 2) {
+                } else if (drpTvNum === '2') {
                     displayId = 'displayDbl_2';
                 }
-                else if (drpTvNum == 3) {
+                else if (drpTvNum === '3') {
                     displayId = 'displayTrpl_3';
                 }
 
-                if ('defaultVert' in allDeviceTypes[displayId]) {
-                    let defaultVert = allDeviceTypes[displayId].defaultVert / 1000;
+                const displayDefinition = displayId ? allDeviceTypes[displayId] : undefined;
+                if (displayDefinition && typeof displayDefinition.defaultVert === 'number') {
+                    let defaultVert = displayDefinition.defaultVert / 1000;
                     defaultVert = defaultVert - 0.23;
 
                     if (roomObj.unit === 'feet') {
