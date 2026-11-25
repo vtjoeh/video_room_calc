@@ -1,20 +1,20 @@
 /* Export an image of the current design. */
 
 /* download a transparent image */
-function downloadCanvasTransPNG() {
+function downloadCanvasTransPNG(): void {
     zoomInOut('reset');
     /* allow time to reset */
 
     setTimeout(() => { downloadCanvasPNG2(false); }, 100);
 }
 
-function downloadCanvasPNG() {
+function downloadCanvasPNG(): void {
     zoomInOut('reset');
     /* allow time to reset */
     setTimeout(() => { downloadCanvasPNG2(true); }, 100);
 }
 
-async function downloadCanvasPNG2(isSolidBackground = true) {
+async function downloadCanvasPNG2(isSolidBackground = true): Promise<void> {
 
     txtAttribution.visible(true);
 
@@ -23,7 +23,7 @@ async function downloadCanvasPNG2(isSolidBackground = true) {
     enableCopyDelBtn(false);
     try {
 
-        let roomName = DOMPurify.sanitize(document.getElementById('roomName').value);
+        const roomName = DOMPurify.sanitize(requiredInput('roomName').value);
 
         let downloadRoomName;
 

@@ -32,7 +32,7 @@ const PRECACHE_ASSETS = [
   './js/input/wallBuilder.js',
   './js/io/dxfExport.js',
   './js/io/floorPlanFiles.js',
-  './js/io/imageExport.js',
+  './build/js/io/imageExport.js',
   './js/io/inventory.js',
   './js/io/roomFile.js',
   './js/io/shareableLink.js',

@@ -17,6 +17,14 @@ interface KonvaContainerLike {
     getChildren(): KonvaContainerLike[];
 }
 
+interface KonvaStageLike extends KonvaContainerLike {
+    toDataURL(options?: { pixelRatio?: number }): string;
+}
+
+interface VisibilityNode {
+    visible(visible: boolean): void;
+}
+
 interface DebugOverlayState {
     enabled: boolean;
     overlayEl: HTMLDivElement | null;
@@ -131,11 +139,15 @@ interface Window {
 
 declare const Konva: { pixelRatio: number };
 declare const _debug: DebugOverlayState;
-declare let stage: KonvaContainerLike;
+declare let stage: KonvaStageLike;
 declare const sessionId: string;
 declare const clientTimeStamp: string;
 declare let lastAction: string;
 declare const allDeviceTypes: Record<string, CatalogDefinition>;
+declare const DOMPurify: { sanitize(value: string): string };
+declare const txtAttribution: VisibilityNode;
+declare const groupBackground: VisibilityNode;
+declare function downloadWithFallback(blob: Blob, fileName: string, mimeType: string): void;
 declare const videoDevices: CatalogDefinition[];
 declare let primaryDeviceIsAllInOne: boolean;
 declare function drpVideoDeviceChange(isQuickSetup: boolean): void;

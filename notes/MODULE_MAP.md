@@ -118,7 +118,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | --- | --- |
 | [`js/io/dxfExport.js`](../js/io/dxfExport.js) | DXF document generation and download. |
 | [`js/io/floorPlanFiles.js`](../js/io/floorPlanFiles.js) | Import, validate, store and restore floor plan artwork. |
-| [`js/io/imageExport.js`](../js/io/imageExport.js) | Export an image of the current design. |
+| [`src/js/io/imageExport.ts`](../src/js/io/imageExport.ts) | Typed PNG and transparent PNG exports from the canvas. Compiles to `build/js/io/imageExport.js`. |
 | [`js/io/inventory.js`](../js/io/inventory.js) | Equipment inventory by room and CSV export. |
 | [`js/io/roomFile.js`](../js/io/roomFile.js) | Read and write saved room files and route local file uploads. |
 | [`js/io/shareableLink.js`](../js/io/shareableLink.js) | Share link creation, URL loading and application state wiring. |
@@ -234,7 +234,7 @@ in sync when adding or moving an eager script.
 63. `js/input/wallBuilder.js`
 64. `js/io/dxfExport.js`
 65. `js/io/floorPlanFiles.js`
-66. `js/io/imageExport.js`
+66. `src/js/io/imageExport.ts` → `build/js/io/imageExport.js`
 67. `js/io/inventory.js`
 68. `js/io/roomFile.js`
 69. `js/io/shareableLink.js`
