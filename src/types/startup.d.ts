@@ -34,6 +34,7 @@ interface StartupIdbStore {
     redoPopLast(): Promise<void>;
     redoAdd(snapshot: unknown): Promise<void>;
     redoClearAll(): Promise<void>;
+    customItemGetAll(): Promise<unknown[]>;
 }
 
 interface Window {

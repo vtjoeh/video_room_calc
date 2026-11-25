@@ -75,7 +75,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | Module | Owns |
 | --- | --- |
 | [`js/render/coverage.js`](../js/render/coverage.js) | Camera, display, microphone and speaker coverage overlays. |
-| [`js/render/customItemMenu.js`](../js/render/customItemMenu.js) | Sort and populate the Custom Item gallery. |
+| [`src/js/render/customItemMenu.ts`](../src/js/render/customItemMenu.ts) | Sort and populate typed saved Custom Item records in the sidebar. Compiles to `build/js/render/customItemMenu.js`. |
 | [`js/render/customItemThumbnail.js`](../js/render/customItemThumbnail.js) | Render previews of saved Custom Items. |
 | [`js/render/deviceNodes.js`](../js/render/deviceNodes.js) | Image item nodes, equipment labels and composite device geometry. |
 | [`js/render/floorPlans.js`](../js/render/floorPlans.js) | Floor plan images on the canvas and their scaling controls. |
@@ -219,7 +219,7 @@ in sync when adding or moving an eager script.
 48. `src/js/state/customWindowWalls.ts` → `build/js/state/customWindowWalls.js`
 49. `js/io/workspaceDesignerExportChildren.js`
 50. `js/render/customItemThumbnail.js`
-51. `js/render/customItemMenu.js`
+51. `src/js/render/customItemMenu.ts` → `build/js/render/customItemMenu.js`
 52. `src/js/util/units.ts` → `build/js/util/units.js`
 53. `js/migrations/ceilingKitMounts.js`
 54. `js/undoApply.js`

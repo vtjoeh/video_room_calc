@@ -182,6 +182,15 @@ interface VrcNamespace {
         [key: string]: unknown;
     };
     util: VrcUtilityApi;
+    render: {
+        customItemMenu?: CustomItemMenuApi;
+        [key: string]: unknown;
+    };
+}
+
+interface CustomItemMenuApi {
+    sortLibraryRecords<T extends CustomItemLibraryRecord>(records: unknown, getRecordName: (record: T) => unknown): T[];
+    populate<T extends CustomItemLibraryRecord>(container: HTMLElement | null, emptyState: HTMLElement | null, store: StartupIdbStore | undefined, context: CustomItemMenuContext<T>): void;
 }
 
 interface CertifiedDisplayDefinition {
