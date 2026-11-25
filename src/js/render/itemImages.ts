@@ -1,6 +1,26 @@
 /* Item image caching, preload and small item highlights. */
 
-function toggleHighlightItem() {
+interface HighlightImageAttributes {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
+type CachedImageCallback = (image: HTMLImageElement) => void;
+type HighlightDataCallback = (dataUrl: string) => void;
+
+function hasTopImageAndDimensions(value: CatalogDefinition | undefined): value is CatalogDefinition & { width: number; depth: number; topImage: string } {
+    return !!value && typeof value.width === 'number' && typeof value.depth === 'number'
+        && typeof value.topImage === 'string';
+}
+
+function itemCoordinate(value: unknown): number {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : 0;
+}
+
+function toggleHighlightItem(): void {
     tr.nodes(tr.nodes());
     smallItemsHighlight = !smallItemsHighlight;
     updateCreateHighlightImage()
@@ -8,12 +28,13 @@ function toggleHighlightItem() {
 
 }
 
-function getListOfSmallDeviceTypes(minimumSize = 500) {
-    let smallDeviceTypeIdArray = [];
+function getListOfSmallDeviceTypes(minimumSize = 500): string[] {
+    const smallDeviceTypeIdArray: string[] = [];
 
     for (const deviceTypeId in allDeviceTypes) {
-        let type = allDeviceTypes[deviceTypeId];
-        if (type.width < minimumSize && type.depth < minimumSize) {
+        const type = allDeviceTypes[deviceTypeId];
+        if (typeof type.width === 'number' && typeof type.depth === 'number'
+            && type.width < minimumSize && type.depth < minimumSize) {
             smallDeviceTypeIdArray.push(type.id);
         }
     }
@@ -21,13 +42,17 @@ function getListOfSmallDeviceTypes(minimumSize = 500) {
     return smallDeviceTypeIdArray;
 }
 
-function updateCreateHighlightImage(minimumSize = 500) {
+function updateCreateHighlightImage(minimumSize = 500): void {
     /* get all images */
 
-    let smallDeviceTypeIdArray = getListOfSmallDeviceTypes(minimumSize = 500)
-    let arraySmallItems = getListOfNodes(smallDeviceTypeIdArray);
+    const smallDeviceTypeIdArray = getListOfSmallDeviceTypes(minimumSize);
+    const arraySmallItems = getListOfNodes(smallDeviceTypeIdArray);
 
-    arraySmallItems.forEach(item => {
+    arraySmallItems.forEach((item: PlacedItemRecord) => {
+        const deviceId = item.data_deviceid;
+        if (!deviceId) return;
+        const itemType = allDeviceTypes[deviceId];
+        if (!hasTopImageAndDimensions(itemType)) return;
         let node = stage.findOne('#' + item.id);
         if (!node) return; /* zoomed into a Room Part — items in other rooms have no node */
         if (smallItemsHighlight) {
@@ -39,10 +64,10 @@ function updateCreateHighlightImage(minimumSize = 500) {
                 height = height * 3.28084;
             }
             /* item.x/y are floor coords; activeRoomX/Y re-anchor when zoomed into a Room Part (0 otherwise) — same convention as insertShapeItem's pixelX/Y */
-            let centerX = ((item.x - activeRoomX) * scale) + pxOffset;
-            let centerY = ((item.y - activeRoomY) * scale) + pyOffset;
+            let centerX = ((itemCoordinate(item.x) - activeRoomX) * scale) + pxOffset;
+            let centerY = ((itemCoordinate(item.y) - activeRoomY) * scale) + pyOffset;
 
-            let cornerXY = findUpperLeftXY({ x: centerX, y: centerY, rotation: item.rotation, width: width, height: height });
+            let cornerXY = findUpperLeftXY({ x: centerX, y: centerY, rotation: itemCoordinate(item.rotation), width: width, height: height });
 
             let newItemAttr = { x: cornerXY.x, y: cornerXY.y, width: width, height: height }
 
@@ -50,20 +75,20 @@ function updateCreateHighlightImage(minimumSize = 500) {
 
 
         } else {
-            let width = allDeviceTypes[item.data_deviceid].width / 1000 * scale;
-            let height = allDeviceTypes[item.data_deviceid].depth / 1000 * scale;
+            let width = itemType.width / 1000 * scale;
+            let height = itemType.depth / 1000 * scale;
 
             if (roomObj.unit === 'feet') {
                 width = width * 3.28084;
                 height = height * 3.28084;
             }
 
-            let centerX = ((item.x - activeRoomX) * scale) + pxOffset;
-            let centerY = ((item.y - activeRoomY) * scale) + pyOffset;
+            let centerX = ((itemCoordinate(item.x) - activeRoomX) * scale) + pxOffset;
+            let centerY = ((itemCoordinate(item.y) - activeRoomY) * scale) + pyOffset;
 
-            let cornerXY = findUpperLeftXY({ x: centerX, y: centerY, rotation: item.rotation, width: width, height: height });
+            let cornerXY = findUpperLeftXY({ x: centerX, y: centerY, rotation: itemCoordinate(item.rotation), width: width, height: height });
 
-            getCachedImage(VRC.items.imageUrl(allDeviceTypes[item.data_deviceid].topImage), (newImageObj) => {
+            getCachedImage(VRC.items.imageUrl(itemType.topImage), (newImageObj) => {
                 node.image(newImageObj);
                 node.x(cornerXY.x);
                 node.y(cornerXY.y);
@@ -80,7 +105,7 @@ function updateCreateHighlightImage(minimumSize = 500) {
     });
 }
 
-function getCachedImage(src, onReady) {
+function getCachedImage(src: string, onReady: CachedImageCallback): void {
     let img = _imageElementCache.get(src);
     if (!img) {
         img = new Image();
@@ -97,7 +122,7 @@ function getCachedImage(src, onReady) {
 /* Render the orange-outline composite for a small device once per deviceId, cache the data URL,
  * and destroy the temp stage. Konva registers every Stage in Konva.stages until destroy() is
  * called, so the old build-per-insert version leaked one hidden stage per call. */
-function getHighlightImageDataUrl(deviceId, onReady) {
+function getHighlightImageDataUrl(deviceId: string, onReady: HighlightDataCallback): void {
     const cached = _highlightImageDataUrlCache.get(deviceId);
     if (cached) {
         onReady(cached);
@@ -107,6 +132,7 @@ function getHighlightImageDataUrl(deviceId, onReady) {
     const imageSize = 200; /* pixels */
     const picScale = imageSize / sizeToAddOultine;
     const itemType = allDeviceTypes[deviceId];
+    if (!hasTopImageAndDimensions(itemType)) return;
 
     const divContainer = document.createElement('div');
     divContainer.style.display = 'none';
@@ -137,7 +163,8 @@ function getHighlightImageDataUrl(deviceId, onReady) {
     });
 }
 
-function updateSingleHighlightImage(node, item, newItemAttr) {
+function updateSingleHighlightImage(node: InventoryCanvasNode, item: PlacedItemRecord, newItemAttr: HighlightImageAttributes): void {
+    if (!item.data_deviceid) return;
     getHighlightImageDataUrl(item.data_deviceid, (dataUrl) => {
         getCachedImage(dataUrl, (cardImage) => {
             node.image(cardImage);
@@ -154,7 +181,7 @@ function updateSingleHighlightImage(node, item, newItemAttr) {
     });
 }
 
-function createHighlightRect() {
+function createHighlightRect(): InventoryCanvasNode {
     const rect = new Konva.Rect({
         x: 8,
         y: 8,
@@ -168,17 +195,18 @@ function createHighlightRect() {
     return rect;
 }
 
-function createHighlightImage(deviceId, onReady, minimumSize = 500) {
+function createHighlightImage(deviceId: string, onReady: CachedImageCallback, minimumSize = 500): void {
     const itemType = allDeviceTypes[deviceId];
+    if (!hasTopImageAndDimensions(itemType)) return;
     if (itemType.width >= minimumSize || itemType.depth >= minimumSize) return;
     getHighlightImageDataUrl(deviceId, (dataUrl) => getCachedImage(dataUrl, onReady));
 }
 
 /* Cache top images so canvas inserts still work if the internet drops. */
-function preLoadTopImages() {
+function preLoadTopImages(): void {
     [videoDevices, microphones, displays, chairs].forEach(list => {
         list.forEach((item) => {
-            if ('topImage' in item) {
+            if (typeof item.topImage === 'string') {
                 getCachedImage(VRC.items.imageUrl(item.topImage), () => { });
             }
         });

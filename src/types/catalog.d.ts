@@ -10,6 +10,7 @@ interface CatalogDefinition {
     name: string;
     width?: number;
     depth?: number;
+    topImage?: string;
     defaultVert?: number;
     defaultLean?: number;
     defaultTilt?: number;

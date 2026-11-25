@@ -27,6 +27,25 @@ interface InventoryCanvasNode extends TransformableKonvaNode {
     width(value: number): this;
     height(): number;
     height(value: number): this;
+    image(): HTMLImageElement | undefined;
+    image(value: HTMLImageElement): this;
+}
+
+interface KonvaDrawNode extends InventoryCanvasNode {}
+
+interface KonvaLayerLike extends KonvaDrawNode {
+    add(node: KonvaDrawNode): this;
+}
+
+interface KonvaGlobal {
+    pixelRatio: number;
+    Stage: new(options: { container: HTMLElement; width: number; height: number }) => KonvaStageLike & {
+        add(layer: KonvaLayerLike): void;
+        destroy(): void;
+    };
+    Layer: new() => KonvaLayerLike;
+    Image: new(options: { x: number; y: number; image: HTMLImageElement; width: number; height: number }) => KonvaDrawNode;
+    Rect: new(options: { x: number; y: number; width: number; height: number; stroke: string; strokeWidth: number; cornerRadius: number; fill: string }) => KonvaDrawNode;
 }
 
 interface VisibilityNode {
@@ -121,6 +140,19 @@ declare function ensureCustomItemBaseIds(room?: RoomObject): void;
 declare function getKonvaBackgroundImageFloor(): unknown;
 declare function currentBackgroundImageDataUrl(): string | null;
 declare const fileJsonUpload: HTMLInputElement;
+declare let smallItemsHighlight: boolean;
+declare const sizeToAddOultine: number;
+declare let scale: number;
+declare let pxOffset: number;
+declare let pyOffset: number;
+declare const _imageElementCache: Map<string, HTMLImageElement>;
+declare const _highlightImageDataUrlCache: Map<string, string>;
+declare function getListOfNodes(deviceIds: string[]): PlacedItemRecord[];
+declare function findUpperLeftXY(shape: { x: number; y: number; rotation: number; width: number; height: number }): GeometryPoint;
+declare function moveLabel(imageItem: InventoryCanvasNode, labelTip: InventoryCanvasNode): void;
+declare const microphones: CatalogDefinition[];
+declare const displays: CatalogDefinition[];
+declare const chairs: CatalogDefinition[];
 declare function ensureTemplatesPopulated(): void;
 declare let _templatesPopulationPromise: Promise<void> | null;
 declare let newRoomDialogOpenCount: number;
@@ -163,10 +195,10 @@ declare function canvasToJson(): void;
 declare function createQrCode(): void;
 
 interface Window {
-    Konva: { pixelRatio: number };
+    Konva: KonvaGlobal;
 }
 
-declare const Konva: { pixelRatio: number };
+declare const Konva: KonvaGlobal;
 declare const _debug: DebugOverlayState;
 declare let stage: KonvaStageLike;
 declare const sessionId: string;

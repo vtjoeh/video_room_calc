@@ -80,7 +80,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/render/deviceNodes.js`](../js/render/deviceNodes.js) | Image item nodes, equipment labels and composite device geometry. |
 | [`js/render/floorPlans.js`](../js/render/floorPlans.js) | Floor plan images on the canvas and their scaling controls. |
 | [`js/render/itemGeometry.js`](../js/render/itemGeometry.js) | Coordinate transforms and measurement for placed items. |
-| [`js/render/itemImages.js`](../js/render/itemImages.js) | Item image caching, preload and small item highlights. |
+| [`src/js/render/itemImages.ts`](../src/js/render/itemImages.ts) | Typed image caching, preload, and small item highlights. Compiles to `build/js/render/itemImages.js`. |
 | [`js/render/proceduralShapes.js`](../js/render/proceduralShapes.js) | Procedural item rendering and shape specific resize behavior. |
 | [`js/render/roomCanvas.js`](../js/render/roomCanvas.js) | Room drawing, grid, title and default wall previews. |
 
@@ -247,7 +247,7 @@ in sync when adding or moving an eager script.
 76. `js/render/deviceNodes.js`
 77. `js/render/floorPlans.js`
 78. `js/render/itemGeometry.js`
-79. `js/render/itemImages.js`
+79. `src/js/render/itemImages.ts` → `build/js/render/itemImages.js`
 80. `js/render/proceduralShapes.js`
 81. `js/render/roomCanvas.js`
 82. `js/state/bundles.js`
