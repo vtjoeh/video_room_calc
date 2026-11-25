@@ -19,6 +19,14 @@ interface KonvaContainerLike {
 
 interface KonvaStageLike extends KonvaContainerLike {
     toDataURL(options?: { pixelRatio?: number }): string;
+    findOne(selector: string): InventoryCanvasNode | null;
+}
+
+interface InventoryCanvasNode extends TransformableKonvaNode {
+    width(): number;
+    width(value: number): this;
+    height(): number;
+    height(value: number): this;
 }
 
 interface VisibilityNode {
@@ -148,6 +156,14 @@ declare const DOMPurify: { sanitize(value: string): string };
 declare const txtAttribution: VisibilityNode;
 declare const groupBackground: VisibilityNode;
 declare function downloadWithFallback(blob: Blob, fileName: string, mimeType: string): void;
+declare function alertDialog(title: string, message: string): void;
+declare function roomPartItemMarginUnits(deviceId?: string): number;
+declare function getBoundingBoxInUnit(node: InventoryCanvasNode): { corners?: GeometryPoint[] } | null;
+declare function findFourCorners(item: PlacedItemRecord): GeometryPoint[];
+declare function expandPolygonByMargin(points: GeometryPoint[], margin: number): GeometryPoint[];
+declare function isRoomPartEdgeDevice(deviceId: string): boolean;
+declare function isRoomPart(deviceId: string): boolean;
+declare function isTextItem(deviceId: string): boolean;
 declare const videoDevices: CatalogDefinition[];
 declare let primaryDeviceIsAllInOne: boolean;
 declare function drpVideoDeviceChange(isQuickSetup: boolean): void;

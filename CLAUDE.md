@@ -96,7 +96,10 @@ The current module inventory and loading order
 live in [notes/MODULE_MAP.md](notes/MODULE_MAP.md). Update it whenever logic
 moves between modules.
 
-There is no build step. Open `RoomCalculator.html` directly in a browser.
+The app is hosted as static files. TypeScript sources under `src/` compile to
+classic browser scripts under `build/` with `npm run build`; run
+`npm run typecheck` for strict checking and `npm test` for fixtures before
+serving `RoomCalculator.html`.
 
 See [notes/MODULE_MAP.md](notes/MODULE_MAP.md) for the script order and module owners.
 `js/version.js` is the single source of truth for `APP_VERSION` (also read by `sw.js` via

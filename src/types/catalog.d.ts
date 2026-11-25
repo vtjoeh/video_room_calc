@@ -16,6 +16,7 @@ interface CatalogDefinition {
     displayOffSetY?: number;
     diagonalInches?: number;
     mounts?: Array<string | Record<string, unknown>>;
+    colors?: InventoryColorOption[] | null;
     parentGroup?: CatalogCategory;
     type?: string;
     cameraParent?: string;
