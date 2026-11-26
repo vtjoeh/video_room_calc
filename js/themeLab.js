@@ -3,14 +3,28 @@
 (() => {
     const STORE_KEY = 'vrcThemeLab';
 
-    /* The three Momentum base colours feed hundreds of small controls; the per-surface knobs below default to them. */
+    const SURFACE = '--mds-color-theme-background-solid-primary-normal';
+    const BACKGROUND = '--mds-color-theme-background-solid-secondary-normal';
+    const FILL = '--mds-color-theme-background-solid-tertiary-normal';
+
+    /* key is the name a value is saved under; prop is the CSS variable it sets (the key itself when absent).
+       header: true puts the declaration on the header bar, which also beats the scheme class the header may wear.
+       button: true also derives the hover and pressed shades, the way Momentum fades its own. */
     const KNOBS = [
-        { key: '--mds-color-theme-background-solid-primary-normal', label: 'Surface', group: 'Base colours (whole app)' },
-        { key: '--mds-color-theme-background-solid-secondary-normal', label: 'Background' },
-        { key: '--mds-color-theme-background-solid-tertiary-normal', label: 'Fill' },
-        { key: '--vrc-page-bg', label: 'Page background', group: 'Surfaces' },
-        { key: '--vrc-header-bg', label: 'Header', header: true },
+        { key: SURFACE, label: 'Surface', group: 'Base colours (whole app)' },
+        { key: BACKGROUND, label: 'Background' },
+        { key: FILL, label: 'Fill' },
+        { key: '--vrc-button-bg', label: 'Main buttons', group: 'Buttons', button: true },
+        { key: '--vrc-button-text', label: 'Main button text' },
+        { key: '--vrc-header-bg', label: 'Header', group: 'Header bar', header: true },
         { key: '--vrc-header-border', label: 'Header divider', header: true },
+        { key: 'header:--vrc-button-bg', prop: '--vrc-button-bg', label: '3D View button', header: true, button: true },
+        { key: 'header:--vrc-button-text', prop: '--vrc-button-text', label: '3D View button text', header: true },
+        { key: '--vrc-picker-bg', label: 'Box', group: 'Theme dropdown', header: true },
+        { key: '--vrc-picker-border', label: 'Box outline', header: true },
+        { key: '--vrc-picker-menu-bg', label: 'Menu', header: true },
+        { key: '--vrc-picker-selected-bg', label: 'Selected row', header: true },
+        { key: '--vrc-page-bg', label: 'Page background', group: 'Surfaces' },
         { key: '--vrc-panel-bg', label: 'Side panel' },
         { key: '--vrc-toolbar-bg', label: 'Toolbar buttons' },
         { key: '--vrc-dialog-bg', label: 'Dialogs and menus' },
@@ -19,102 +33,119 @@
         { key: '--vrc-canvas-floor', label: 'Room floor' },
     ];
 
+    /* Short names for writing presets. */
+    const ALIAS = {
+        surface: SURFACE, background: BACKGROUND, fill: FILL,
+        button: '--vrc-button-bg', buttonText: '--vrc-button-text',
+        header: '--vrc-header-bg', headerLine: '--vrc-header-border',
+        headerButton: 'header:--vrc-button-bg', headerButtonText: 'header:--vrc-button-text',
+        picker: '--vrc-picker-bg', pickerLine: '--vrc-picker-border',
+        pickerMenu: '--vrc-picker-menu-bg', pickerSelected: '--vrc-picker-selected-bg',
+        page: '--vrc-page-bg', panel: '--vrc-panel-bg', toolbar: '--vrc-toolbar-bg',
+        dialog: '--vrc-dialog-bg', input: '--vrc-input-bg',
+        margin: '--vrc-canvas-surround', floor: '--vrc-canvas-floor',
+    };
+
+    function preset(values, headerScheme) {
+        const vars = {};
+        Object.entries(values).forEach(([name, value]) => { vars[ALIAS[name]] = value; });
+        return { vars, headerScheme: headerScheme || 'match' };
+    }
+
+    /* A coloured header carries the dropdown as an outline on the bar itself rather than a filled box. */
+    const ON_DARK_HEADER = { picker: 'transparent', pickerLine: '#ffffff59', pickerSelected: '#ffffff26' };
+    const SOFT_GREY = {
+        surface: '#fafbfc', background: '#eceef1', fill: '#e2e5e9', dialog: '#ffffff', input: '#ffffff',
+        headerLine: '#dfe2e6', margin: '#f1f3f5', floor: '#ffffff',
+    };
+
     const PRESETS = {
         light: {
-            'As shipped': { vars: {}, headerScheme: 'match' },
-            'Soft grey': {
-                vars: {
-                    '--mds-color-theme-background-solid-primary-normal': '#fafbfc',
-                    '--mds-color-theme-background-solid-secondary-normal': '#eceef1',
-                    '--mds-color-theme-background-solid-tertiary-normal': '#e2e5e9',
-                    '--vrc-dialog-bg': '#ffffff',
-                    '--vrc-input-bg': '#ffffff',
-                    '--vrc-header-border': '#dfe2e6',
-                    '--vrc-canvas-surround': '#f1f3f5',
-                    '--vrc-canvas-floor': '#ffffff',
-                },
-                headerScheme: 'match',
-            },
-            'Warm paper': {
-                vars: {
-                    '--mds-color-theme-background-solid-primary-normal': '#f8f6f2',
-                    '--mds-color-theme-background-solid-secondary-normal': '#ece9e3',
-                    '--mds-color-theme-background-solid-tertiary-normal': '#e2ded6',
-                    '--vrc-dialog-bg': '#fcfbf9',
-                    '--vrc-input-bg': '#ffffff',
-                    '--vrc-header-border': '#dcd7cf',
-                    '--vrc-canvas-surround': '#f2efe9',
-                    '--vrc-canvas-floor': '#fffdf9',
-                },
-                headerScheme: 'match',
-            },
-            'Soft grey, dark header': {
-                vars: {
-                    '--mds-color-theme-background-solid-primary-normal': '#fafbfc',
-                    '--mds-color-theme-background-solid-secondary-normal': '#eceef1',
-                    '--mds-color-theme-background-solid-tertiary-normal': '#e2e5e9',
-                    '--vrc-dialog-bg': '#ffffff',
-                    '--vrc-input-bg': '#ffffff',
-                    '--vrc-header-border': '#000000',
-                    '--vrc-canvas-surround': '#f1f3f5',
-                    '--vrc-canvas-floor': '#ffffff',
-                    '--vrc-header-bg': '#1d2025',
-                },
-                headerScheme: 'dark',
-            },
-            'Soft grey, blue header': {
-                vars: {
-                    '--mds-color-theme-background-solid-primary-normal': '#fafbfc',
-                    '--mds-color-theme-background-solid-secondary-normal': '#eceef1',
-                    '--mds-color-theme-background-solid-tertiary-normal': '#e2e5e9',
-                    '--vrc-dialog-bg': '#ffffff',
-                    '--vrc-input-bg': '#ffffff',
-                    '--vrc-header-border': '#08294f',
-                    '--vrc-canvas-surround': '#f1f3f5',
-                    '--vrc-canvas-floor': '#ffffff',
-                    '--vrc-header-bg': '#0d3a6e',
-                },
-                headerScheme: 'dark',
-            },
+            'As shipped': preset({}),
+            'Soft grey': preset({ ...SOFT_GREY, button: '#30343a', buttonText: '#ffffff', pickerLine: '#00000040', pickerSelected: '#0000001a' }),
+            'Warm paper': preset({
+                surface: '#f8f6f2', background: '#ece9e3', fill: '#e2ded6', dialog: '#fcfbf9', input: '#ffffff',
+                headerLine: '#dcd7cf', margin: '#f2efe9', floor: '#fffdf9',
+                button: '#3a342d', buttonText: '#ffffff', pickerLine: '#00000040', pickerSelected: '#0000001a',
+            }),
+            'Soft grey, dark header': preset({
+                ...SOFT_GREY, ...ON_DARK_HEADER, header: '#1d2025', headerLine: '#000000', pickerMenu: '#2a2e35',
+                headerButton: '#f2f3f5', headerButtonText: '#1d2025', button: '#1d2025', buttonText: '#ffffff',
+            }, 'dark'),
+            'Soft grey, blue header': preset({
+                ...SOFT_GREY, ...ON_DARK_HEADER, header: '#0d3a6e', headerLine: '#08294f', pickerMenu: '#124884',
+                headerButton: '#ffffff', headerButtonText: '#0d3a6e', button: '#0d3a6e', buttonText: '#ffffff',
+            }, 'dark'),
+            'Mist': preset({
+                surface: '#f6f8fb', background: '#e6ebf2', fill: '#d8e0ea', dialog: '#ffffff', input: '#ffffff',
+                headerLine: '#d5dde8', margin: '#edf1f6', floor: '#ffffff',
+                button: '#1f5fae', buttonText: '#ffffff', pickerLine: '#00000040', pickerSelected: '#1f5fae26',
+            }),
+            'Sage': preset({
+                surface: '#f5f7f3', background: '#e5eae3', fill: '#d6ddd3', dialog: '#fbfcfa', input: '#ffffff',
+                headerLine: '#d3dbd0', margin: '#edf1eb', floor: '#fefffd',
+                button: '#2f5d50', buttonText: '#ffffff', pickerLine: '#00000040', pickerSelected: '#2f5d5026',
+            }),
+            'Sand, espresso header': preset({
+                surface: '#f8f4ed', background: '#ebe4d8', fill: '#ded5c5', dialog: '#fcfaf6', input: '#fffdf9',
+                margin: '#f1ebe0', floor: '#fffdf8', ...ON_DARK_HEADER,
+                header: '#3a302a', headerLine: '#2a221d', pickerMenu: '#4a3e36',
+                headerButton: '#ecdcc2', headerButtonText: '#2f2620', button: '#3a302a', buttonText: '#fbf6ec',
+            }, 'dark'),
+            'Cloud, navy header': preset({
+                surface: '#f8fafc', background: '#e8edf3', fill: '#dae1ea', dialog: '#ffffff', input: '#ffffff',
+                margin: '#eef2f6', floor: '#ffffff', ...ON_DARK_HEADER,
+                header: '#14284b', headerLine: '#0c1a33', pickerMenu: '#1d3661',
+                headerButton: '#64b4fa', headerButtonText: '#0c1a33', button: '#14284b', buttonText: '#ffffff',
+            }, 'dark'),
+            'Dove (dimmer)': preset({
+                surface: '#eceef0', background: '#dcdfe3', fill: '#cdd1d6', dialog: '#f5f6f7', input: '#f7f8f9',
+                headerLine: '#c9cdd2', margin: '#e3e5e8', floor: '#fbfbfc',
+                button: '#3a3f46', buttonText: '#ffffff', pickerLine: '#00000040', pickerSelected: '#0000001a',
+            }),
         },
         dark: {
-            'As shipped': { vars: {}, headerScheme: 'match' },
-            'Charcoal': {
-                vars: {
-                    '--mds-color-theme-background-solid-primary-normal': '#26282b',
-                    '--mds-color-theme-background-solid-secondary-normal': '#1d1f22',
-                    '--mds-color-theme-background-solid-tertiary-normal': '#33363a',
-                    '--vrc-dialog-bg': '#303337',
-                    '--vrc-header-border': '#3a3d42',
-                    '--vrc-canvas-surround': '#3a3d42',
-                    '--vrc-canvas-floor': '#e9eaec',
-                },
-                headerScheme: 'match',
-            },
-            'Slate': {
-                vars: {
-                    '--mds-color-theme-background-solid-primary-normal': '#2a303a',
-                    '--mds-color-theme-background-solid-secondary-normal': '#20252d',
-                    '--mds-color-theme-background-solid-tertiary-normal': '#363d49',
-                    '--vrc-dialog-bg': '#333a46',
-                    '--vrc-header-border': '#3b4250',
-                    '--vrc-canvas-surround': '#3d4452',
-                    '--vrc-canvas-floor': '#e6e9ee',
-                },
-                headerScheme: 'match',
-            },
-            'Graphite': {
-                vars: {
-                    '--mds-color-theme-background-solid-primary-normal': '#333333',
-                    '--mds-color-theme-background-solid-secondary-normal': '#262626',
-                    '--mds-color-theme-background-solid-tertiary-normal': '#404040',
-                    '--vrc-dialog-bg': '#3d3d3d',
-                    '--vrc-header-border': '#474747',
-                    '--vrc-canvas-surround': '#4a4a4a',
-                    '--vrc-canvas-floor': '#ededed',
-                },
-                headerScheme: 'match',
-            },
+            'As shipped': preset({}),
+            'Charcoal': preset({
+                surface: '#26282b', background: '#1d1f22', fill: '#33363a', dialog: '#303337',
+                headerLine: '#3a3d42', margin: '#3a3d42', floor: '#e9eaec',
+                button: '#dfe1e4', buttonText: '#1d1f22', pickerLine: '#ffffff40',
+            }),
+            'Slate': preset({
+                surface: '#2a303a', background: '#20252d', fill: '#363d49', dialog: '#333a46',
+                headerLine: '#3b4250', margin: '#3d4452', floor: '#e6e9ee',
+                button: '#dde2ea', buttonText: '#20252d', pickerLine: '#ffffff40',
+            }),
+            'Graphite': preset({
+                surface: '#333333', background: '#262626', fill: '#404040', dialog: '#3d3d3d',
+                headerLine: '#474747', margin: '#4a4a4a', floor: '#ededed',
+                button: '#e0e0e0', buttonText: '#262626', pickerLine: '#ffffff40',
+            }),
+            'Midnight': preset({
+                surface: '#1b2436', background: '#131a28', fill: '#283349', dialog: '#222c41',
+                headerLine: '#2c3850', margin: '#283349', floor: '#e6eaf2',
+                button: '#6cb4f5', buttonText: '#0d1626', pickerLine: '#ffffff40', pickerSelected: '#6cb4f533',
+            }),
+            'Forest': preset({
+                surface: '#1e2925', background: '#151d1a', fill: '#2a3832', dialog: '#25322c',
+                headerLine: '#2f3e38', margin: '#2a3832', floor: '#e7ece9',
+                button: '#86d0b0', buttonText: '#0f1a15', pickerLine: '#ffffff40', pickerSelected: '#86d0b033',
+            }),
+            'Espresso': preset({
+                surface: '#2a2420', background: '#1e1a17', fill: '#382f29', dialog: '#322b26',
+                headerLine: '#40362f', margin: '#382f29', floor: '#efeae3',
+                button: '#e3c59b', buttonText: '#221c17', pickerLine: '#ffffff40', pickerSelected: '#e3c59b33',
+            }),
+            'Arctic': preset({
+                surface: '#3b4252', background: '#2e3440', fill: '#434c5e', dialog: '#434c5e', input: '#2e3440',
+                headerLine: '#4c566a', margin: '#434c5e', floor: '#eceff4',
+                button: '#88c0d0', buttonText: '#2e3440', pickerLine: '#ffffff40', pickerSelected: '#88c0d033',
+            }),
+            'Dusk (lighter)': preset({
+                surface: '#40444a', background: '#33363b', fill: '#4d5158', dialog: '#484c53', input: '#383c41',
+                headerLine: '#54585f', margin: '#4d5158', floor: '#ecedee',
+                button: '#eef0f2', buttonText: '#2a2d31', pickerLine: '#ffffff40',
+            }),
         },
     };
 
@@ -158,7 +189,13 @@
         KNOBS.forEach(k => {
             const v = t.vars[k.key];
             if (!v) return;
-            (k.header ? header : root).push(`  ${k.key}: ${v};`);
+            const prop = k.prop || k.key;
+            const list = k.header ? header : root;
+            list.push(`  ${prop}: ${v};`);
+            if (k.button) {
+                list.push(`  ${prop}-hover: color-mix(in srgb, ${v} 84%, transparent);`);
+                list.push(`  ${prop}-pressed: color-mix(in srgb, ${v} 72%, transparent);`);
+            }
         });
         let out = '';
         const sel = `:root[data-theme="${theme}"]`;
@@ -191,7 +228,7 @@
     /* What a knob resolves to right now, as #rrggbb for the colour input (which has no alpha). */
     function resolvedHex(knob) {
         const host = knob.header ? document.getElementById('ContainerHeader') : document.documentElement;
-        const raw = getComputedStyle(host || document.documentElement).getPropertyValue(knob.key).trim();
+        const raw = getComputedStyle(host || document.documentElement).getPropertyValue(knob.prop || knob.key).trim();
         return { raw, hex: toHex(raw) };
     }
 
@@ -348,9 +385,9 @@
 
         presetSelect = el('select', {
             onchange: () => {
-                const preset = PRESETS[currentTheme()][presetSelect.value];
-                if (!preset) return;
-                state[currentTheme()] = { vars: Object.assign({}, preset.vars), headerScheme: preset.headerScheme };
+                const chosen = PRESETS[currentTheme()][presetSelect.value];
+                if (!chosen) return;
+                state[currentTheme()] = { vars: Object.assign({}, chosen.vars), headerScheme: chosen.headerScheme };
                 save();
                 apply();
                 refreshPanel();

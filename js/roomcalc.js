@@ -5021,9 +5021,29 @@ function canvasSurfaceColor(varName) {
     return value || '#ffffff';
 }
 
+/* The ruler numbers sit on the canvas margin, so they go white when the margin is dark. */
+const _canvasInkCache = {};
+function canvasInkColor() {
+    const surround = canvasSurfaceColor('--vrc-canvas-surround');
+    if (!_canvasInkCache[surround]) _canvasInkCache[surround] = inkColorFor(surround);
+    return _canvasInkCache[surround];
+}
+
+function inkColorFor(surround) {
+    const probe = document.createElement('span');
+    probe.style.color = surround;
+    document.body.appendChild(probe);
+    const rgb = (getComputedStyle(probe).color.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
+    probe.remove();
+    const luminance = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+    return luminance < 0.5 ? '#ffffff' : '#000000';
+}
+
 function applyCanvasSurfaceColors() {
     groupBackground.find('.canvasSurround').forEach(n => n.fill(canvasSurfaceColor('--vrc-canvas-surround')));
     groupBackground.find('.canvasRoomFloor').forEach(n => n.fill(canvasSurfaceColor('--vrc-canvas-floor')));
+    const ink = canvasInkColor();
+    layerGrid.find('.canvasInk').forEach(n => n.fill(ink));
 }
 
 window.addEventListener('vrc:themechange', applyCanvasSurfaceColors);
@@ -11235,6 +11255,8 @@ function kAddCenteredText(text, x1, y1, x2, y2, groups = '') {
         fontSize: 14,
         fontFamily: 'Arial, Helvetica, sans-serif',
         opacity: 0.5,
+        fill: canvasInkColor(),
+        name: 'canvasInk',
         align: 'center',
         verticalAlign: 'center',
         preventDefault: false,
@@ -11833,6 +11855,8 @@ function drawTitleGroup() {
         fontSize: 14,
         fontFamily: 'Arial, Helvetica, sans-serif',
         opacity: 0.5,
+        fill: canvasInkColor(),
+        name: 'canvasInk',
         width: unitWidth,
         padding: 1,
 
@@ -11846,6 +11870,8 @@ function drawTitleGroup() {
         fontSize: 8,
         fontFamily: 'Arial, Helvetica, sans-serif',
         opacity: 0.4,
+        fill: canvasInkColor(),
+        name: 'canvasInk',
         padding: 1,
         align: 'right',
         width: stage.width() - 35,

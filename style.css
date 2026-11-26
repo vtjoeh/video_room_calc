@@ -27,6 +27,14 @@
   --vrc-input-bg: var(--mds-color-theme-background-solid-primary-normal);
   --vrc-canvas-surround: #ffffff;
   --vrc-canvas-floor: #ffffff;
+  --vrc-button-bg: var(--mds-color-theme-button-primary-normal);
+  --vrc-button-bg-hover: var(--mds-color-theme-button-primary-hover);
+  --vrc-button-bg-pressed: var(--mds-color-theme-button-primary-pressed);
+  --vrc-button-text: var(--mds-color-theme-inverted-text-primary-normal);
+  --vrc-picker-bg: var(--mds-color-theme-background-solid-primary-normal);
+  --vrc-picker-border: var(--mds-color-theme-outline-input-normal);
+  --vrc-picker-menu-bg: var(--vrc-dialog-bg);
+  --vrc-picker-selected-bg: var(--mds-color-theme-button-secondary-active-normal);
 }
 
 * {
@@ -309,6 +317,14 @@ img {
 .ContainerHeader.vrc-scheme-dark {
   --vrc-header-bg: var(--mds-color-theme-background-solid-primary-normal);
   --vrc-header-border: var(--mds-color-theme-outline-secondary-normal);
+  --vrc-button-bg: var(--mds-color-theme-button-primary-normal);
+  --vrc-button-bg-hover: var(--mds-color-theme-button-primary-hover);
+  --vrc-button-bg-pressed: var(--mds-color-theme-button-primary-pressed);
+  --vrc-button-text: var(--mds-color-theme-inverted-text-primary-normal);
+  --vrc-picker-bg: var(--mds-color-theme-background-solid-primary-normal);
+  --vrc-picker-border: var(--mds-color-theme-outline-input-normal);
+  --vrc-picker-menu-bg: var(--mds-color-theme-background-solid-primary-normal);
+  --vrc-picker-selected-bg: var(--mds-color-theme-button-secondary-active-normal);
 }
 
 .beta {
@@ -345,8 +361,8 @@ button:not(:disabled) {
 }
 
 .ContainerHeader > button.primary {
-  background-color: var(--mds-color-theme-button-primary-normal);
-  color: var(--mds-color-theme-inverted-text-primary-normal);
+  background-color: var(--vrc-button-bg);
+  color: var(--vrc-button-text);
   border-radius: 30px;
   padding: 7px 15px;
   gap: 10px;
@@ -357,7 +373,7 @@ button:not(:disabled) {
 }
 
 .ContainerHeader > button.primary:hover:not(:disabled) {
-  background-color: var(--mds-color-theme-button-primary-hover);
+  background-color: var(--vrc-button-bg-hover);
 }
 
 .ContainerHeader > button:active:not(:disabled) {
@@ -365,7 +381,7 @@ button:not(:disabled) {
 }
 
 .ContainerHeader > button.primary:active:not(:disabled) {
-  background-color: var(--mds-color-theme-button-primary-pressed);
+  background-color: var(--vrc-button-bg-pressed);
 }
 
 .ContainerHeader > button:disabled {
@@ -393,9 +409,9 @@ button:not(:disabled) {
   gap: 5px;
   min-height: 32px;
   padding: 4px 8px;
-  border: 1px solid var(--mds-color-theme-outline-input-normal);
+  border: 1px solid var(--vrc-picker-border);
   border-radius: 8px;
-  background: var(--mds-color-theme-background-solid-primary-normal);
+  background: var(--vrc-picker-bg);
 }
 
 .theme-picker-trigger:hover,
@@ -436,7 +452,7 @@ button:not(:disabled) {
   padding: 4px;
   border: 1px solid var(--mds-color-theme-outline-secondary-normal);
   border-radius: 8px;
-  background: var(--vrc-dialog-bg);
+  background: var(--vrc-picker-menu-bg);
   box-shadow: var(--vrc-shadow-2);
 }
 
@@ -455,7 +471,7 @@ button:not(:disabled) {
 }
 
 .theme-picker-option[aria-selected="true"] {
-  background: var(--mds-color-theme-button-secondary-active-normal);
+  background: var(--vrc-picker-selected-bg);
 }
 
 .theme-picker-option.is-active {
@@ -1013,8 +1029,8 @@ textarea:focus {
   font-size: var(--mds-font-size-body-midsize);
   font-weight: var(--mds-font-weight-medium);
   padding: 8px 24px;
-  background-color: var(--mds-color-theme-button-primary-normal);
-  color: var(--mds-color-theme-inverted-text-primary-normal);
+  background-color: var(--vrc-button-bg);
+  color: var(--vrc-button-text);
   width: fit-content;
   touch-action: manipulation;
   cursor: pointer;
@@ -1022,11 +1038,11 @@ textarea:focus {
 }
 
 .button:hover:not(:disabled) {
-  background-color: var(--mds-color-theme-button-primary-hover);
+  background-color: var(--vrc-button-bg-hover);
 }
 
 .button:active:not(:disabled) {
-  background-color: var(--mds-color-theme-button-primary-pressed);
+  background-color: var(--vrc-button-bg-pressed);
 }
 
 .button:disabled {
@@ -1136,16 +1152,16 @@ textarea:focus {
 
 .wallButton[aria-pressed="true"] {
   border-color: transparent;
-  background-color: var(--mds-color-theme-button-primary-normal);
-  color: var(--mds-color-theme-inverted-text-primary-normal);
+  background-color: var(--vrc-button-bg);
+  color: var(--vrc-button-text);
 }
 
 .wallButton[aria-pressed="true"]:hover {
-  background-color: var(--mds-color-theme-button-primary-hover);
+  background-color: var(--vrc-button-bg-hover);
 }
 
 .wallButton[aria-pressed="true"]:active {
-  background-color: var(--mds-color-theme-button-primary-pressed);
+  background-color: var(--vrc-button-bg-pressed);
 }
 
 .wallSelection {
@@ -1217,8 +1233,8 @@ textarea:focus {
 .noDoorSelected {
   border: 3px solid var(--mds-color-theme-outline-theme-normal);
   outline: 3px solid var(--mds-color-theme-outline-theme-normal);
-  background-color: var(--mds-color-theme-button-primary-normal);
-  color: var(--mds-color-theme-inverted-text-primary-normal);
+  background-color: var(--vrc-button-bg);
+  color: var(--vrc-button-text);
 }
 
 .parentWallSelection {

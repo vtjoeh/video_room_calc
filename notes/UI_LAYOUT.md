@@ -123,15 +123,22 @@ used before, so they change nothing on their own.
 | `--vrc-dialog-bg` | Dialogs, the right click menu and popover menus |
 | `--vrc-input-bg` | Text boxes and dropdowns |
 | `--vrc-canvas-surround`, `--vrc-canvas-floor` | The canvas margin and the room floor |
+| `--vrc-button-bg` (plus `-hover`, `-pressed`), `--vrc-button-text` | The solid main buttons: Update, Update Item, Add Layer, Download File, 3D View |
+| `--vrc-picker-bg`, `--vrc-picker-border`, `--vrc-picker-menu-bg`, `--vrc-picker-selected-bg` | The Theme dropdown in the header: its box, outline, menu and selected row |
 
 The canvas is drawn by Konva, which cannot read CSS, so `canvasSurfaceColor()`
 reads the two canvas variables and `applyCanvasSurfaceColors()` repaints them
 on `vrc:themechange`. The room floor is its own rectangle under the grid lines,
-which is what lets the margin around the room be a different colour.
+which is what lets the margin around the room be a different colour. The ruler
+numbers sit on the margin, so `canvasInkColor()` turns them white when the
+margin is dark.
 
 The header can wear the other scheme: the token sets in `momentum-tokens.css`
 also apply to an element with `vrc-scheme-light` or `vrc-scheme-dark`, so a
 dark header on a light page gets dark-scheme text, hover and button colours.
+The button and Theme dropdown variables are declared again on that header so
+they resolve in its scheme, and the lab's header knobs sit on `.ContainerHeader`
+so they win over both.
 
 `?themelab` in the address opens `js/themeLab.js`, a floating panel with a
 colour per surface, the three Momentum base colours, presets, a header style
