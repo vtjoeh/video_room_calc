@@ -81,16 +81,15 @@
                 headerLine: '#d5dde8', margin: '#edf1f6', floor: '#ffffff',
                 button: '#1f5fae', buttonText: '#ffffff', pickerLine: '#00000040', pickerSelected: '#1f5fae26',
             }),
-            'Sage': preset({
-                surface: '#f5f7f3', background: '#e5eae3', fill: '#d6ddd3', dialog: '#fbfcfa', input: '#ffffff',
-                headerLine: '#d3dbd0', margin: '#edf1eb', floor: '#fefffd',
-                button: '#2f5d50', buttonText: '#ffffff', pickerLine: '#00000040', pickerSelected: '#2f5d5026',
+            'Periwinkle': preset({
+                surface: '#f7f8fd', background: '#e9ecf7', fill: '#dadff1', dialog: '#ffffff', input: '#ffffff',
+                header: '#e3e8fa', headerLine: '#cbd3f0', margin: '#eff1f9', floor: '#ffffff',
+                button: '#4059d6', buttonText: '#ffffff',
+                picker: '#ffffff', pickerLine: '#4059d64d', pickerSelected: '#4059d626',
             }),
-            'Sand, espresso header': preset({
-                surface: '#f8f4ed', background: '#ebe4d8', fill: '#ded5c5', dialog: '#fcfaf6', input: '#fffdf9',
-                margin: '#f1ebe0', floor: '#fffdf8', ...ON_DARK_HEADER,
-                header: '#3a302a', headerLine: '#2a221d', pickerMenu: '#4a3e36',
-                headerButton: '#ecdcc2', headerButtonText: '#2f2620', button: '#3a302a', buttonText: '#fbf6ec',
+            'Graphite, blue accent': preset({
+                ...SOFT_GREY, ...ON_DARK_HEADER, header: '#272b33', headerLine: '#17191e', pickerMenu: '#343943',
+                headerButton: '#1b72d8', headerButtonText: '#ffffff', button: '#1b72d8', buttonText: '#ffffff',
             }, 'dark'),
             'Cloud, navy header': preset({
                 surface: '#f8fafc', background: '#e8edf3', fill: '#dae1ea', dialog: '#ffffff', input: '#ffffff',
