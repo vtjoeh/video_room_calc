@@ -5014,6 +5014,20 @@ let groupBackground = new Konva.Group(
     }
 )
 
+/* The canvas is drawn by Konva, which cannot read CSS, so its two surface colours are read from the
+   variables in style.css. White when unset. */
+function canvasSurfaceColor(varName) {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+    return value || '#ffffff';
+}
+
+function applyCanvasSurfaceColors() {
+    groupBackground.find('.canvasSurround').forEach(n => n.fill(canvasSurfaceColor('--vrc-canvas-surround')));
+    groupBackground.find('.canvasRoomFloor').forEach(n => n.fill(canvasSurfaceColor('--vrc-canvas-floor')));
+}
+
+window.addEventListener('vrc:themechange', applyCanvasSurfaceColors);
+
 let select2PointsRect = new Konva.Rect({
     x: 0,
     y: 0,
@@ -12141,7 +12155,20 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
         y: 0,
         width: stage.width(),
         height: stage.height(),
-        fill: 'white',
+        fill: canvasSurfaceColor('--vrc-canvas-surround'),
+        name: 'canvasSurround',
+        preventDefault: false,
+    });
+
+    /* The room floor is its own rect, under the grid lines, so the margin around the room can be a different colour. */
+    let roomFloor = new Konva.Rect({
+        x: pxOffset,
+        y: pyOffset,
+        width: activeRoomWidth * scale,
+        height: activeRoomLength * scale,
+        fill: canvasSurfaceColor('--vrc-canvas-floor'),
+        name: 'canvasRoomFloor',
+        listening: false,
         preventDefault: false,
     });
 
@@ -12171,6 +12198,7 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
     })
 
     groupBackground.add(backGroundImage);
+    groupBackground.add(roomFloor);
 
     layerGrid.add(groupBackground);
 

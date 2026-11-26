@@ -108,6 +108,38 @@ The room canvas, editor canvases and equipment thumbnails use light surfaces
 to keep drawing colors and dark equipment artwork readable in either theme.
 [Momentum color and theming](https://momentum.design/en/foundations/color/)
 
+### Surface variables and the theme lab
+
+Each large surface has a variable of its own at the top of `style.css`, so one
+can be tuned without moving the others. Each defaults to the Momentum token it
+used before, so they change nothing on their own.
+
+| Variable | Surface |
+|----------|---------|
+| `--vrc-page-bg` | The page behind everything |
+| `--vrc-header-bg`, `--vrc-header-border` | The top header bar and its bottom line |
+| `--vrc-panel-bg` | The sidebar card |
+| `--vrc-toolbar-bg` | The canvas toolbar's button groups |
+| `--vrc-dialog-bg` | Dialogs, the right click menu and popover menus |
+| `--vrc-input-bg` | Text boxes and dropdowns |
+| `--vrc-canvas-surround`, `--vrc-canvas-floor` | The canvas margin and the room floor |
+
+The canvas is drawn by Konva, which cannot read CSS, so `canvasSurfaceColor()`
+reads the two canvas variables and `applyCanvasSurfaceColors()` repaints them
+on `vrc:themechange`. The room floor is its own rectangle under the grid lines,
+which is what lets the margin around the room be a different colour.
+
+The header can wear the other scheme: the token sets in `momentum-tokens.css`
+also apply to an element with `vrc-scheme-light` or `vrc-scheme-dark`, so a
+dark header on a light page gets dark-scheme text, hover and button colours.
+
+`?themelab` in the address opens `js/themeLab.js`, a floating panel with a
+colour per surface, the three Momentum base colours, presets, a header style
+choice and Copy CSS. It stays on for the tab (`?themelab=off` turns it off),
+keeps its values per theme in `localStorage.vrcThemeLab`, and never touches a
+room file. A modal dialog makes the panel inert, so its Sample dialog button
+opens the Save dialog non-modally instead.
+
 The app loads a local copy of Inter and the Momentum icon font. When updating
 the icon package, copy the glyph mappings used by the HTML and JavaScript from
 the same package version as `MomentumFontIcon.woff2`. Use `currentColor` for

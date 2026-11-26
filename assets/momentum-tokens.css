@@ -9,7 +9,8 @@
   font-display: swap;
 }
 
-:root {
+:root,
+.vrc-scheme-light {
   color-scheme: light;
 
   --mds-color-theme-text-primary-normal: #000000f2;
@@ -75,7 +76,8 @@
   --mds-font-size-heading-large: 2rem;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+.vrc-scheme-dark {
   color-scheme: dark;
 
   --mds-color-theme-text-primary-normal: #fffffff2;

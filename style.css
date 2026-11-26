@@ -15,6 +15,18 @@
   --vrc-shadow-1: 0 2px 8px rgb(0 0 0 / 20%);
   --vrc-shadow-2: 0 4px 16px rgb(0 0 0 / 20%);
   --vrc-shadow-3: 0 6px 24px rgb(0 0 0 / 25%);
+
+  /* One name per surface, so a surface can be tuned without moving the others. Each defaults to the token it
+     used before; js/themeLab.js overrides them while it is open. */
+  --vrc-page-bg: var(--mds-color-theme-background-solid-secondary-normal);
+  --vrc-header-bg: var(--mds-color-theme-background-solid-primary-normal);
+  --vrc-header-border: var(--mds-color-theme-outline-secondary-normal);
+  --vrc-panel-bg: var(--mds-color-theme-background-solid-primary-normal);
+  --vrc-toolbar-bg: var(--mds-color-theme-background-solid-primary-normal);
+  --vrc-dialog-bg: var(--mds-color-theme-background-solid-primary-normal);
+  --vrc-input-bg: var(--mds-color-theme-background-solid-primary-normal);
+  --vrc-canvas-surround: #ffffff;
+  --vrc-canvas-floor: #ffffff;
 }
 
 * {
@@ -61,7 +73,7 @@ a {
 body.room-calculator {
   padding: 0;
   padding-top: 30px;
-  background-color: var(--mds-color-theme-background-solid-secondary-normal);
+  background-color: var(--vrc-page-bg);
   overflow: hidden;
 }
 
@@ -233,7 +245,7 @@ img {
 .ContainerInputsFeedback {
   padding: 1rem;
   width: 100%;
-  background-color: var(--mds-color-theme-background-solid-primary-normal);
+  background-color: var(--vrc-panel-bg);
   border: 1px solid var(--mds-color-theme-outline-secondary-normal);
   border-radius: 8px;
   min-height: 520px;
@@ -279,9 +291,9 @@ img {
   left: 0;
   width: 100%;
   z-index: 99;
-  background-color: var(--mds-color-theme-background-solid-primary-normal);
+  background-color: var(--vrc-header-bg);
   color: var(--mds-color-theme-text-primary-normal);
-  border-bottom: 1px solid var(--mds-color-theme-outline-secondary-normal);
+  border-bottom: 1px solid var(--vrc-header-border);
   height: 47px;
   display: flex;
   align-items: center;
@@ -289,6 +301,14 @@ img {
   margin: 0;
   padding: 0 20px;
   gap: 8px;
+}
+
+/* A header wearing the other scheme has to resolve its own surface from that scheme's tokens; the values
+   inherited from :root were already resolved against the page's theme. */
+.ContainerHeader.vrc-scheme-light,
+.ContainerHeader.vrc-scheme-dark {
+  --vrc-header-bg: var(--mds-color-theme-background-solid-primary-normal);
+  --vrc-header-border: var(--mds-color-theme-outline-secondary-normal);
 }
 
 .beta {
@@ -416,7 +436,7 @@ button:not(:disabled) {
   padding: 4px;
   border: 1px solid var(--mds-color-theme-outline-secondary-normal);
   border-radius: 8px;
-  background: var(--mds-color-theme-background-solid-primary-normal);
+  background: var(--vrc-dialog-bg);
   box-shadow: var(--vrc-shadow-2);
 }
 
@@ -611,7 +631,7 @@ button:not(:disabled) {
 .colorPickerPopover {
   position: fixed;
   z-index: 100000;
-  background: var(--mds-color-theme-background-solid-primary-normal);
+  background: var(--vrc-dialog-bg);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   /* width: 300px;
@@ -892,7 +912,7 @@ button.colorPickerReset:hover {
 input,
 textarea,
 select {
-  background-color: var(--mds-color-theme-background-solid-primary-normal);
+  background-color: var(--vrc-input-bg);
   color: var(--mds-color-theme-text-primary-normal);
   border: 1px solid var(--mds-color-theme-outline-input-normal);
   border-radius: 8px;
@@ -1461,7 +1481,7 @@ textarea:focus {
 
 .button-group {
   display: flex;
-  background-color: var(--mds-color-theme-background-solid-primary-normal);
+  background-color: var(--vrc-toolbar-bg);
   border-radius: 30px;
   align-items: center;
   font-size: 12px;
@@ -1871,7 +1891,7 @@ textarea:focus {
 .dialogWhiteBox {
   border-radius: 20px;
   padding: 19px 70px;
-  background-color: var(--mds-color-theme-background-solid-primary-normal);
+  background-color: var(--vrc-dialog-bg);
   min-width: 400px;
   max-width: 700px;
   /* consider removing this  */
@@ -1882,7 +1902,7 @@ textarea:focus {
 }
 
 .dialogWhiteBoxHeader {
-  background-color: var(--mds-color-theme-background-solid-primary-normal);
+  background-color: var(--vrc-dialog-bg);
   color: var(--mds-color-theme-text-primary-normal);
   padding: 0.5em;
   text-align: center;
@@ -2456,7 +2476,7 @@ dialog {
   border: 1px solid var(--mds-color-theme-outline-secondary-normal);
   border-radius: 8px;
   padding: 0;
-  background-color: var(--mds-color-theme-background-solid-primary-normal);
+  background-color: var(--vrc-dialog-bg);
   color: var(--mds-color-theme-text-primary-normal);
   box-shadow: var(--vrc-shadow-3);
   min-width: 400px;
@@ -2756,7 +2776,7 @@ body:has(dialog.rightClickMenu[open]) {
 
 .rightClickMenu {
   width: 200px;
-  background-color: var(--mds-color-theme-background-solid-primary-normal);
+  background-color: var(--vrc-dialog-bg);
   color: var(--mds-color-theme-text-primary-normal);
   border: 1px solid var(--mds-color-theme-outline-secondary-normal);
   border-radius: 5px;
@@ -2771,7 +2791,7 @@ body:has(dialog.rightClickMenu[open]) {
 
 /* former dark .rightClickMenu */
 .pleaseWaitDialog {
-  background-color: var(--mds-color-theme-background-solid-primary-normal);
+  background-color: var(--vrc-dialog-bg);
   color: var(--mds-color-theme-text-primary-normal);
   width: 200px;
   border-color: var(--mds-color-theme-outline-secondary-normal);
@@ -2833,7 +2853,7 @@ hr.rightClickHorizontalLine {
 
 .menuReach {
   position: absolute;
-  background-color: var(--mds-color-theme-background-solid-primary-normal);
+  background-color: var(--vrc-dialog-bg);
   color: var(--mds-color-theme-text-primary-normal);
   border: 1px solid var(--mds-color-theme-outline-secondary-normal);
   border-radius: 5px;
@@ -3021,7 +3041,7 @@ hr.rightClickHorizontalLine {
 
 .menuMore {
   position: absolute;
-  background-color: var(--mds-color-theme-background-solid-primary-normal);
+  background-color: var(--vrc-dialog-bg);
   color: var(--mds-color-theme-text-primary-normal);
   border: 1px solid var(--mds-color-theme-outline-secondary-normal);
   border-radius: 5px;
@@ -3096,7 +3116,7 @@ hr.rightClickHorizontalLine {
 
 #itemActionsMenu {
   position: fixed;
-  background-color: var(--mds-color-theme-background-solid-primary-normal);
+  background-color: var(--vrc-dialog-bg);
   color: var(--mds-color-theme-text-primary-normal);
   border: 1px solid var(--mds-color-theme-outline-secondary-normal);
   border-radius: 5px;
@@ -3374,7 +3394,7 @@ hr.rightClickHorizontalLine {
   top: 100%;
   left: 0;
   width: min(338px, 100%);
-  background-color: var(--mds-color-theme-background-solid-primary-normal);
+  background-color: var(--vrc-dialog-bg);
   color: var(--mds-color-theme-text-primary-normal);
   z-index: 1000;
   box-shadow: var(--vrc-shadow-2);

@@ -23,6 +23,35 @@ const THEME_STORAGE_KEY = 'vrcTheme';
         applyTheme();
     }
 
+    window.VRCTheme = {
+        set(value) {
+            applyTheme(value);
+            try {
+                localStorage.setItem(THEME_STORAGE_KEY, preference);
+            } catch {
+                // Storage can be blocked while the selected theme still works in this page.
+            }
+        },
+    };
+
+    /* ?themelab turns the theme lab on for this tab and ?themelab=off turns it off. Kept in sessionStorage
+       because the app rewrites its own address as the room changes. */
+    try {
+        const labParam = new URLSearchParams(location.search).get('themelab');
+        if (labParam !== null) {
+            if (labParam === 'off' || labParam === '0') sessionStorage.removeItem('vrcThemeLabOn');
+            else sessionStorage.setItem('vrcThemeLabOn', '1');
+        }
+        if (sessionStorage.getItem('vrcThemeLabOn') === '1') {
+            const script = document.createElement('script');
+            script.src = './js/themeLab.js';
+            script.defer = true;
+            document.head.appendChild(script);
+        }
+    } catch {
+        // No sessionStorage means no lab, which is the normal case anyway.
+    }
+
     systemDark.addEventListener('change', () => {
         if (preference === 'system') applyTheme();
     });
