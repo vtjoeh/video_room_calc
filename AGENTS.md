@@ -106,6 +106,24 @@ a doc.
 4. **Check it in the browser**, with the service worker and its caches
    cleared, not only by reading the code.
 
+### Local browser server
+
+Use port `8000` for the local static server. Before starting one, check whether
+the Video Room Calculator is already being served there and reuse that server
+across threads. Do not start another server on a different port just because
+another thread has started one. If the port is occupied by something else,
+report the conflict instead of stopping it or choosing another port.
+
+From the repository root, check and start the server with:
+
+```bash
+lsof -nP -iTCP:8000 -sTCP:LISTEN
+python3 -m http.server 8000
+```
+
+Only run the second command when no VRC server is already active. Open
+`http://localhost:8000/RoomCalculator.html` for browser checks.
+
 ## Git
 
 **An AI tool may stage and commit. It may not publish.**
