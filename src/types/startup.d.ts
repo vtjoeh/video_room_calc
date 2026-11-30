@@ -244,7 +244,6 @@ declare function getCustomItemById(customItemId: string): BundleEntityRecord | n
 declare function getLayerById(layerId: string): VrcLayerRecord | null;
 declare function insertShapeItem(deviceId: string, parent: CatalogCategory | string | undefined, attrs: Record<string, unknown>, id?: string, selectTrNode?: boolean): void;
 declare function snapCenterToIncrement(node: KonvaDrawNode): void;
-declare function checkForMultipleCodecsOnPaste(items: ClipboardEntry[]): void;
 declare function hideSelect2PointsShapes(): void;
 declare function rotatePointAroundOrigin(pointX: number, pointY: number, originX: number, originY: number, angleInDegrees: number): GeometryPoint;
 declare function normalizeDegree(degree: number | string): number;
@@ -261,7 +260,7 @@ declare const DOMPurify: {
     removed?: unknown[];
 };
 declare function downloadWithFallback(content: string | Blob, fileName: string, mimeType: string): Promise<void>;
-declare function alertDialog(title: string, message: string): void;
+declare function alertDialog(title: string, message: string, dontShowAgainKey?: string): void;
 declare function getBoundingBoxInUnit(node: InventoryCanvasNode): { x: number; y: number; width: number; height: number; corners: GeometryPoint[] } | null;
 declare function findFourCorners(item: PlacedItemRecord): GeometryPoint[];
 declare function isRoomPart(deviceId: string): boolean;
@@ -285,7 +284,7 @@ declare function wallBuilderRestart(): void;
 declare function wallBuilderOn(enabled: boolean): void;
 declare function wallBuilderRestart2(): void;
 declare function wallBuilderOn2(enabled: boolean): void;
-declare function polyBuilderOn(enabled: boolean): void;
+declare function polyBuilderOn(enabled: boolean, kind?: 'polyRoom'): void;
 declare function undoLastWallBuilderWall(): boolean;
 declare function duplicateItems(): void;
 declare function copyItems(): void;
@@ -349,15 +348,8 @@ declare function vrcConfirm(title: string, message: string, button: string, conf
 declare function blurRoom(): void;
 declare function closeTooltipTitleText2(): void;
 
-/* Equipment tile actions and the legacy Custom Item library view. */
-declare function dragStart(event: DragEvent): void;
-declare function drag(event: DragEvent): void;
-declare function dragEnd(event: DragEvent): void;
-declare function touchStart(event: TouchEvent): void;
-declare function touchMove(event: TouchEvent): void;
-declare function touchEnd(event: TouchEvent): void;
-declare function touchCancel(event: TouchEvent): void;
-declare function pointerupInsertMenu(event: PointerEvent): void;
-declare function insertItemFromMenu(dataDeviceId: string, attrs: { x: number; y: number }): void;
+/* The legacy Custom Item library view. */
 declare function loadCustomItemLibraryRecordsForQuickAdd(): Promise<Record<string, unknown>[]>;
 declare function buildCustomItemTile(record: Record<string, unknown>, options?: { onClick: 'insertCenter' }): HTMLElement;
+declare function openTextInsertDialog(deviceId: string, attrs: EquipmentInsertAttributes): void;
+declare function openPathShapeDrawChooser(id: string): void;

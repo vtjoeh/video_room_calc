@@ -1437,7 +1437,7 @@ the wire-shape table and additional context on the coordinate model.
 - Device definition lives in `src/js/items/objects/ceilingFixtures.ts` (`id:'ceilingGrid'`, `key:'WS'`,
   `family:'resizeItem'`, `configurableColor:true`, `wdOpacity:true`,
   `defaultVert:2500`). The ceiling fixture type goes under Walls / Objects.
-- `insertItemFromMenu()` seeds the unit-aware grid defaults; `insertTable()`
+- `insertItemFromMenu()` in `src/js/input/equipmentDrag.ts` seeds the unit-aware grid defaults; `insertTable()`
   has the `Konva.Shape` `sceneFunc` branch; `enableCopyDelBtn()` enables
   all 8 resize anchors.
 - **Auto layer**: every menu-inserted grid is assigned to a shared VRC
