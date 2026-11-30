@@ -3190,6 +3190,7 @@ inside the link.
 ## VRC Group System
 
 Group and Custom Item membership and selection live in `src/js/state/bundles.ts`.
+Placed item edits and deletion start in `src/js/state/itemCommands.ts`.
 
 VRC Groups bundle multiple canvas items so they move and rotate as a unit (PowerPoint-style). Groups are a **logical grouping** separate from Konva.js layers.
 

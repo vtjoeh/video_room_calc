@@ -348,7 +348,8 @@ function copyToCanvasClipBoard(nodes: KonvaDrawNode[] = tr.nodes()): void {
             }));
         }
 
-        clipBoardArray.push({ deviceId, parent: node.getParent().name(), newAttr, uuid: crypto.randomUUID() });
+        const parent = node.getParent();
+        if (parent) clipBoardArray.push({ deviceId, parent: parent.name(), newAttr, uuid: crypto.randomUUID() });
 
     });
 

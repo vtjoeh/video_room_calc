@@ -1,6 +1,12 @@
 /* Insert, edit, delete, select and rotate placed items. */
 
-function addItemToRoomObj(attrs) {
+function requireItemCommandElement<T extends HTMLElement>(id: string, type: new() => T): T {
+    const element = document.getElementById(id);
+    if (!(element instanceof type)) throw new Error(`Unexpected element #${id}`);
+    return element;
+}
+
+function addItemToRoomObj(attrs: PlacedItemRecord) {
     if ('x' in attrs && 'y' in attrs && 'id' in attrs && 'data_deviceid' in attrs) {
         roomObj.items.push(attrs);
     } else {
@@ -8,20 +14,20 @@ function addItemToRoomObj(attrs) {
     }
 }
 
-function createTableChairs(table, tableUuid) {
+function createTableChairs(table: Pick<PlacedItemRecord, 'x' | 'y' | 'width' | 'height' | 'data_layerId'> & { id?: string }, tableUuid?: string) {
     let baseUuid;
     let chairWidth = 2.35; /* width in feet */
     chairWidth = (roomObj.unit === 'meters') ? chairWidth / 3.28084 : chairWidth;
 
-    let numberOfChairsLength = Math.floor(table.height / chairWidth);
+    let numberOfChairsLength = Math.floor(Number(table.height) / chairWidth);
 
-    let numberOfChairsWidth = Math.floor(table.width / chairWidth);
+    let numberOfChairsWidth = Math.floor(Number(table.width) / chairWidth);
 
-    let startingPointY = table.y + chairWidth / 2 + (table.height - (numberOfChairsLength * chairWidth)) / 2;
+    let startingPointY = Number(table.y) + chairWidth / 2 + (Number(table.height) - (numberOfChairsLength * chairWidth)) / 2;
 
-    let startingPointX = table.x + chairWidth / 2 + (table.width - (numberOfChairsWidth * chairWidth)) / 2;
+    let startingPointX = Number(table.x) + chairWidth / 2 + (Number(table.width) - (numberOfChairsWidth * chairWidth)) / 2;
 
-    if ('id' in table) {
+    if (table.id !== undefined) {
         baseUuid = table.id;
     }
     else if (tableUuid) {
@@ -34,41 +40,41 @@ function createTableChairs(table, tableUuid) {
     const chairLayerId = (table && table.data_layerId) ? table.data_layerId : getDefaultLayerForNewItems();
 
     for (let i = 0; i < numberOfChairsLength; i++) {
-        let chairAttr = {};
-        chairAttr.x = table.x - chairWidth / 2.5;
+        let chairAttr: PlacedItemRecord = { id: '' };
+        chairAttr.x = Number(table.x) - chairWidth / 2.5;
         chairAttr.y = startingPointY + chairWidth * i;
         chairAttr.rotation = -90;
         chairAttr.data_deviceid = 'chair';
         chairAttr.data_layerId = chairLayerId;
-        chairUuid = 'autoChair-L-' + i + '-' + baseUuid;
+        const chairUuid = 'autoChair-L-' + i + '-' + baseUuid;
         chairAttr.id = chairUuid;
         addItemToRoomObj(chairAttr);
         insertItem(chairAttr, chairUuid);
     }
 
     for (let i = 0; i < numberOfChairsLength; i++) {
-        let chairAttr = {};
-        chairAttr.x = table.x + table.width + chairWidth / 2.5;
+        let chairAttr: PlacedItemRecord = { id: '' };
+        chairAttr.x = Number(table.x) + Number(table.width) + chairWidth / 2.5;
         chairAttr.y = startingPointY + chairWidth * i;
         chairAttr.rotation = 90;
         chairAttr.data_deviceid = 'chair';
         chairAttr.data_layerId = chairLayerId;
-        chairUuid = 'autoChair-R-' + i + '-' + baseUuid;
+        const chairUuid = 'autoChair-R-' + i + '-' + baseUuid;
         chairAttr.id = chairUuid;
         insertItem(chairAttr, chairUuid);
         addItemToRoomObj(chairAttr);
     }
 
     for (let i = 0; i < numberOfChairsWidth; i++) {
-        let chairAttr = {};
+        let chairAttr: PlacedItemRecord = { id: '' };
         chairAttr.x = startingPointX + chairWidth * i;
 
-        chairAttr.y = table.y + table.height + chairWidth / 2.5;
+        chairAttr.y = Number(table.y) + Number(table.height) + chairWidth / 2.5;
 
         chairAttr.rotation = 180;
         chairAttr.data_deviceid = 'chair';
         chairAttr.data_layerId = chairLayerId;
-        chairUuid = 'autoChair-H-' + i + '-' + baseUuid;
+        const chairUuid = 'autoChair-H-' + i + '-' + baseUuid;
         chairAttr.id = chairUuid;
         insertItem(chairAttr, chairUuid);
         addItemToRoomObj(chairAttr);
@@ -134,7 +140,6 @@ function deleteTrNodes(save = true) {
             node.data_customItemId = null;
         }
 
-        let parentGroup = allDeviceTypes[node.data_deviceid].parentGroup;
         let id = node.id();
 
         /* Scope coverage/label lookups to their owning Konva.Group, not the whole stage: stage.find() is O(stage descendants) and dominated bulk-delete time (~17 s for 4721 items). */
@@ -182,7 +187,7 @@ function deleteTrNodes(save = true) {
 
     /* Deleting a boxRoomPart must also clear its default-walls preview from
      * the overview canvas (the preview group isn't tied to the node). */
-    const deletedRoomPart = copyTrNodes.some(n => isRoomPart(n.data_deviceid));
+    const deletedRoomPart = copyTrNodes.some(n => n.data_deviceid && isRoomPart(n.data_deviceid));
     if (deletedRoomPart && typeof drawRoomPartDefaultWallsPreviews === 'function') {
         drawRoomPartDefaultWallsPreviews();
     }
@@ -208,25 +213,25 @@ function updateMultipleItems() {
 
 
 
-    let width = document.getElementById('itemWidth2').value;
-    let height = document.getElementById('itemLength2').value;
-    let x = document.getElementById('itemX2').value;
-    let y = document.getElementById('itemY2').value;
-    let labelField = document.getElementById('labelField2').value;
+    let width = requireItemCommandElement('itemWidth2', HTMLInputElement).value;
+    let height = requireItemCommandElement('itemLength2', HTMLInputElement).value;
+    let x = requireItemCommandElement('itemX2', HTMLInputElement).value;
+    let y = requireItemCommandElement('itemY2', HTMLInputElement).value;
+    let labelField = requireItemCommandElement('labelField2', HTMLInputElement).value;
 
-    let rotation = document.getElementById('itemRotation2').value;
+    const rotation = requireItemCommandElement('itemRotation2', HTMLInputElement).value;
 
-    let data_vHeight = document.getElementById('itemVheight2').value;
+    let data_vHeight = requireItemCommandElement('itemVheight2', HTMLInputElement).value;
 
-    let data_labelField = DOMPurify.sanitize(document.getElementById('labelField2').value);
+    let data_labelField = DOMPurify.sanitize(requireItemCommandElement('labelField2', HTMLInputElement).value);
 
-    let data_zPosition = document.getElementById('itemZposition2').value;
+    let data_zPosition = requireItemCommandElement('itemZposition2', HTMLInputElement).value;
 
-    document.getElementById("btnMultiUpdateItemId").disabled = true;
+    requireItemCommandElement('btnMultiUpdateItemId', HTMLInputElement).disabled = true;
 
 
     setTimeout(() => {
-        document.getElementById("btnMultiUpdateItemId").disabled = false;
+        requireItemCommandElement('btnMultiUpdateItemId', HTMLInputElement).disabled = false;
 
     }, 700);
 
@@ -234,7 +239,8 @@ function updateMultipleItems() {
 
         let item = roomObjItemsMap.get(node.id());
 
-        if (item) {
+        if (item?.data_deviceid) {
+            const device = allDeviceTypes[item.data_deviceid];
 
             {
 
@@ -249,7 +255,6 @@ function updateMultipleItems() {
                 if (data_labelField && item.data_deviceid !== 'pathShape') {
 
                     updateLabel(node, { data_labelField: data_labelField });
-                    redraw = true;
                 }
 
 
@@ -265,7 +270,7 @@ function updateMultipleItems() {
                     }
 
 
-                    if (('width' in allDeviceTypes[item.data_deviceid])) {
+                    if (('width' in device)) {
 
                         let x2, y2;
 
@@ -273,7 +278,7 @@ function updateMultipleItems() {
                             x2 = Number(x);
 
                         } else {
-                            x2 = item.x - activeRoomX;
+                            x2 = Number(item.x) - activeRoomX;
                         }
 
 
@@ -281,13 +286,13 @@ function updateMultipleItems() {
                             y2 = Number(y);
 
                         } else {
-                            y2 = item.y - activeRoomY;
+                            y2 = Number(item.y) - activeRoomY;
                         }
 
                         let pixelX = scale * x2 + pxOffset;
                         let pixelY = scale * y2 + pyOffset;
-                        let width = allDeviceTypes[item.data_deviceid].width / 1000 * scale;
-                        let height = allDeviceTypes[item.data_deviceid].depth / 1000 * scale;
+                        let width = Number(device.width) / 1000 * scale;
+                        let height = Number(device.depth) / 1000 * scale;
 
                         if (roomObj.unit === 'feet') {
                             width = width * 3.28084;
@@ -295,7 +300,7 @@ function updateMultipleItems() {
                         }
 
 
-                        let cornerXY = findUpperLeftXY({ x: pixelX, y: pixelY, rotation: rotation, width: width, height: height });
+                        let cornerXY = findUpperLeftXY({ x: pixelX, y: pixelY, rotation: Number(rotation), width: width, height: height });
 
                         node.x(cornerXY.x);
                         node.y(cornerXY.y);
@@ -303,22 +308,23 @@ function updateMultipleItems() {
                     } else {
 
                         let x2, y2;
-                        let center = getItemCenter(item);
+                        const positioned = positionedItem(item);
+                        const center = positioned ? getItemCenter(positioned) : { x: NaN, y: NaN };
 
 
-                        let deltaX = item.x - center.x;
-                        let deltaY = item.y - center.y;
+                        let deltaX = Number(item.x) - center.x;
+                        let deltaY = Number(item.y) - center.y;
 
                         if (isNumeric(x)) {
                             x2 = Number(x) + deltaX;
                         } else {
-                            x2 = item.x - activeRoomX;
+                            x2 = Number(item.x) - activeRoomX;
                         }
 
                         if (isNumeric(y)) {
                             y2 = Number(y) + deltaY;
                         } else {
-                            y2 = item.y - activeRoomY;
+                            y2 = Number(item.y) - activeRoomY;
                         }
 
                         let pixelX = scale * x2 + pxOffset;
@@ -331,13 +337,12 @@ function updateMultipleItems() {
                 }
 
                 if (isNumeric(rotation)) {
-                    rotation = normalizeDegree(rotation);
-                    rotateAroundCenter2(node, rotation);
+                    rotateAroundCenter2(node, normalizeDegree(rotation));
 
                 }
 
                 if (isNumeric(data_vHeight)) {
-                    if (!('width' in allDeviceTypes[item.data_deviceid]) && 'resizeable' in allDeviceTypes[item.data_deviceid] && allDeviceTypes[item.data_deviceid].resizeable.includes('vheight')) {
+                    if (!('width' in device) && device.resizeable?.includes('vheight')) {
 
                         item.data_vHeight = Number(data_vHeight);
                         node.data_vHeight = item.data_vHeight;
@@ -350,12 +355,12 @@ function updateMultipleItems() {
                     node.data_zPosition = item.data_zPosition;
                 }
 
-                if (isNumeric(width) && 'resizeable' in allDeviceTypes[item.data_deviceid] && allDeviceTypes[item.data_deviceid].resizeable.includes('width')) {
-                    node.width(width * scale);
+                if (isNumeric(width) && device.resizeable?.includes('width')) {
+                    node.width(Number(width) * scale);
                 }
 
-                if (isNumeric(height) && 'resizeable' in allDeviceTypes[item.data_deviceid] && allDeviceTypes[item.data_deviceid].resizeable.includes('depth')) {
-                    node.height(height * scale);
+                if (isNumeric(height) && device.resizeable?.includes('depth')) {
+                    node.height(Number(height) * scale);
                 }
 
                 if (labelField !== '' && item.data_deviceid !== 'pathShape') {
@@ -383,19 +388,19 @@ function updateMultipleItems() {
     canvasToJson();
 
     if (data_labelField === '{}') {
-        document.getElementById('labelField2').value = '';
+        requireItemCommandElement('labelField2', HTMLInputElement).value = '';
     }
 
 }
 
 /* Item is updated after clicking Update item on web page from Details tab */
 function updateItem() {
-    const __detailsItemId = document.getElementById('itemId').innerText;
+    const __detailsItemId = requireItemCommandElement('itemId', HTMLElement).innerText;
 
     /* Zoomed into a roomPart the Details panel can still hold that part with stale FLOOR-frame values; rebuilding from them re-materializes the part offset inside the zoomed view. */
     if (isActiveRoomPart) {
         const __detailsItem = roomObjItemsMap.get(__detailsItemId);
-        if (__detailsItem && isRoomPart(__detailsItem.data_deviceid)) {
+        if (__detailsItem?.data_deviceid && isRoomPart(__detailsItem.data_deviceid)) {
             return;
         }
     }
@@ -414,33 +419,33 @@ function updateItem() {
         return;
     }
 
-    let parentGroup = document.getElementById('itemGroup').innerText;
+    let parentGroup: string | undefined = requireItemCommandElement('itemGroup', HTMLElement).innerText;
     if (!parentGroup) {
         console.info('parentGroup for itemUpdate not found');
         return; /* if itemGroup/parent group not found on the webpage, exit out */
     }
-    let width = Number(document.getElementById('itemWidth').value);
-    let height = Number(document.getElementById('itemLength').value);
+    let width = Number(requireItemCommandElement('itemWidth', HTMLInputElement).value);
+    let height = Number(requireItemCommandElement('itemLength', HTMLInputElement).value);
 
     /* cone: Width/Length inputs are relabelled Radius/Radius2. Radius = radius1 (item.width = 2*radius1); Radius2 stored raw on data_radius2; height forced to width below. */
-    let data_radius2 = '';
-    if (document.getElementById('itemName').value === 'cone') {
+    let data_radius2: number | string = '';
+    if (requireItemCommandElement('itemName', HTMLSelectElement).value === 'cone') {
         width = width * 2;
         height = width;
-        const __r2In = document.getElementById('itemRadius2');
+        const __r2In = document.querySelector<HTMLInputElement>('#itemRadius2');
         if (__r2In) data_radius2 = Number(__r2In.value);
     }
 
     /* ceilingGrid tile dimensions (current unit); written to item.data_gridWidth/Length below. */
-    let data_gridWidth = '';
-    let data_gridLength = '';
-    let data_firstGridWidth = '';
-    let data_firstGridLength = '';
-    if (document.getElementById('itemName').value === 'ceilingGrid') {
-        const __gwIn = document.getElementById('itemGridWidth');
-        const __glIn = document.getElementById('itemGridLength');
-        const __fgwIn = document.getElementById('itemFirstGridWidth');
-        const __fglIn = document.getElementById('itemFirstGridLength');
+    let data_gridWidth: number | string = '';
+    let data_gridLength: number | string = '';
+    let data_firstGridWidth: number | string = '';
+    let data_firstGridLength: number | string = '';
+    if (requireItemCommandElement('itemName', HTMLSelectElement).value === 'ceilingGrid') {
+        const __gwIn = document.querySelector<HTMLInputElement>('#itemGridWidth');
+        const __glIn = document.querySelector<HTMLInputElement>('#itemGridLength');
+        const __fgwIn = document.querySelector<HTMLInputElement>('#itemFirstGridWidth');
+        const __fglIn = document.querySelector<HTMLInputElement>('#itemFirstGridLength');
         if (__gwIn) data_gridWidth = Number(__gwIn.value);
         if (__glIn) data_gridLength = Number(__glIn.value);
         if (__fgwIn) data_firstGridWidth = Number(__fgwIn.value);
@@ -449,59 +454,59 @@ function updateItem() {
 
     /* wallCustomWindow: Window Editor writes its result into the hidden #customWindowsData
      * field (current unit already) before calling updateItem(); written to item.data_customWindows below. */
-    let data_customWindows = null;
-    if (document.getElementById('itemName').value === 'wallCustomWindow') {
-        const __cwIn = document.getElementById('customWindowsData');
+    let data_customWindows: unknown[] | null = null;
+    if (requireItemCommandElement('itemName', HTMLSelectElement).value === 'wallCustomWindow') {
+        const __cwIn = document.querySelector<HTMLInputElement>('#customWindowsData');
         if (__cwIn) {
             try {
-                const parsed = JSON.parse(__cwIn.value || '[]');
+                const parsed: unknown = JSON.parse(__cwIn.value || '[]');
                 if (Array.isArray(parsed)) data_customWindows = parsed;
             } catch (e) {
                 console.error('Failed to parse customWindowsData:', e);
             }
         }
     }
-    let data_diagonalInches = document.getElementById('itemDiagonalTv').value;
-    let x = Number(document.getElementById('itemX').value);
-    let y = Number(document.getElementById('itemY').value);
+    let data_diagonalInches = requireItemCommandElement('itemDiagonalTv', HTMLInputElement).value;
+    let x = Number(requireItemCommandElement('itemX', HTMLInputElement).value);
+    let y = Number(requireItemCommandElement('itemY', HTMLInputElement).value);
 
 
-    let rotation = Number(document.getElementById('itemRotation').value);
+    let rotation = Number(requireItemCommandElement('itemRotation', HTMLInputElement).value);
     rotation = normalizeDegree(rotation);
 
-    let data_zPosition = Number(document.getElementById('itemZposition').value);
+    let data_zPosition = Number(requireItemCommandElement('itemZposition', HTMLInputElement).value);
 
-    let data_tilt = Number(document.getElementById('itemTilt').value);
+    let data_tilt = Number(requireItemCommandElement('itemTilt', HTMLInputElement).value);
     data_tilt = normalizeDegree(data_tilt);
 
-    let data_slant = Number(document.getElementById('itemSlant').value);
+    let data_slant = Number(requireItemCommandElement('itemSlant', HTMLInputElement).value);
     data_slant = normalizeDegree(data_slant);
 
-    let data_vHeight = Number(document.getElementById('itemVheight').value);
+    let data_vHeight = Number(requireItemCommandElement('itemVheight', HTMLInputElement).value);
 
-    let id = document.getElementById('itemId').innerText;
+    let id = requireItemCommandElement('itemId', HTMLElement).innerText;
 
-    let data_deviceid = document.getElementById('itemName').value;
+    let data_deviceid = requireItemCommandElement('itemName', HTMLSelectElement).value;
 
 
-    let tblRectRadius = document.getElementById('tblRectRadius').value;
+    let tblRectRadius = requireItemCommandElement('tblRectRadius', HTMLInputElement).value;
 
-    let tblRectRadiusRight = document.getElementById('tblRectRadiusRight').value;
+    let tblRectRadiusRight = requireItemCommandElement('tblRectRadiusRight', HTMLInputElement).value;
 
-    let data_labelField = DOMPurify.sanitize(document.getElementById('labelField').value);
+    let data_labelField = DOMPurify.sanitize(requireItemCommandElement('labelField', HTMLInputElement).value);
 
-    let data_trapNarrowWidth = document.getElementById('trapNarrowWidth').value;
+    let data_trapNarrowWidth: string | number = requireItemCommandElement('trapNarrowWidth', HTMLInputElement).value;
 
     /* wallChairs chair-center spacing; empty input ⇒ delete override, fall back to default at render. */
-    let data_chairSpacing = document.getElementById('itemChairSpacing')
-        ? document.getElementById('itemChairSpacing').value
+    let data_chairSpacing = document.querySelector<HTMLInputElement>('#itemChairSpacing')
+        ? requireItemCommandElement('itemChairSpacing', HTMLInputElement).value
         : '';
 
     /* Make the button disabled for a short time.  Pushing the button too fast too many times creates an issue where Canvas data is lost */
-    document.getElementById("btnUpdateItemId").disabled = true;
+    requireItemCommandElement('btnUpdateItemId', HTMLInputElement).disabled = true;
 
     setTimeout(() => {
-        document.getElementById("btnUpdateItemId").disabled = false;
+        requireItemCommandElement('btnUpdateItemId', HTMLInputElement).disabled = false;
 
     }, 700);
 
@@ -567,7 +572,7 @@ function updateItem() {
         }
 
         if (allDeviceTypes[data_deviceid] && allDeviceTypes[data_deviceid].lineTypeOption) {
-            const lineTypeSel = document.getElementById('drpLineType');
+            const lineTypeSel = document.querySelector<HTMLSelectElement>('#drpLineType');
             if (lineTypeSel && lineTypeSel.value === 'solid') {
                 item.data_lineType = 'solid';
             } else {
@@ -589,7 +594,7 @@ function updateItem() {
 
             item.data_diagonalInches = data_diagonalInches;
 
-            if (data_diagonalInches === '' || data_diagonalInches < 5) {
+            if (data_diagonalInches === '' || Number(data_diagonalInches) < 5) {
 
                 if ('diagonalInches' in allDeviceTypes[item.data_deviceid]) {
                     item.data_diagonalInches = allDeviceTypes[item.data_deviceid].diagonalInches;
@@ -606,8 +611,8 @@ function updateItem() {
 
         /* certifiedDisplay: resolve index from dropdown, else item, else first entry; size locks to the model, data_role preserved — see CLAUDE.md "Certified Display item". */
         if (data_deviceid === 'certifiedDisplay') {
-            const __cdSel = document.getElementById('certifiedDisplaySelect');
-            const __cdDiv = document.getElementById('certifiedDisplayDiv');
+            const __cdSel = document.querySelector<HTMLSelectElement>('#certifiedDisplaySelect');
+            const __cdDiv = document.querySelector<HTMLElement>('#certifiedDisplayDiv');
             let __cdIndex = (__cdSel && __cdSel.value !== '' && __cdDiv && __cdDiv.style.display !== 'none')
                 ? Number(__cdSel.value)
                 : (item.data_certifiedDisplayIndex != null ? Number(item.data_certifiedDisplayIndex) : null);
@@ -620,31 +625,34 @@ function updateItem() {
         /* displayCustom: Image Aspect Ratio dropdown mirrors discasAspectSelect in the DISCAS
          * dialog — same field (data_aspectRatio), same default-omission threshold. */
         if (data_deviceid === 'displayCustom') {
-            const __dcAspSel = document.getElementById('itemDiscasAspectSelect');
+            const __dcAspSel = document.querySelector<HTMLSelectElement>('#itemDiscasAspectSelect');
             const __dcAspect = __dcAspSel ? (Number(__dcAspSel.value) || DISCAS_DEFAULT_ASPECT) : (Number(item.data_aspectRatio) || DISCAS_DEFAULT_ASPECT);
             if (Math.abs(__dcAspect - DISCAS_DEFAULT_ASPECT) > 0.001) item.data_aspectRatio = __dcAspect;
             else delete item.data_aspectRatio;
         }
 
-        if (document.getElementById('drpRole').options.length > 0) {
+        if (requireItemCommandElement('drpRole', HTMLSelectElement).options.length > 0) {
 
-            item.data_role = {};
-            item.data_role.value = document.getElementById('drpRole').value;
-            item.data_role.index = document.getElementById('drpRole').selectedIndex;
+            item.data_role = {
+                value: requireItemCommandElement('drpRole', HTMLSelectElement).value,
+                index: requireItemCommandElement('drpRole', HTMLSelectElement).selectedIndex,
+            };
         }
 
-        if (document.getElementById('drpColor').options.length > 0) {
+        if (requireItemCommandElement('drpColor', HTMLSelectElement).options.length > 0) {
 
-            item.data_color = {};
-            item.data_color.value = document.getElementById('drpColor').value;
-            item.data_color.index = document.getElementById('drpColor').selectedIndex;
+            item.data_color = {
+                value: requireItemCommandElement('drpColor', HTMLSelectElement).value,
+                index: requireItemCommandElement('drpColor', HTMLSelectElement).selectedIndex,
+            };
         }
 
-        if (document.getElementById('drpMount').options.length > 0) {
+        if (requireItemCommandElement('drpMount', HTMLSelectElement).options.length > 0) {
 
-            item.data_mount = {};
-            item.data_mount.value = document.getElementById('drpMount').value;
-            item.data_mount.index = document.getElementById('drpMount').selectedIndex;
+            item.data_mount = {
+                value: requireItemCommandElement('drpMount', HTMLSelectElement).value,
+                index: requireItemCommandElement('drpMount', HTMLSelectElement).selectedIndex,
+            };
         }
 
         if (item.data_deviceid === 'tblRect') {
@@ -672,7 +680,7 @@ function updateItem() {
         }
 
         if (item.data_deviceid === 'pathShape') {
-            data_labelField = combinePathShapeLabel(data_labelField, document.getElementById('labelPath').value);
+            data_labelField = combinePathShapeLabel(data_labelField, requireItemCommandElement('labelPath', HTMLInputElement).value);
         }
 
         if (data_labelField) {
@@ -685,7 +693,7 @@ function updateItem() {
 
             if (data_trapNarrowWidth) {
                 item.data_trapNarrowWidth = data_trapNarrowWidth;
-                if (data_trapNarrowWidth == 0) {
+                if (Number(data_trapNarrowWidth) === 0) {
                     data_trapNarrowWidth = 0.01;
                     item.data_trapNarrowWidth = data_trapNarrowWidth;
                 }
@@ -702,8 +710,8 @@ function updateItem() {
                 const clamped = clampChairSpacing(csNum, roomObj.unit);
                 item.data_chairSpacing = clamped;
                 if (clamped !== csNum) {
-                    const itemChairSpacingInput = document.getElementById('itemChairSpacing');
-                    if (itemChairSpacingInput) itemChairSpacingInput.value = clamped;
+                    const itemChairSpacingInput = document.querySelector<HTMLInputElement>('#itemChairSpacing');
+                    if (itemChairSpacingInput) itemChairSpacingInput.value = String(clamped);
                 }
             } else if ('data_chairSpacing' in item) {
                 /* Empty / invalid input ⇒ fall back to default. */
@@ -711,7 +719,7 @@ function updateItem() {
             }
 
             /* Number of Chairs ⇒ row length: invert height = numChairs * spacing and write to item.height. Runs after spacing is finalised above; blank/invalid is a no-op. */
-            const numChairsInput = document.getElementById('itemNumChairs');
+            const numChairsInput = document.querySelector<HTMLInputElement>('#itemNumChairs');
             const numChairs = numChairsInput ? Math.floor(Number(numChairsInput.value)) : NaN;
             if (isFinite(numChairs) && numChairs >= 1) {
                 const spacing = getChairSpacing(item, roomObj.unit);
@@ -719,7 +727,7 @@ function updateItem() {
             }
         }
 
-        if (!(data_zPosition === '')) {
+        if (typeof data_zPosition === 'number') {
             item.data_zPosition = data_zPosition;
         }
         else if ('data_zPosition' in item) { /* if field is now blank remove the attribute.  HTML text box can be blank */
@@ -746,14 +754,14 @@ function updateItem() {
 
 
 
-        if (!(data_tilt === '')) {
+        if (typeof data_tilt === 'number') {
             item.data_tilt = Math.round(data_tilt * 10) / 10;
         }
         else if ('data_tilt' in item) {  /* if field is now blank remove the attribute.  HTML text box can be blank */
             delete item.data_tilt;
         }
 
-        if (!(data_slant === '')) {
+        if (typeof data_slant === 'number') {
             item.data_slant = Math.round(data_slant * 10) / 10;
         }
         else if ('data_slant' in item) {  /* if field is now blank remove the attribute.  HTML text box can be blank */
@@ -761,7 +769,7 @@ function updateItem() {
         }
 
         /* layer assignment from Details dropdown */
-        const layerDropdown = document.getElementById('drpItemLayer');
+        const layerDropdown = document.querySelector<HTMLSelectElement>('#drpItemLayer');
         if (layerDropdown) {
             const selectedLayerId = layerDropdown.value;
             if (selectedLayerId && selectedLayerId !== '0') {
@@ -774,7 +782,7 @@ function updateItem() {
         /* Configurable fill / opacity from the Details panel when the device-def opts in. Default opacity (1) is omitted to keep the JSON compact. `#FFFFFF` is the "no override" sentinel (matches updateFormatDetails + resetFillToDefault), so an explicit pure-white override needs e.g. `#FEFEFE`. */
         const __deviceDef = allDeviceTypes[item.data_deviceid];
         if (__deviceDef && __deviceDef.configurableColor) {
-            const fillVal = document.getElementById('itemFill').value;
+            const fillVal = requireItemCommandElement('itemFill', HTMLInputElement).value;
             if (fillVal && fillVal.toUpperCase() !== '#FFFFFF') {
                 item.data_fill = fillVal.toUpperCase();
             } else {
@@ -782,7 +790,7 @@ function updateItem() {
             }
         }
         if (__deviceDef && __deviceDef.wdOpacity) {
-            const opVal = document.getElementById('itemOpacity').value;
+            const opVal = requireItemCommandElement('itemOpacity', HTMLInputElement).value;
             if (opVal === '' || Number(opVal) === 1) {
                 delete item.data_opacity;
             } else {
@@ -797,7 +805,7 @@ function updateItem() {
 
         /* wdText/vrcText: read Font Size from Details; bad/empty falls back to the device default. */
         if (isTextItem(item.data_deviceid)) {
-            const __fsInput = document.getElementById('itemFontSize');
+            const __fsInput = document.querySelector<HTMLInputElement>('#itemFontSize');
             if (__fsInput) {
                 const __fsNum = Number(__fsInput.value);
                 const __fsDefault = (__deviceDef && __deviceDef.default_fontSize) || 20;
@@ -812,19 +820,19 @@ function updateItem() {
 
         /* Dimension Line: read Font Size + Line Width + Pointer Size from Details (bad/empty ⇒ device defaults); the destroy-and-rebuild below repaints via insertTable → updateDimensionLineWidget. */
         if (isDimensionLine(item.data_deviceid)) {
-            const __fsInput = document.getElementById('itemFontSize');
+            const __fsInput = document.querySelector<HTMLInputElement>('#itemFontSize');
             if (__fsInput) {
                 const __fsNum = Number(__fsInput.value);
                 const __fsDefault = (__deviceDef && __deviceDef.default_fontSize) || 10;
                 item.data_fontSize = (!isNaN(__fsNum) && __fsNum > 0) ? __fsNum : __fsDefault;
             }
-            const __lwInput = document.getElementById('itemLineWidth');
+            const __lwInput = document.querySelector<HTMLInputElement>('#itemLineWidth');
             if (__lwInput) {
                 const __lwNum = Number(__lwInput.value);
                 const __lwDefault = (__deviceDef && __deviceDef.default_lineWidth) || 2;
                 item.data_lineWidth = (!isNaN(__lwNum) && __lwNum > 0) ? __lwNum : __lwDefault;
             }
-            const __psInput = document.getElementById('itemPointerSize');
+            const __psInput = document.querySelector<HTMLInputElement>('#itemPointerSize');
             if (__psInput) {
                 const __psNum = Number(__psInput.value);
                 const __psDefault = (__deviceDef && __deviceDef.default_pointerSize) || 10;
@@ -838,8 +846,8 @@ function updateItem() {
         }
 
         if (testOffset) {
-            workspaceKey[item.data_deviceid].xOffset = document.getElementById('itemXoffset').value;
-            workspaceKey[item.data_deviceid].yOffset = document.getElementById('itemYoffset').value;
+            workspaceKey[item.data_deviceid].xOffset = requireItemCommandElement('itemXoffset', HTMLInputElement).value;
+            workspaceKey[item.data_deviceid].yOffset = requireItemCommandElement('itemYoffset', HTMLInputElement).value;
         }
 
         item.rotation = rotation;
@@ -905,7 +913,7 @@ function updateItem() {
 
 }
 
-function changeZheightOfItem(dragItem, dragNode) {
+function changeZheightOfItem(dragItem: PlacedItemRecord, dragNode: KonvaDrawNode) {
 
     let overlapItemOutlines = layerTransform.find('#overlapItemOutline');
     let compareToGroups = [];
@@ -916,12 +924,15 @@ function changeZheightOfItem(dragItem, dragNode) {
 
 
 
-    if (!(dragNode.getParent().name() === 'videoDevices' || dragItem.data_deviceid.startsWith('webcam')) || ((dragNode.getParent().name() === 'videoDevices') && 'data_diagonalInches' in dragItem)) {
+    const fromVideoGroup = dragNode.getParent()?.name() === 'videoDevices';
+    const dragDeviceId = dragItem.data_deviceid;
+    if (!dragDeviceId || (!fromVideoGroup && !dragDeviceId.startsWith('webcam'))
+        || (fromVideoGroup && 'data_diagonalInches' in dragItem)) {
 
         return;
     }
 
-    if (dragItem.data_deviceid.startsWith('ptz')) {
+    if (dragDeviceId.startsWith('ptz')) {
         compareToGroups = [groupVideoDevices, groupDisplays];
     } else {
         compareToGroups = [groupDisplays];
@@ -935,13 +946,13 @@ function changeZheightOfItem(dragItem, dragNode) {
         let children = compareToGroups[i].getChildren();
         for (let j = 0; j < children.length; j++) {
             let node = children[j];
-            if (!(node.data_deviceid === 'boxRoomPart' || node.data_deviceid === 'polyRoom' || node.id() === dragNode.id()) && node.isVisible() && 'data_deviceid' in node) {
+            if (!(node.data_deviceid === 'boxRoomPart' || node.data_deviceid === 'polyRoom' || node.id() === dragNode.id()) && node.isVisible() && node.data_deviceid) {
 
                 let fourCorners = findFourCornersOfNode(node);
 
                 if (doPolygonsIntersect2(fourCorners, dragNodeFourCorners)) {
 
-                    let newPoints = [];
+                    const newPoints: number[] = [];
                     fourCorners.forEach(corner => {
                         newPoints.push(corner.x);
                         newPoints.push(corner.y);
@@ -959,12 +970,12 @@ function changeZheightOfItem(dragItem, dragNode) {
                             listening: false,
                         });
 
-                        node.getParent().add(overlapItemOutline);
+                        node.getParent()?.add(overlapItemOutline);
 
 
-                        let height = node.data_zPosition || 0;
+                        let height = Number(node.data_zPosition) || 0;
 
-                        height = height + (node.data_vHeight || 0);
+                        height += Number(node.data_vHeight) || 0;
 
 
 
@@ -974,7 +985,7 @@ function changeZheightOfItem(dragItem, dragNode) {
                         }
                         else if (!node.data_vHeight) {
 
-                            let deviceVertHeight = (allDeviceTypes[node.data_deviceid].height || 0) / 1000; /* device height in meters */
+                            let deviceVertHeight = Number(allDeviceTypes[node.data_deviceid].height || 0) / 1000; /* device height in meters */
 
                             if (roomObj.unit === 'feet') {
                                 deviceVertHeight = deviceVertHeight * 3.28084;
@@ -986,7 +997,7 @@ function changeZheightOfItem(dragItem, dragNode) {
 
                         if ('data_diagonalInches' in node) {
 
-                            if (node.getParent().name() === 'displays') {
+                            if (node.getParent()?.name() === 'displays') {
                                 height = (fillInTopElevationDisplay(node, false) || 0);
 
                             }
@@ -994,17 +1005,17 @@ function changeZheightOfItem(dragItem, dragNode) {
                         }
 
 
-                        if (dragNode.data_deviceid.startsWith('webcam')) {
+                        if (dragNode.data_deviceid?.startsWith('webcam')) {
                             height = height + 0.08 / ((roomObj.unit === 'feet') ? 1 : 3.28084);
                         }
 
 
                         height = round(height);
 
-                        document.getElementById('itemZposition').value = height;
-                        document.getElementById('itemTopElevation').value = '';
+                        requireItemCommandElement('itemZposition', HTMLInputElement).value = String(height);
+                        requireItemCommandElement('itemTopElevation', HTMLInputElement).value = '';
                         dragItem.data_zPosition = round(height);
-                        document.getElementById('itemZposition').style.backgroundColor = 'var(--mds-color-theme-background-alert-warning-normal)';
+                        requireItemCommandElement('itemZposition', HTMLInputElement).style.backgroundColor = 'var(--mds-color-theme-background-alert-warning-normal)';
 
                         overlapItemOutline.data_dragNode = dragNode;
 
@@ -1019,7 +1030,7 @@ function changeZheightOfItem(dragItem, dragNode) {
             }
         }
 
-        document.getElementById('itemZposition').style.backgroundColor = '';
+        requireItemCommandElement('itemZposition', HTMLInputElement).style.backgroundColor = '';
     }
 
 }
@@ -1038,7 +1049,7 @@ function deleteNegativeShapes() {
     })
 
 
-    function deleteNegShapeGroups(parentGroup, xBound = 1, yBound = 1) {
+    function deleteNegShapeGroups(parentGroup: KonvaDrawNode, xBound = 1, yBound = 1) {
         let theObjects = parentGroup.getChildren();
 
         theObjects.forEach(node => {
@@ -1046,18 +1057,18 @@ function deleteNegativeShapes() {
             /* Zoomed into a Room Part: sibling parts legitimately sit up/left of the zoom
              * origin (all-negative stage coords). Destroying them breaks click-to-switch
              * and makes the parts vanish until the next full floor redraw. */
-            if (isActiveRoomPart && isRoomPart(node.data_deviceid)) return;
+            if (isActiveRoomPart && node.data_deviceid && isRoomPart(node.data_deviceid)) return;
 
             let attrs = node.attrs;
             let height = 0;
             let width = 0;
 
             if ('height' in attrs) {
-                height = attrs.height;
+                height = Number(attrs.height);
             }
 
             if ('width' in attrs) {
-                width = attrs.width;
+                width = Number(attrs.width);
             }
 
             let corners = [];
@@ -1102,9 +1113,10 @@ function deleteNegativeShapes() {
 /* insertItem(item, uuid, selectTrNode): wrapper for insertShapeItem.
  * Creates a UUID if not provided (overrides item.id). selectTrNode
  * causes the inserted device to be selected/outlined on insert. */
-function insertItem(item, uuid, selectTrNode) {
-    let deviceId = item.data_deviceid;
-    let parentGroup = allDeviceTypes[item.data_deviceid].parentGroup;
+function insertItem(item: PlacedItemRecord, uuid?: string, selectTrNode?: boolean) {
+    const deviceId = item.data_deviceid;
+    if (!deviceId) throw new Error('Missing placed item device ID');
+    let parentGroup = allDeviceTypes[deviceId].parentGroup;
     let newUuid = uuid || '';
     let newSelectTrNode = selectTrNode || false;
 
@@ -1113,28 +1125,28 @@ function insertItem(item, uuid, selectTrNode) {
 }
 
 /* Refreshes Duplicate/Delete + Details panel for the current tr.nodes(). Pass { suppressTabSwitch: true } for non-Items-tab actions (e.g. Layers Hide/Lock) so the user isn't yanked to the Items tab. */
-function enableCopyDelBtn(opts) {
+function enableCopyDelBtn(opts?: { suppressTabSwitch?: boolean } | boolean) {
 
     syncPolyRoomEditPoints();
 
-    const suppressTabSwitch = !!(opts && opts.suppressTabSwitch);
+    const suppressTabSwitch = typeof opts === 'object' && !!opts?.suppressTabSwitch;
 
-    let divItemDetailsVisible = document.getElementById('itemDetailsVisible');
-    let txtItemsDetailNote = document.getElementById('txtItemsDetailNote');
-    let multiItemsVisible = document.getElementById('multiItemDetailsVisible');
+    const divItemDetailsVisible = requireItemCommandElement('itemDetailsVisible', HTMLElement);
+    const txtItemsDetailNote = requireItemCommandElement('txtItemsDetailNote', HTMLElement);
+    const multiItemsVisible = requireItemCommandElement('multiItemDetailsVisible', HTMLElement);
 
     divItemDetailsVisible.style.display = 'none';
     txtItemsDetailNote.style.display = 'none';
     multiItemsVisible.style.display = 'none';
 
     if (tr.nodes().length > 0) {
-        document.getElementById('btnDuplicate').disabled = false;
-        document.getElementById('btnDelete').disabled = false;
+        requireItemCommandElement('btnDuplicate', HTMLButtonElement).disabled = false;
+        requireItemCommandElement('btnDelete', HTMLButtonElement).disabled = false;
 
     }
     else {
-        document.getElementById('btnDuplicate').disabled = true;
-        document.getElementById('btnDelete').disabled = true;
+        requireItemCommandElement('btnDuplicate', HTMLButtonElement).disabled = true;
+        requireItemCommandElement('btnDelete', HTMLButtonElement).disabled = true;
         multiUpdateMode = false;
 
     }
@@ -1185,11 +1197,11 @@ function enableCopyDelBtn(opts) {
         txtItemsDetailNote.style.display = 'none';
         multiItemsVisible.style.display = '';
 
-        document.getElementById('multiItemDetailsVisible').style.display = '';
+        requireItemCommandElement('multiItemDetailsVisible', HTMLElement).style.display = '';
 
 
         if (!suppressTabSwitch) {
-            document.getElementById("tabItem").click();
+            requireItemCommandElement('tabItem', HTMLButtonElement).click();
         }
 
         setDefaultBlankElements();
@@ -1223,7 +1235,7 @@ function refreshCopyDelBtnState() {
 
 /* Which parent groups hold items the Transformer offers resize anchors for. One test, so the four
  * selection paths that ask the question can never drift apart. */
-function isResizableParentGroup(node) {
+function isResizableParentGroup(node: KonvaDrawNode | null | undefined) {
     if (!node || typeof node.getParent !== 'function') return false;
     const parent = node.getParent();
     return parent === groupTables || parent === groupStageFloors || parent === groupBoxes
@@ -1237,42 +1249,43 @@ function resizeTableOrWall() {
     if (nodes.length === 1) {
 
         changeWallAnchors();
+        const deviceId = nodes[0].data_deviceid || '';
 
-        if (nodes[0].data_deviceid.startsWith('wallChairs') || nodes[0].data_deviceid.startsWith('couch')) {
+        if (deviceId.startsWith('wallChairs') || deviceId.startsWith('couch')) {
             tr.enabledAnchors(['bottom-center']);
             changeWallAnchors('wallChairs');
             tr.resizeEnabled(true);
         }
-        else if (nodes[0].data_deviceid === 'dimensionLine') {
+        else if (deviceId === 'dimensionLine') {
             /* Two yellow end-anchors at the rect's left/right edges: width-only resize (rotation still allowed via the Transformer handle). Anchor styling reuses the wallChairs yellow-bar style. */
             tr.enabledAnchors(['middle-left', 'middle-right']);
             changeWallAnchors('dimensionLine');
             tr.resizeEnabled(true);
         }
-        else if (nodes[0].data_deviceid.startsWith('sphere') || nodes[0].data_deviceid.startsWith('cylinder') || nodes[0].data_deviceid.startsWith('columnRect')) {
+        else if (deviceId.startsWith('sphere') || deviceId.startsWith('cylinder') || deviceId.startsWith('columnRect')) {
 
             tr.enabledAnchors(['bottom-right']);
             changeWallAnchors('wallChairs');
             tr.resizeEnabled(true);
         }
-        else if (nodes[0].data_deviceid === 'cone') {
+        else if (deviceId === 'cone') {
             tr.resizeEnabled(false);
         }
-        else if (nodes[0].data_deviceid === 'ceilingGrid') {
+        else if (deviceId === 'ceilingGrid') {
             tr.enabledAnchors(['top-left', 'top-center', 'top-right', 'middle-right', 'middle-left', 'bottom-left', 'bottom-center', 'bottom-right']);
             tr.resizeEnabled(true);
         }
-        else if (nodes[0].data_deviceid.startsWith('wall') || nodes[0].data_deviceid.startsWith('backgroundImageFloor')) {
+        else if (deviceId.startsWith('wall') || deviceId.startsWith('backgroundImageFloor')) {
             tr.enabledAnchors(['top-center', 'bottom-center']);
             changeWallAnchors(true);
             tr.resizeEnabled(true);
-        } else if (nodes[0].data_deviceid.startsWith('tblSchoolDesk') || nodes[0].data_deviceid.startsWith('tblPodium') || nodes[0].data_deviceid.startsWith('tblPodium')) {
+        } else if (deviceId.startsWith('tblSchoolDesk') || deviceId.startsWith('tblPodium')) {
             tr.enabledAnchors(['middle-right', 'middle-left']);
             tr.resizeEnabled(true);
-        } else if (nodes[0].data_deviceid.startsWith('tblCurved')) {
+        } else if (deviceId.startsWith('tblCurved')) {
             tr.resizeEnabled(false);
         }
-        else if (nodes[0].data_deviceid.startsWith('tbl') || nodes[0].data_deviceid.startsWith('box') || nodes[0].data_deviceid.startsWith('stageFloor') || nodes[0].data_deviceid.startsWith('carpet') || nodes[0].data_deviceid.startsWith('credenza')) {
+        else if (deviceId.startsWith('tbl') || deviceId.startsWith('box') || deviceId.startsWith('stageFloor') || deviceId.startsWith('carpet') || deviceId.startsWith('credenza')) {
             tr.enabledAnchors(['top-left', 'top-center', 'top-right', 'middle-right', 'middle-left', 'bottom-left', 'bottom-center', 'bottom-right']);
             tr.resizeEnabled(true);
         } else {
@@ -1285,11 +1298,12 @@ function resizeTableOrWall() {
 
 }
 
-function changeWallAnchors(isWall = false) {
+function changeWallAnchors(isWall: boolean | 'dimensionLine' | 'wallChairs' | 'couch' = false) {
     tr.anchorStyleFunc((anchor) => {
+        const anchorName = anchor.name();
 
         /* Dimension Line uses middle-left/right anchors (tall yellow side bars, rotated 90° from top/bottom-center); sits before that branch to keep styling partitioned by anchor name. */
-        if (isWall === 'dimensionLine' && (anchor.attrs.name.startsWith('middle-left') || anchor.attrs.name.startsWith('middle-right'))) {
+        if (isWall === 'dimensionLine' && (anchorName.startsWith('middle-left') || anchorName.startsWith('middle-right'))) {
             let defaultScale = 12;
             let minimumSize = 0.6;
             let ratioFactor = (scale / defaultScale * zoomValue / 100 / 6);
@@ -1303,7 +1317,7 @@ function changeWallAnchors(isWall = false) {
             anchor.offsetY(barHeight / 2); /* vertically center on the anchor point */
 
             /* Anchor origin sits at the box edge: middle-RIGHT extends outward at offsetX(0); middle-LEFT needs -barWidth so its right edge aligns with the box edge and mirrors outward (not into the arrow). */
-            anchor.offsetX(anchor.attrs.name.startsWith('middle-left') ? barWidth : 0);
+            anchor.offsetX(anchorName.startsWith('middle-left') ? barWidth : 0);
             anchor.fill('#FDDA0D');
             anchor.stroke('#44444488');
 
@@ -1311,7 +1325,7 @@ function changeWallAnchors(isWall = false) {
             return;
         }
 
-        if (anchor.attrs.name.startsWith('top-center') || anchor.attrs.name.startsWith('bottom-center')) {
+        if (anchorName.startsWith('top-center') || anchorName.startsWith('bottom-center')) {
 
 
 
@@ -1330,7 +1344,7 @@ function changeWallAnchors(isWall = false) {
                 anchor.height(5 * ratioFactor);
                 anchor.width(20 * ratioFactor);
 
-                if (anchor.attrs.name.startsWith('bottom-center')) {
+                if (anchorName.startsWith('bottom-center')) {
                     anchor.offsetY(0 * ratioFactor);
                     anchor.offsetX(10 * ratioFactor);
                     anchor.fill('#FDDA0D');
@@ -1344,7 +1358,7 @@ function changeWallAnchors(isWall = false) {
                 anchor.height(5 * ratioFactor);
                 anchor.width(20 * ratioFactor);
 
-                if (anchor.attrs.name.startsWith('bottom-center')) {
+                if (anchorName.startsWith('bottom-center')) {
 
 
                     anchor.offsetY(0 * ratioFactor);
@@ -1355,7 +1369,7 @@ function changeWallAnchors(isWall = false) {
 
 
                 }
-                else if (anchor.attrs.name.startsWith('top-center')) {
+                else if (anchorName.startsWith('top-center')) {
 
                     anchor.fill('#FFFFFF88');
                     anchor.offsetY(5 * ratioFactor);
@@ -1364,13 +1378,13 @@ function changeWallAnchors(isWall = false) {
 
             } else {
 
-                if (anchor.attrs.name.startsWith('bottom-center')) {
+                if (anchorName.startsWith('bottom-center')) {
                     anchor.height(10);
                     anchor.offsetY(5);
                     anchor.width(10);
                     anchor.offsetX(5);
                 }
-                else if (anchor.attrs.name.startsWith('top-center')) {
+                else if (anchorName.startsWith('top-center')) {
                     anchor.height(10);
                     anchor.offsetY(5);
                     anchor.width(10);
@@ -1427,7 +1441,7 @@ function selectAllNodes() {
     return shapes;
 }
 
-function rotateRoom(rotationAmount) {
+function rotateRoom(rotationAmount: number) {
 
 
     if (isActiveRoomPart) {
@@ -1444,13 +1458,13 @@ function rotateRoom(rotationAmount) {
 
     if (isRotatingRoom) return;
 
-    document.getElementById('dialogRotateRoom').showModal();
+    requireItemCommandElement('dialogRotateRoom', HTMLDialogElement).showModal();
 
     if (rotationAmount < 0) {
-        document.getElementById('iconDialogRotateRoom').style.transform = 'scaleX(1)';
+        requireItemCommandElement('iconDialogRotateRoom', HTMLElement).style.transform = 'scaleX(1)';
 
     } else {
-        document.getElementById('iconDialogRotateRoom').style.transform = 'scaleX(-1)';
+        requireItemCommandElement('iconDialogRotateRoom', HTMLElement).style.transform = 'scaleX(-1)';
     }
 
     isRotatingRoom = true;
@@ -1486,9 +1500,10 @@ function rotateRoom(rotationAmount) {
 
         }, 1 * timeForEachStage + 600);
 
-        let roomWidth = roomObj.room.roomWidth;
-        let roomLength = roomObj.room.roomLength;
-        let roomSurfaces = { ...roomObj.roomSurfaces };
+        let roomWidth = Number(roomObj.room.roomWidth);
+        let roomLength = Number(roomObj.room.roomLength);
+        const roomState = roomObj as CanvasSyncRoomState;
+        const roomSurfaces = { ...roomState.roomSurfaces };
 
         /* make the room the larger of roomWidth or roomLenght on both sides */
 
@@ -1510,10 +1525,10 @@ function rotateRoom(rotationAmount) {
         roomObj.room.roomWidth = roomWidthLength;
 
 
-        let rotationCenter = {};
-
-        rotationCenter.x = ((roomWidth) / 2) * scale + pxOffset;
-        rotationCenter.y = ((roomLength)) * scale / 2 + pyOffset;
+        let rotationCenter = {
+            x: (Number(roomWidth) / 2) * scale + pxOffset,
+            y: Number(roomLength) * scale / 2 + pyOffset,
+        };
 
         // flip for counter clockwise
         if (rotationAmount === 90) {
@@ -1533,17 +1548,17 @@ function rotateRoom(rotationAmount) {
 
         if (rotationAmount === 90) {
 
-            roomObj.roomSurfaces.leftwall = roomSurfaces.backwall;
-            roomObj.roomSurfaces.backwall = roomSurfaces.rightwall;
-            roomObj.roomSurfaces.rightwall = roomSurfaces.videowall;
-            roomObj.roomSurfaces.videowall = roomSurfaces.leftwall;
+            roomState.roomSurfaces.leftwall = roomSurfaces.backwall;
+            roomState.roomSurfaces.backwall = roomSurfaces.rightwall;
+            roomState.roomSurfaces.rightwall = roomSurfaces.videowall;
+            roomState.roomSurfaces.videowall = roomSurfaces.leftwall;
 
         }
         else {
-            roomObj.roomSurfaces.leftwall = roomSurfaces.videowall;
-            roomObj.roomSurfaces.backwall = roomSurfaces.leftwall;
-            roomObj.roomSurfaces.rightwall = roomSurfaces.backwall;
-            roomObj.roomSurfaces.videowall = roomSurfaces.rightwall;
+            roomState.roomSurfaces.leftwall = roomSurfaces.videowall;
+            roomState.roomSurfaces.backwall = roomSurfaces.leftwall;
+            roomState.roomSurfaces.rightwall = roomSurfaces.backwall;
+            roomState.roomSurfaces.videowall = roomSurfaces.rightwall;
         }
 
 
@@ -1556,7 +1571,7 @@ function rotateRoom(rotationAmount) {
 
 }
 
-function rotateTrNodeItems(rotationAmount = 90, rotationCenter) {
+function rotateTrNodeItems(rotationAmount = 90, rotationCenter?: GeometryPoint) {
 
 
     clearTimeout(rotateResetTrNodeTimer);
@@ -1638,7 +1653,7 @@ function rotateTrNodeItems(rotationAmount = 90, rotationCenter) {
 
 }
 
-function rotateAroundCenter2(node, rotation) {
+function rotateAroundCenter2(node: KonvaDrawNode, rotation: number) {
     const topLeft = { x: -node.width() / 2, y: -node.height() / 2 };
     const current = rotatePoint(topLeft, Konva.getAngle(node.rotation()));
     const rotated = rotatePoint(topLeft, Konva.getAngle(rotation));
@@ -1649,10 +1664,10 @@ function rotateAroundCenter2(node, rotation) {
     node.y(node.y() + dy);
 }
 
-function rotateNodeAroundCenter(node, rotationAmount) {
+function rotateNodeAroundCenter(node: KonvaDrawNode, rotationAmount: number) {
     let nodeCenter = getNodeCenter(node);
 
-    let nodeCornerXY = findUpperLeftXY({ x: nodeCenter.x, y: nodeCenter.y, rotation: rotation, width: node.width(), height: node.height() })
+    let nodeCornerXY = findUpperLeftXY({ x: nodeCenter.x, y: nodeCenter.y, rotation: rotationAmount, width: node.width(), height: node.height() })
     node.x(nodeCornerXY.x);
     node.y(nodeCornerXY.y);
 

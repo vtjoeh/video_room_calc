@@ -327,8 +327,8 @@ interface WorkspaceDesignerKeyDefinition {
     mount?: string;
     size?: number;
     role?: string;
-    yOffset?: number;
-    xOffset?: number;
+    yOffset?: number | string;
+    xOffset?: number | string;
     scale?: number[];
     aspect?: string;
     shareSettings?: Record<string, number>;

@@ -71,7 +71,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/idbStorage.ts`](../src/js/idbStorage.ts) | IndexedDB transactions, undo and redo hydration, and persisted floor plan and Custom Item records. Compiles to `build/js/idbStorage.js`. |
 | [`src/js/state/customItemLibrary.ts`](../src/js/state/customItemLibrary.ts) | Own typed saved Custom Item records, meter conversion, and the library membership cache. Compiles to `build/js/state/customItemLibrary.js`. |
 | [`src/js/state/customWindowWalls.ts`](../src/js/state/customWindowWalls.ts) | Derive window and wall spans from unknown records and prune out of range records on export. Compiles to `build/js/state/customWindowWalls.js`. |
-| [`js/state/itemCommands.js`](../js/state/itemCommands.js) | Insert, edit, delete, select and rotate placed items. |
+| [`src/js/state/itemCommands.ts`](../src/js/state/itemCommands.ts) | Insert, edit, delete, select and rotate placed items. Compiles to `build/js/state/itemCommands.js`. |
 | [`src/js/state/layers.ts`](../src/js/state/layers.ts) | Own reserved layers, defaults, lock and visibility lookups, and URL numbering. Compiles to `build/js/state/layers.js`. |
 | [`src/js/state/roomHistory.ts`](../src/js/state/roomHistory.ts) | Own undo/redo snapshots, validate restored room records, and navigate history. Compiles to `build/js/state/roomHistory.js`. |
 | [`src/js/state/roomItems.ts`](../src/js/state/roomItems.ts) | Read category views and deduplicate the flat placed item list. Compiles to `build/js/state/roomItems.js`. |
@@ -263,7 +263,7 @@ in sync when adding or moving an eager script.
 82. `src/js/state/bundles.ts` → `build/js/state/bundles.js`
 83. `src/js/state/canvasSync.ts` → `build/js/state/canvasSync.js`
 84. `src/js/state/clipboard.ts` → `build/js/state/clipboard.js`
-85. `js/state/itemCommands.js`
+85. `src/js/state/itemCommands.ts` → `build/js/state/itemCommands.js`
 86. `src/js/state/roomHistory.ts` → `build/js/state/roomHistory.js`
 87. `js/state/roomParts.js`
 88. `js/ui/customItems.js`
