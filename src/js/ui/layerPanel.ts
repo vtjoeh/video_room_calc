@@ -4,8 +4,6 @@ interface LayerPanelNode extends KonvaDrawNode {
     parent?: unknown;
     data_layerId?: string;
     data_deviceid?: string;
-    data_groupId?: string;
-    data_customItemId?: string;
     data_audioHidden?: boolean;
     data_speakerHidden?: boolean;
     data_fovHidden?: boolean;

@@ -245,7 +245,9 @@ function onKeyDown(e: KeyboardEvent): void {
                 if (!shape.data_zPosition) {
                     shape.data_zPosition = 0;
                 }
-                shape.data_zPosition = round(shape.data_zPosition + DELTA * 0.01);
+                const increment = DELTA * 0.01;
+                const elevation = shape.data_zPosition;
+                shape.data_zPosition = round(typeof elevation === 'string' ? Number(elevation + increment) : elevation + increment);
 
                 isShortCutKeyUsed = true;
             } else if (e.keyCode === 39) {
@@ -255,7 +257,7 @@ function onKeyDown(e: KeyboardEvent): void {
                 if (!shape.data_zPosition) {
                     shape.data_zPosition = 0;
                 }
-                shape.data_zPosition = round(shape.data_zPosition - DELTA * 0.01);
+                shape.data_zPosition = round(Number(shape.data_zPosition) - DELTA * 0.01);
 
                 isShortCutKeyUsed = true;
             }

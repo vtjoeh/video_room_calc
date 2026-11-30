@@ -249,6 +249,8 @@ interface VrcNamespace {
         [key: string]: unknown;
     };
     undoApply?: VrcUndoApplyApi;
+    debugDriftDetection?: boolean;
+    _driftReports?: unknown[];
     roomFile?: { buildRoomObjJsonPayload?: typeof buildRoomObjJsonPayload };
     io: {
         shareableUrl?: VrcShareableUrlApi;

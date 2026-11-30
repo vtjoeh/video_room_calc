@@ -59,7 +59,6 @@ interface ClipboardItemNode extends KonvaDrawNode {
     data_tilt?: unknown;
     data_slant?: unknown;
     data_trapNarrowWidth?: unknown;
-    data_layerId?: unknown;
 }
 
 function copyNumber(value: unknown): number {

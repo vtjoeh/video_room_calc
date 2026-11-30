@@ -36,10 +36,15 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     attrs: Record<string, unknown>;
     [key: string]: unknown;
     getChildren(): KonvaDrawNode[];
-    getClientRect(): { x: number; y: number; width: number; height: number };
+    findOne?(selector: string): KonvaDrawNode | undefined;
+    data_groupId?: string | null;
+    data_customItemId?: string | null;
+    data_layerId?: string;
+    getClientRect(options?: { skipShadow?: boolean; relativeTo?: KonvaDrawNode }): { x: number; y: number; width: number; height: number };
     getParent(): { name(): string };
     destroy(): void;
     on(event: string, listener: () => void): this;
+    show(): this;
     hide(): this;
     visible(): boolean;
     visible(value: boolean): this;
@@ -52,6 +57,7 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     offsetX(value: number): this;
     offsetY(): number;
     offsetY(value: number): this;
+    listening(): boolean;
     listening(value: boolean): this;
     draggable(value: boolean): this;
     moveTo(layer: KonvaGroupLike): this;
@@ -100,6 +106,9 @@ interface KonvaTransformerLike extends KonvaDrawNode {
     nodes(): KonvaDrawNode[];
     nodes(nodes: KonvaDrawNode[]): void;
     rotationSnaps(angles: number[]): void;
+    enabledAnchors(anchors: string[]): this;
+    resizeEnabled(enabled: boolean): this;
+    isDragging(): boolean;
     boundBoxFunc(callback: (oldBox: KonvaTransformerBox, newBox: KonvaTransformerBox) => KonvaTransformerBox): this;
     anchorStyleFunc(callback: (anchor: KonvaDrawNode) => void): this;
 }
@@ -138,7 +147,7 @@ interface DebugOverlayState {
 
 interface TransformableKonvaNode {
     data_deviceid?: string;
-    data_zPosition?: number;
+    data_zPosition?: number | string;
     id(): string;
     x(): number;
     x(value: number): this;
@@ -172,7 +181,6 @@ declare function turnOnBackgroundImageButtons(): void;
 declare function persistImportedBackgroundImageToIdb(): Promise<unknown>;
 declare function getDefaultLayers(): VrcLayerRecord[];
 declare function ensureDefaultLayers(layers: VrcLayerRecord[]): void;
-declare function ensureGroups(room?: RoomObject): void;
 declare function ensureCustomItems(room?: RoomObject): void;
 declare function ensureCustomItemBaseIds(room?: RoomObject): void;
 declare function getKonvaBackgroundImageFloor(): KonvaDrawNode | undefined;
@@ -227,7 +235,6 @@ interface Window {
 
 declare const Konva: KonvaGlobal;
 declare function disableRoomSettings(disable: boolean): void;
-declare function measureGroupBoundsWhenDrawn(groupId: string, memberCount: number): void;
 declare function updateCustomItemBounds(customItemId: string): void;
 declare function applyAllLayerStates(): void;
 declare function renderLayersList(): void;
@@ -237,19 +244,15 @@ declare function gridLinesVisible(show: boolean): void;
 declare function speakerCoverageVisible(show: boolean): void;
 declare function applyRoomPartOutsideItemVisibility(): void;
 declare function refreshCopyDelBtnState(): void;
-declare function getGroupMemberNodes(groupId: string): LayerPanelNode[];
 declare function getCustomItemMemberNodes(customItemId: string): LayerPanelNode[];
 declare function selectAllNodes(): LayerPanelNode[];
 declare function expandSelectionForGroups(): void;
 declare function activeRoomHeight(): number;
 declare function trNodesFromUuids(ids: string[], saveUndo?: boolean): void;
 declare function getNodeCenter(node: KonvaDrawNode): GeometryPoint;
-declare function getGroupById(groupId: string): BundleEntityRecord | null;
 declare function getCustomItemById(customItemId: string): BundleEntityRecord | null;
 declare function getLayerById(layerId: string): VrcLayerRecord | null;
 declare function insertShapeItem(deviceId: string, parent: string, attrs: Record<string, unknown>, id: string): void;
-declare function insertGroupRect(group: BundleEntityRecord): void;
-declare function insertCustomItemRect(customItem: BundleEntityRecord): void;
 declare function snapCenterToIncrement(node: KonvaDrawNode): void;
 declare function checkForMultipleCodecsOnPaste(items: ClipboardEntry[]): void;
 declare function hideSelect2PointsShapes(): void;
@@ -300,13 +303,10 @@ declare function copyItems(): void;
 declare function pasteItems(fromClipboard: boolean): void;
 declare function cutItems(): void;
 declare function rotateTrNodeItems(): void;
-declare function createGroup(): void;
-declare function ungroupSelectedItems(): void;
 declare function hideAllCoverageGroups(hidden: boolean): void;
 declare function updateShading(node: TransformableKonvaNode): void;
 declare function updateFormatDetails(nodeId: string): void;
 declare function drawRoomPartDefaultWallsPreviews(): void;
-declare function round(value: number): number;
 
 /* Synchronous startup calls into classic scripts that load before the runtime. */
 declare function updateFillSwatch(fillId: string, opacityId: string, swatchId: string): void;
@@ -341,3 +341,8 @@ declare function logMouseMovements(event: Pick<MouseEvent, 'clientX' | 'clientY'
 declare function closeRightClickMenu(): void;
 declare function registerSaveMenuControls(): void;
 declare function syncSplitViewTheme(): void;
+
+declare function isDimensionLine(deviceId: string): boolean;
+declare function isRoomKitEqx(deviceId: string): boolean;
+declare function refreshCustomItemDetailsFromCanvas(): void;
+declare function persistCustomItemToLibrary(item: BundleEntityRecord): Promise<string | null>;

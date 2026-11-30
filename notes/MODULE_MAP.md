@@ -65,7 +65,7 @@ is served; the browser still runs classic scripts without a server runtime.
 
 | Module | Owns |
 | --- | --- |
-| [`js/state/bundles.js`](../js/state/bundles.js) | Group and Custom Item membership, selection and transforms. |
+| [`src/js/state/bundles.ts`](../src/js/state/bundles.ts) | Group and Custom Item membership, selection and transforms. Compiles to `build/js/state/bundles.js`. |
 | [`src/js/state/canvasSync.ts`](../src/js/state/canvasSync.ts) | Reconcile flat room items, VRC bundle records, overlay state, and Konva nodes for save, redraw and history. Compiles to `build/js/state/canvasSync.js`. |
 | [`src/js/state/clipboard.ts`](../src/js/state/clipboard.ts) | Keep distinct clipboard records for placed items and complete Groups or Custom Items, then remap their IDs during paste. Compiles to `build/js/state/clipboard.js`. |
 | [`src/js/idbStorage.ts`](../src/js/idbStorage.ts) | IndexedDB transactions, undo and redo hydration, and persisted floor plan and Custom Item records. Compiles to `build/js/idbStorage.js`. |
@@ -260,7 +260,7 @@ in sync when adding or moving an eager script.
 79. `src/js/render/itemImages.ts` → `build/js/render/itemImages.js`
 80. `js/render/proceduralShapes.js`
 81. `js/render/roomCanvas.js`
-82. `js/state/bundles.js`
+82. `src/js/state/bundles.ts` → `build/js/state/bundles.js`
 83. `src/js/state/canvasSync.ts` → `build/js/state/canvasSync.js`
 84. `src/js/state/clipboard.ts` → `build/js/state/clipboard.js`
 85. `js/state/itemCommands.js`
