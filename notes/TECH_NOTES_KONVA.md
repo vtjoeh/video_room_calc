@@ -200,6 +200,8 @@ node.on('transformend', () => {
 
 ## 8. `width()` / `height()` semantics differ by shape class
 
+`src/js/render/deviceNodes.ts` renders equipment images, labels, and composite device children.
+
 | Shape class                       | `width()` / `height()` returns…                     |
 |-----------------------------------|-----------------------------------------------------|
 | `Rect`, `Image`, `Text`           | Real stored attrs                                   |

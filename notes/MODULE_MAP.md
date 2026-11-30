@@ -85,7 +85,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/render/coverage.ts`](../src/js/render/coverage.ts) | Camera, display, microphone and speaker coverage overlays. |
 | [`src/js/render/customItemMenu.ts`](../src/js/render/customItemMenu.ts) | Sort and populate typed saved Custom Item records in the sidebar. Compiles to `build/js/render/customItemMenu.js`. |
 | [`src/js/render/customItemThumbnail.ts`](../src/js/render/customItemThumbnail.ts) | Render previews of saved Custom Items with a temporary Konva stage. Compiles to `build/js/render/customItemThumbnail.js`. |
-| [`js/render/deviceNodes.js`](../js/render/deviceNodes.js) | Image item nodes, equipment labels and composite device geometry. |
+| [`src/js/render/deviceNodes.ts`](../src/js/render/deviceNodes.ts) | Image item nodes, equipment labels and composite device geometry. |
 | [`src/js/render/floorPlans.ts`](../src/js/render/floorPlans.ts) | Floor plan images on the canvas and their scaling controls. |
 | [`src/js/render/itemGeometry.ts`](../src/js/render/itemGeometry.ts) | Strict coordinate transforms and measurement for placed items. |
 | [`src/js/render/itemImages.ts`](../src/js/render/itemImages.ts) | Typed image caching, preload, and small item highlights. Compiles to `build/js/render/itemImages.js`. |
@@ -259,7 +259,7 @@ in sync when adding or moving an eager script.
 73. `src/js/items/itemKinds.ts` → `build/js/items/itemKinds.js`
 74. `src/js/items/itemNodeData.ts` → `build/js/items/itemNodeData.js`
 75. `build/js/render/coverage.js`
-76. `js/render/deviceNodes.js`
+76. `build/js/render/deviceNodes.js`
 77. `src/js/render/floorPlans.ts` → `build/js/render/floorPlans.js`
 78. `src/js/render/itemGeometry.ts` → `build/js/render/itemGeometry.js`
 79. `src/js/render/itemImages.ts` → `build/js/render/itemImages.js`

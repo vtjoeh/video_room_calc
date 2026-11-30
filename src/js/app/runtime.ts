@@ -1349,7 +1349,9 @@ const WALL_CHAIRS_COUNT_EPSILON = 0.02;
  *              variants render the same 2.024×2.080 ft chair + along-row gap. Scalar shorthand ⇒ {s,s}; omitted ⇒ {1,1}.
  * When rotation !== 0 the Image width/height (and offsets) are swapped so the post-rotation footprint still measures
  * chairDepthPx across × chairLengthPx along. Adding a variant = one line here + isWallChairs() + EXPANDED_CHAIR_DEVICE_FOR_ROW. */
-const WALL_CHAIRS_IMAGE_CONFIG = {
+const WALL_CHAIRS_IMAGE_CONFIG: Record<string, {
+    src: string; rotation?: number; scale?: number | { across?: number; along?: number };
+}> = {
     /* Each Image is drawn FRAME-centred on its slot centre (matches original Row-of-Chairs + WD export). A reverted
      * draft that art-centred via a per-variant `artOffset` left a ~1.6in inset vs WD — see git history (getWallChairsImageArtOffset). */
     'wallChairs': { src: './js/items/images/chairs-top.png', rotation: 0, scale: { across: 1.00, along: 1.000 } },
@@ -1372,7 +1374,7 @@ let _eqxDisplayOverlayImage: HTMLImageElement | null = null;
 
 /* Map a wallChairs-family row's data_deviceid to the standalone-chair id each member emits on WD/DXF/xConfig export
  * (those defs supply workspaceKey + DXF block). Picking the id here is the only knob a new Row-of-X variant needs. */
-const EXPANDED_CHAIR_DEVICE_FOR_ROW = {
+const EXPANDED_CHAIR_DEVICE_FOR_ROW: Record<string, { id: string; name: string }> = {
     'wallChairs': { id: 'chair', name: 'Chair' },
     'wallChairsSwivel': { id: 'chairSwivel', name: 'Swivel Chair' },
     'wallChairsStool': { id: 'chairHigh', name: 'Stool Chair' },

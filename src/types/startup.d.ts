@@ -92,6 +92,9 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     strokeWidth(width: number): this;
     strokeEnabled(enabled: boolean): this;
     strokeScaleEnabled(enabled: boolean): this;
+    cornerRadius(radius: number): this;
+    hitStrokeWidth(width: number): this;
+    fillRadialGradientColorStops(stops: (number | string)[]): this;
     dash(segments: number[]): this;
     shadowColor(color: string): this;
     shadowBlur(radius: number): this;
@@ -132,8 +135,27 @@ interface KonvaPathLike extends KonvaDrawNode {
 }
 
 interface KonvaTextLike extends KonvaDrawNode {
+    padding(value: number): this;
     text(value: string): this;
     fontSize(value: number): this;
+}
+
+interface KonvaArrowLike extends KonvaLineLike {
+    pointerLength(length: number): this;
+    pointerWidth(width: number): this;
+}
+
+interface KonvaContextLike extends CanvasRenderingContext2D {
+    fillStrokeShape(shape: KonvaDrawNode): void;
+    strokeShape(shape: KonvaDrawNode): void;
+}
+
+interface KonvaShapeOptions extends KonvaNodeOptions {
+    sceneFunc?: (context: KonvaContextLike, shape: KonvaDrawNode) => void;
+}
+
+interface KonvaShapeLike extends KonvaDrawNode {
+    getSelfRect(): { x: number; y: number; width: number; height: number };
 }
 
 interface KonvaCircleLike extends KonvaDrawNode {
@@ -218,7 +240,10 @@ interface KonvaGlobal {
     Text: new(options: KonvaNodeOptions) => KonvaTextLike;
     Circle: new(options: KonvaNodeOptions) => KonvaCircleLike;
     Path: new(options: KonvaNodeOptions) => KonvaPathLike;
-    Shape: new(options: KonvaNodeOptions) => KonvaDrawNode;
+    Shape: new(options: KonvaShapeOptions) => KonvaShapeLike;
+    Arrow: new(options: KonvaNodeOptions) => KonvaArrowLike;
+    Wedge: new(options: KonvaNodeOptions) => KonvaCircleLike;
+    Arc: new(options: KonvaNodeOptions) => KonvaDrawNode;
     Rect: new(options: KonvaNodeOptions) => KonvaDrawNode;
     Line: new(options: KonvaNodeOptions) => KonvaLineLike;
     Image: new(options: KonvaNodeOptions & { image?: HTMLImageElement | HTMLCanvasElement | null }) => KonvaDrawNode;
@@ -271,7 +296,6 @@ declare function ensureDefaultLayers(layers: VrcLayerRecord[]): void;
 declare function getKonvaBackgroundImageFloor(): KonvaDrawNode | undefined;
 declare function getListOfNodes(deviceIds: string[]): PlacedItemRecord[];
 declare function findUpperLeftXY(shape: { x: number; y: number; rotation: number; width: number; height: number }): GeometryPoint;
-declare function moveLabel(imageItem: InventoryCanvasNode, labelTip: InventoryCanvasNode): void;
 interface SplitViewRuntimeState {
     iframeLoaded: boolean;
     isActive: boolean;
@@ -301,7 +325,6 @@ declare function renderLayersList(): void;
 declare function trNodesFromUuids(ids: string[], saveUndo?: boolean): void;
 declare function getNodeCenter(node: KonvaDrawNode): GeometryPoint;
 declare function getLayerById(layerId: string): VrcLayerRecord | null;
-declare function insertShapeItem(deviceId: string, parent: CatalogCategory | string | undefined, attrs: Record<string, unknown>, id?: string, selectTrNode?: boolean): void;
 declare function rotatePointAroundOrigin(pointX: number, pointY: number, originX: number, originY: number, angleInDegrees: number): GeometryPoint;
 declare function normalizeDegree(degree: number | string): number;
 interface SvgSanitizeAttribute {
@@ -336,13 +359,8 @@ declare function cutItems(): void;
 declare function isDimensionLine(deviceId: string): boolean;
 declare function isRoomKitEqx(deviceId: string): boolean;
 
-declare function updateLabel(node: KonvaDrawNode, attrs: { data_labelField: string }): void;
-declare function clampChairSpacing(value: number, unit: RoomUnit): number;
-declare function getChairSpacing(item: Record<string, unknown>, unit: RoomUnit): number;
 
 
-declare function expandChairs(item: WorkspaceDesignerPrimitiveItem, unit?: RoomUnit): WorkspaceDesignerPrimitiveItem[];
-declare function expandChairs(item: PlacedItemRecord & { data_deviceid: string; x: number; y: number }, unit?: RoomUnit): (PlacedItemRecord & { x: number; y: number })[];
 
 declare function qrcode(version: number, errorCorrection: 'L' | 'M' | 'Q' | 'H'): {
     addData(data: string): void;
@@ -352,9 +370,5 @@ declare function qrcode(version: number, errorCorrection: 'L' | 'M' | 'Q' | 'H')
 
 declare function blurRoom(): void;
 
-declare function resolveItemAncestor(node: KonvaDrawNode): KonvaDrawNode | null;
 declare function updatWallChairsOnResize(): void;
-declare function computeWdTextKonvaFontSize(size: number): number;
-declare function updateDimensionLineWidget(group: KonvaDrawNode): void;
-declare function layoutWallChairsChildren(group: KonvaDrawNode): void;
-declare function layoutRoomKitEqxChildren(group: KonvaDrawNode): void;
+declare function insertTable(device: CatalogDefinition, groupName: string, attrs: Record<string, unknown>, uuid: string, selectTrNode: boolean): void;

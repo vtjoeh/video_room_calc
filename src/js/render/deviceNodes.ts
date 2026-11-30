@@ -1,15 +1,15 @@
 /* Image item nodes, equipment labels and composite device geometry. */
 
 /* Click-event target normalizer. Konva fires from the leaf shape, so for compound items (e.g. wdText's inner Text) e.target lacks data_deviceid; walk up the parent chain to the item node. No-op when e.target already has data_deviceid. */
-function resolveItemAncestor(node) {
-    let n = node;
+function resolveItemAncestor(node: KonvaDrawNode) {
+    let n: KonvaDrawNode | null = node;
     while (n && !n.data_deviceid && n !== stage && n !== layerTransform) {
         n = (typeof n.getParent === 'function') ? n.getParent() : null;
     }
     return (n && n.data_deviceid) ? n : node;
 }
 
-function computeWdTextKonvaFontSize(dataFontSize) {
+function computeWdTextKonvaFontSize(dataFontSize: unknown) {
     let fs = Number(dataFontSize);
     if (!fs || isNaN(fs) || fs <= 0) fs = 20;
     let heightInMeters = fs * 0.01;
@@ -20,7 +20,7 @@ function computeWdTextKonvaFontSize(dataFontSize) {
 }
 
 /* Convert a Dimension Line data_lineWidth / data_pointerSize (WD pt-like units, 1 unit ≈ 0.01 m) into canvas px × scale, so stroke/arrowhead track zoom + room size like the label glyphs. fallbackValue (the device-def default) covers bad inputs and the pre-scale boot path. */
-function computeDimensionLineCanvasPx(dataValue, fallbackValue) {
+function computeDimensionLineCanvasPx(dataValue: unknown, fallbackValue: number) {
     let n = Number(dataValue);
     if (!isFinite(n) || n <= 0) n = fallbackValue;
     let extentInMeters = n * 0.01;
@@ -31,7 +31,7 @@ function computeDimensionLineCanvasPx(dataValue, fallbackValue) {
 }
 
 /* Format a Dimension Line label string: widthInUnit (roomObj.unit) → two decimals + unit suffix ("1.22 m" / "4.00 ft"). Clamps negatives to 0 for clean reads during drags through the origin. */
-function formatDimensionMeasurement(widthInUnit, roomUnit) {
+function formatDimensionMeasurement(widthInUnit: number, roomUnit: RoomUnit) {
     let v = Number(widthInUnit);
     if (!isFinite(v)) v = 0;
     if (v < 0) v = 0;
@@ -40,21 +40,21 @@ function formatDimensionMeasurement(widthInUnit, roomUnit) {
 }
 
 /* Repaint a Dimension Line group's children (Rect/Arrow/Label) from its width + data_fontSize/lineWidth/pointerSize. Single source of truth for first paint, the live transform handler, and zoom changes. Children found by name; rect sized to dominate getClientRect so Transformer anchors stay put. */
-function updateDimensionLineWidget(group) {
+function updateDimensionLineWidget(group: KonvaDrawNode) {
     if (!group || typeof group.findOne !== 'function') return;
 
     /* Pull attr values from the node, falling back to device defaults when data_* is absent. */
-    const deviceDef = allDeviceTypes['dimensionLine'] || {};
-    const fs = (group.data_fontSize != null) ? Number(group.data_fontSize) : (deviceDef.default_fontSize || 10);
-    const lw = (group.data_lineWidth != null) ? Number(group.data_lineWidth) : (deviceDef.default_lineWidth || 2);
-    const ps = (group.data_pointerSize != null) ? Number(group.data_pointerSize) : (deviceDef.default_pointerSize || 10);
+    const deviceDef = allDeviceTypes['dimensionLine'];
+    const fs = (group.data_fontSize != null) ? Number(group.data_fontSize) : (Number(deviceDef?.default_fontSize) || 10);
+    const lw = (group.data_lineWidth != null) ? Number(group.data_lineWidth) : (Number(deviceDef?.default_lineWidth) || 2);
+    const ps = (group.data_pointerSize != null) ? Number(group.data_pointerSize) : (Number(deviceDef?.default_pointerSize) || 10);
 
     const w = Math.max(1, group.width() || 0);
 
     /* Convert line/pointer WD units to px via the same `* 0.01 m * scale` pipeline as the font, so glyphs/stroke/arrowhead scale together across room sizes. */
     const labelKonvaFontSize = computeWdTextKonvaFontSize(fs);
-    const lwDefault = deviceDef.default_lineWidth || 2;
-    const psDefault = deviceDef.default_pointerSize || 10;
+    const lwDefault = Number(deviceDef?.default_lineWidth) || 2;
+    const psDefault = Number(deviceDef?.default_pointerSize) || 10;
     const lwPx = computeDimensionLineCanvasPx(lw, lwDefault);
     const psPx = computeDimensionLineCanvasPx(ps, psDefault);
 
@@ -71,7 +71,7 @@ function updateDimensionLineWidget(group) {
     }
 
     const arrow = group.findOne('.dim-arrow');
-    if (arrow) {
+    if (arrow instanceof Konva.Arrow) {
         arrow.points([0, h / 2, w, h / 2]);
         arrow.strokeWidth(lwPx);
         arrow.pointerLength(psPx);
@@ -80,16 +80,16 @@ function updateDimensionLineWidget(group) {
 
     const label = group.findOne('.dim-label');
     if (label) {
-        const innerText = label.findOne('Text');
-        const innerTag = label.findOne('Tag');
+        const innerText = label.findOne?.('Text');
+        const innerTag = label.findOne?.('Tag');
         const widthInUnit = w / scale;
-        if (innerText) {
+        if (innerText instanceof Konva.Text) {
             innerText.text(formatDimensionMeasurement(widthInUnit, roomObj.unit));
             innerText.fontSize(labelKonvaFontSize);
             /* Padding scales with font px so the tag's inner whitespace stays a consistent fraction of glyph height across room sizes. */
             innerText.padding(labelKonvaFontSize * LABEL_PADDING_RATIO);
         }
-        if (innerTag) {
+        if (innerTag instanceof Konva.Tag) {
             /* Tag stroke + corner radius scale with font px like padding; the Tag auto-sizes to its inner Text, so no width/height needed. */
             innerTag.strokeWidth(labelKonvaFontSize * LABEL_TAG_STROKE_RATIO);
             innerTag.cornerRadius(labelKonvaFontSize * LABEL_TAG_CORNER_RATIO);
@@ -102,18 +102,17 @@ function updateDimensionLineWidget(group) {
     }
 }
 
-function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = false) {
+function insertShapeItem(deviceId: string, groupName: string | undefined, attrs: Record<string, unknown>, uuid = '', selectTrNode = false) {
 
-    let hitStrokeWidth = 0; /* px:  allows the user to be close within X pixels to click on shape */
-    let updateNode;
+
 
     /* scale the attrs to fit grid */
-    let pixelX = scale * attrs.x + pxOffset - activeRoomX * scale;
-    let pixelY = scale * attrs.y + pyOffset - activeRoomY * scale;
+    let pixelX = scale * Number(attrs.x) + pxOffset - activeRoomX * scale;
+    let pixelY = scale * Number(attrs.y) + pyOffset - activeRoomY * scale;
 
-    let insertDevice = {};
-    let group;
-    let width, height, rotation, data_zPosition, data_vHeight, data_slant, data_tilt;
+    let insertDevice = allDeviceTypes[deviceId];
+    if (!insertDevice) return;
+    let width: number, height: number;
     let abbrUnit = 'm';  /* abbreviated unit - will be m for meters, f for feet. Inserted in the shape rendering. */
 
     if (unit === 'feet') {
@@ -121,13 +120,8 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
     }
 
 
-    allNodeShapeGroups.forEach(shapeGroup => {
-        if (shapeGroup.name() === allDeviceTypes[deviceId].parentGroup) {
-            group = shapeGroup;
-        }
-    });
-
-    insertDevice = allDeviceTypes[deviceId];
+    const group = allNodeShapeGroups.find(shapeGroup => shapeGroup.name() === insertDevice.parentGroup);
+    if (!group) return;
     groupName = group.name();
 
     /* tables/stageFloors class devices (walls, columns, boxes) route to insertTable instead. */
@@ -146,21 +140,23 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
 
     tr.resizeEnabled(false);
 
-    /* convert mm to meters * scale */
-    width = insertDevice.width / 1000 * scale;
-    height = insertDevice.depth / 1000 * scale;
+    /* Convert millimeters to canvas pixels. */
+    const deviceWidth = Number(insertDevice.width);
+    const deviceDepth = Number(insertDevice.depth);
+    width = deviceWidth / 1000 * scale;
+    height = deviceDepth / 1000 * scale;
 
     /* EQX wall variants: deepen the footprint by one display depth so the dual-display
      * overlay sits fully IN FRONT of the frame art (the floor-stand art is already deep
      * enough — its display rides within the stand footprint). */
     if (isRoomKitEqx(deviceId) && deviceId !== 'roomKitEqxFS') {
-        height = (insertDevice.depth + displayDepth) / 1000 * scale;
+        height = (deviceDepth + displayDepth) / 1000 * scale;
     }
 
     let addHighlight = false;
 
     /* add circular highlight to any device smaller than sizeToAddOutline. Added after image obj is created */
-    if (smallItemsHighlight && insertDevice.width < sizeToAddOultine && insertDevice.depth < sizeToAddOultine) {
+    if (smallItemsHighlight && deviceWidth < sizeToAddOultine && deviceDepth < sizeToAddOultine) {
         width = sizeToAddOultine / 1000 * scale;
         height = sizeToAddOultine / 1000 * scale;
         addHighlight = true;
@@ -171,46 +167,18 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
         height = height * 3.28084;
     }
 
-    if ('rotation' in attrs) {
-        rotation = attrs.rotation;
-    } else {
-        rotation = 0;
-    }
+    const rotation = 'rotation' in attrs ? Number(attrs.rotation) : 0;
 
     /* should move Display calculations here */
     let data_diagonalInches = 0;
 
 
     if ('data_diagonalInches' in attrs) {
-        data_diagonalInches = attrs.data_diagonalInches;
+        data_diagonalInches = Number(attrs.data_diagonalInches);
     }
     else if ('diagonalInches' in insertDevice) {
-        data_diagonalInches = insertDevice.diagonalInches;
+        data_diagonalInches = Number(insertDevice.diagonalInches);
         attrs.data_diagonalInches = data_diagonalInches;
-    }
-
-    if ('data_zPosition' in attrs) {
-        data_zPosition = attrs.data_zPosition;
-    } else {
-        data_zPosition = "";
-    }
-
-    if ('data_vHeight' in attrs) {
-        data_vHeight = attrs.data_vHeight;
-    } else {
-        data_vHeight = "";
-    }
-
-    if ('data_tilt' in attrs) {
-        data_tilt = attrs.data_tilt;
-    } else {
-        data_tilt = "";
-    }
-
-    if ('data_slant' in attrs) {
-        data_slant = attrs.data_slant;
-    } else {
-        data_slant = "";
     }
 
     /* Diagonal-driven display width; roomKitEqx excluded (fixed frame footprint, overlay drawn by layoutRoomKitEqxChildren). */
@@ -244,7 +212,7 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
         }
 
         if (deviceId.startsWith('displayScreen')) {
-            height = allDeviceTypes['displayScreen'].depth / 1000 * scale;
+            height = Number(allDeviceTypes['displayScreen'].depth) / 1000 * scale;
         }
         else if (!deviceId.startsWith('roomKitEqx')) {
             height = displayDepth / 1000 * scale;  /* height is displayDepth, which is constant regardless of diagnol inches. roomKitEqx width is set in the videoDevices object */
@@ -263,12 +231,7 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
     /* convert to upper left pixel position before conversion */
     let cornerXY = findUpperLeftXY({ x: pixelX, y: pixelY, rotation: rotation, width: width, height: height });
 
-    if (updateNode) {
-        updateNodeAttributes(updateNode);
-        return;
-    }
-
-    function updateNodeAttributes(node) {
+    function updateNodeAttributes(node: KonvaDrawNode) {
         node.x(cornerXY.x);
         node.y(cornerXY.y);
         node.width(width);
@@ -277,11 +240,11 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
 
 
         if ('scaleX' in attrs) {
-            node.scaleX = attrs.scaleX;
+            node.scaleX(Number(attrs.scaleX));
         };
 
         if ('scaleY' in attrs) {
-            node.scaleX = attrs.scaleX;
+            node.scaleY(Number(attrs.scaleY));
         };
 
         if ('data_diagonalInches' in attrs) {
@@ -290,23 +253,24 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
 
         itemNodeData.applyDisplayAndSpeakerSettings(node, attrs);
 
-        if ('data_zPosition' in attrs && !(attrs.data_zPosition === '')) {
-            node.data_zPosition = data_zPosition;
+        const elevation = attrs.data_zPosition;
+        if ((typeof elevation === 'number' || typeof elevation === 'string') && elevation !== '') {
+            node.data_zPosition = elevation;
         }
 
         if ('data_vHeight' in attrs && attrs.data_vHeight != '') {
-            node.data_vHeight = data_vHeight;
+            node.data_vHeight = attrs.data_vHeight;
         }
 
         if ('data_tilt' in attrs && attrs.data_tilt != '') {
-            node.data_tilt = data_tilt;
+            node.data_tilt = attrs.data_tilt;
         }
 
         if ('data_slant' in attrs && attrs.data_slant != '') {
-            node.data_slant = data_slant;
+            node.data_slant = attrs.data_slant;
         }
 
-        if ('data_labelField' in attrs && attrs.data_labelField.trim() !== '{}') {
+        if (typeof attrs.data_labelField === 'string' && attrs.data_labelField.trim() !== '{}') {
             node.data_labelField = attrs.data_labelField;
         }
 
@@ -335,12 +299,12 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
             node.data_mount = attrs.data_mount; /* data_mount.value & data_mount.index */
         }
 
-        node.data_layerId = ('data_layerId' in attrs && attrs.data_layerId) ? attrs.data_layerId : '0';
+        node.data_layerId = typeof attrs.data_layerId === 'string' && attrs.data_layerId ? attrs.data_layerId : '0';
         applyLayerStateToNode(node, node.data_layerId);
 
         /* Group / CustomItem membership */
-        node.data_groupId = attrs.data_groupId || null;
-        node.data_customItemId = attrs.data_customItemId || null;
+        node.data_groupId = typeof attrs.data_groupId === 'string' ? attrs.data_groupId || null : null;
+        node.data_customItemId = typeof attrs.data_customItemId === 'string' ? attrs.data_customItemId || null : null;
 
         itemNodeData.applySettings(node, attrs, { image: true });
 
@@ -349,7 +313,7 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
         }
 
         if ('opacity' in insertDevice) {
-            node.opacity(insertDevice.opacity);
+            node.opacity(Number(insertDevice.opacity));
         }
 
         /* EQX composite: (re)build the Group children now that width/height/diagonal are set. */
@@ -359,8 +323,8 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
 
     }
 
-    const imageObjOnLoad = function (imageObj) {
-        let imageItem;
+    const imageObjOnLoad = function (imageObj: HTMLImageElement) {
+        let imageItem: KonvaDrawNode;
         if (isRoomKitEqx(deviceId)) {
             /* EQX composite: Group with fixed-footprint base art + diagonal-driven dual-display
              * overlay; children built by layoutRoomKitEqxChildren() from updateNodeAttributes(). */
@@ -388,7 +352,7 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
                 perfectDrawEnabled: perfectDrawEnabled,
             });
 
-            imageItem.hitStrokeWidth(hitStrokeWidth); /* don't need to be close to the image to be selected */
+            imageItem.hitStrokeWidth(0); /* don't need to be close to the image to be selected */
         }
 
         imageItem.data_deviceid = deviceId;
@@ -488,9 +452,14 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
 
             overlapItemOutlines.forEach(overlapItemOutline => {
 
-                overlapItemOutline.data_dragNode.data_zPosition = overlapItemOutline.data_dragItem_zPosition;
+                const oldElevation = overlapItemOutline.data_dragItem_zPosition;
+                const dragNode = overlapItemOutline.data_dragNode;
+                if (isLayerPanelNode(dragNode) && (typeof oldElevation === 'number' || typeof oldElevation === 'string' || oldElevation === undefined)) {
+                    dragNode.data_zPosition = oldElevation;
+                }
 
-                overlapItemOutline.data_dragItem.data_zPosition = overlapItemOutline.data_dragItem_zPosition;
+                const dragItem = overlapItemOutline.data_dragItem;
+                if (isUploadedJsonRecord(dragItem)) { dragItem.data_zPosition = oldElevation; }
 
                 overlapItemOutline.destroy();
 
@@ -556,7 +525,7 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
     if (addHighlight) {
         createHighlightImage(deviceId, imageObjOnLoad);
     } else {
-        getCachedImage(VRC.items.imageUrl(insertDevice.topImage), imageObjOnLoad);
+        if (insertDevice.topImage) getCachedImage(VRC.items.imageUrl(insertDevice.topImage), imageObjOnLoad);
     }
 
     /* add coverage for cameras */
@@ -580,18 +549,14 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
             groupFov.visible(true);
         }
 
-        let teleAngle;
-        /* teleFullWidth is for multi-lense devices like the Quad Camera were the combined teleAngle equals the wide FOV. */
-        if (insertDevice.teleFullWidth) {
-            teleAngle = insertDevice.wideHorizontalFOV;
-        } else {
-            teleAngle = insertDevice.teleHorizontalFOV;
-        }
-
-        /* Show narrow field of FOV based on field view for the ptz 4k camera when  */
-        if ('data_role' in attrs && attrs.data_role && (attrs.data_role.value.startsWith('extended_reach') || attrs.data_role.value.startsWith('presentertrack') || attrs.data_role.value === 'virtualLens')) {
-            insertDevice = { ...insertDevice, ...insertDevice[attrs.data_role.value] };
-            teleAngle = insertDevice[attrs.data_role.value].teleHorizontalFOV;
+        let teleAngle = Number(insertDevice.teleFullWidth ? insertDevice.wideHorizontalFOV : insertDevice.teleHorizontalFOV);
+        const role = isUploadedJsonRecord(attrs.data_role) ? attrs.data_role.value : undefined;
+        if (typeof role === 'string' && (role.startsWith('extended_reach') || role.startsWith('presentertrack') || role === 'virtualLens')) {
+            const override = insertDevice[role];
+            if (isUploadedJsonRecord(override)) {
+                insertDevice = { ...insertDevice, ...override };
+                teleAngle = Number(override.teleHorizontalFOV);
+            }
         }
 
         let onePersonCrop = defaultOnePersonCrop;
@@ -604,9 +569,9 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
         }
 
 
-        let onePersonDistance = (insertDevice.onePersonDistance * (roomObj.unit === 'feet' ? 3.28084 : 1)) || getDistanceA(insertDevice.teleHorizontalFOV / 2, onePersonCrop / 2) * insertDevice.onePersonZoom;
+        let onePersonDistance = (Number(insertDevice.onePersonDistance) * (roomObj.unit === 'feet' ? 3.28084 : 1)) || getDistanceA(Number(insertDevice.teleHorizontalFOV) / 2, onePersonCrop / 2) * Number(insertDevice.onePersonZoom);
 
-        let twoPersonDistance = (insertDevice.twoPersonDistance * (roomObj.unit === 'feet' ? 3.28084 : 1)) || getDistanceA(insertDevice.teleHorizontalFOV / 2, twoPersonCrop / 2) * insertDevice.twoPersonZoom;
+        let twoPersonDistance = (Number(insertDevice.twoPersonDistance) * (roomObj.unit === 'feet' ? 3.28084 : 1)) || getDistanceA(Number(insertDevice.teleHorizontalFOV) / 2, twoPersonCrop / 2) * Number(insertDevice.twoPersonZoom);
 
         let gradientRatio = onePersonDistance / twoPersonDistance;
 
@@ -620,12 +585,12 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
         let wideFOV = new Konva.Wedge({
             /* x and y should be tracked in the group only */
             radius: twoPersonDistance * scale * 1.3,
-            angle: insertDevice.wideHorizontalFOV,
+            angle: Number(insertDevice.wideHorizontalFOV),
             fill: 'yellow',
             stroke: 'black',
             strokeWidth: 1,
             name: 'wFOV-' + deviceId + '-' + groupName,
-            rotation: -insertDevice.wideHorizontalFOV / 2 + 90,
+            rotation: -Number(insertDevice.wideHorizontalFOV) / 2 + 90,
             opacity: 0.1,
             listening: false,
             perfectDrawEnabled: perfectDrawEnabled,
@@ -691,7 +656,7 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
         /* multiLens shows multiple lens ranges on the outside for Room Bar Pro and Board Pros*/
         if ('multiLensReach' in insertDevice) {
 
-            insertDevice.multiLensReach.forEach((lensReach, index) => {
+            insertDevice.multiLensReach?.forEach((lensReach, index) => {
 
                 let gradientRatio = lensReach.onePersonDistance / lensReach.twoPersonDistance;
 
@@ -766,9 +731,9 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
             groupAudioShading.visible(true);
         }
 
-        let micRadius = insertDevice.micRadius / 1000 * scale;
+        let micRadius = Number(insertDevice.micRadius) / 1000 * scale;
 
-        let lblMicRadius = insertDevice.micRadius / 1000;
+        let lblMicRadius = Number(insertDevice.micRadius) / 1000;
 
         if (unit === 'feet') {
             micRadius = micRadius * 3.28084;
@@ -778,10 +743,9 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
         let audioShadingLine = new Konva.Wedge({
             /* x and y should be tracked in the group only */
             radius: micRadius,
-            angle: insertDevice.micDeg,
+            angle: Number(insertDevice.micDeg),
             name: 'audio-' + deviceId + '-' + groupName,
-            rotation: 90 - insertDevice.micDeg / 2,
-            opacity: 0.3,
+            rotation: 90 - Number(insertDevice.micDeg) / 2,
             listening: false,
             perfectDrawEnabled: perfectDrawEnabled,
             opacity: 0.3,
@@ -793,12 +757,11 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
         let audioShadingShade = new Konva.Wedge({
             /* x and y should be tracked in the group only */
             radius: micRadius * 1.2,
-            angle: insertDevice.micDeg,
+            angle: Number(insertDevice.micDeg),
             stroke: '',
             strokeWidth: 3,
             name: 'audio-' + deviceId + '-' + groupName,
-            rotation: 90 - insertDevice.micDeg / 2,
-            opacity: 0.3,
+            rotation: 90 - Number(insertDevice.micDeg) / 2,
             listening: false,
             perfectDrawEnabled: perfectDrawEnabled,
             opacity: 0.3,
@@ -858,7 +821,7 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
 
         /* millimeters, like speakerRadius */
         if ('innerSpeakerRadius' in insertDevice) {
-            innerRadius = insertDevice.innerSpeakerRadius / 1000 * scale;
+            innerRadius = Number(insertDevice.innerSpeakerRadius) / 1000 * scale;
             if (unit === 'feet') {
                 innerRadius = innerRadius * 3.28084;
             }
@@ -871,7 +834,6 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
             angle: speakerDeg,
             name: 'speaker-' + deviceId + '-' + groupName,
             rotation: 90 - speakerDeg / 2,
-            opacity: 0.3,
             listening: false,
             perfectDrawEnabled: perfectDrawEnabled,
             opacity: 0.3,
@@ -888,7 +850,6 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
             strokeWidth: 3,
             name: 'speaker-' + deviceId + '-' + groupName,
             rotation: 90 - speakerDeg / 2,
-            opacity: 0.3,
             listening: false,
             perfectDrawEnabled: perfectDrawEnabled,
             opacity: 0.3,
@@ -1065,7 +1026,8 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
             angle = 138;
         }
 
-        if ('data_role' in attrs && !attrs.data_role.value.startsWith('single')) {
+        if (isUploadedJsonRecord(attrs.data_role)
+            && typeof attrs.data_role.value === 'string' && !attrs.data_role.value.startsWith('single')) {
             outerRadius = distance1 * 3.65;
         }
 
@@ -1095,7 +1057,6 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
             outerRadius: distance1 * 4,
             angle: angle,
             rotation: (90 - angle / 2),
-            opacity: 0.3,
             listening: false,
             perfectDrawEnabled: perfectDrawEnabled,
             opacity: 0.6,
@@ -1112,7 +1073,7 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
         groupItemDisplayDistance.add(displayDistanceWedge1);
         displayDistanceCoverage.add(groupItemDisplayDistance);
 
-        if (document.getElementById('showDisplayCoverage4x').checked === true) {
+        if (document.querySelector<HTMLInputElement>('#showDisplayCoverage4x')!.checked === true) {
             displayCoverage4x.show();
         } else {
             displayCoverage4x.hide();
@@ -1125,19 +1086,20 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
     const insertedNode = stage.findOne('#' + uuid);
     if (insertedNode) {
         const _layer = getLayerById(insertedNode.data_layerId || '0');
-        applyLayerStateToCoverageNodes(insertedNode, _layer ? _layer.visible : true);
+        const layerVisible = _layer ? _layer.visible : true;
+        if (layerVisible !== undefined) applyLayerStateToCoverageNodes(insertedNode, layerVisible);
     }
 
 }
 
-function updateLabel(node, attrs) {
+function updateLabel(node: KonvaDrawNode, attrs: { data_labelField: string }) {
     let label = stage.findOne('#label~' + node.id())
-    let text;
+    let text = '';
     let textCandidate = '';
 
     node.data_labelField = attrs.data_labelField;
 
-    if ('data_labelField' in attrs) {
+    if (typeof attrs.data_labelField === 'string') {
         textCandidate = attrs.data_labelField.replace(/{.*?}/g, '');
         if (textCandidate) {
             text = textCandidate;
@@ -1164,11 +1126,11 @@ function updateLabel(node, attrs) {
 
 }
 
-function addLabel(node, attrs, alwaysLabel = false) {
+function addLabel(node: KonvaDrawNode, attrs: Record<string, unknown>, alwaysLabel = false) {
     let text = node.name();
     let textCandidate = '';
 
-    if ('data_labelField' in attrs) {
+    if (typeof attrs.data_labelField === 'string') {
         textCandidate = attrs.data_labelField.replace(/{.*?}/g, '');
         if (textCandidate) {
             text = textCandidate;
@@ -1231,7 +1193,7 @@ function addLabel(node, attrs, alwaysLabel = false) {
 
 }
 
-function moveLabel(imageItem, labelTip) {
+function moveLabel(imageItem: KonvaDrawNode, labelTip: KonvaDrawNode) {
     let boundingBox = imageItem.getClientRect();
     let center = getNodeCenter(imageItem);
     let bottomY = center.y + boundingBox.height / 2 * (100 / zoomValue);
@@ -1242,7 +1204,7 @@ function moveLabel(imageItem, labelTip) {
 }
 
 /* Chair-on-center spacing for a wallChairs row in `unit`: item.data_chairSpacing if a finite >0 value, else the default (2.35 ft / 0.716 m). Guards against divide-by-zero from hand-edited input. */
-function getChairSpacing(item, unit) {
+function getChairSpacing(item: Record<string, unknown> | null | undefined, unit?: RoomUnit) {
     unit = unit || roomObj.unit;
     if (item && item.data_chairSpacing != null) {
         const v = Number(item.data_chairSpacing);
@@ -1252,7 +1214,7 @@ function getChairSpacing(item, unit) {
 }
 
 /* Clamp chair spacing to the MIN/MAX_CHAIR_SPACING_* bounds (caller must pass a finite positive value). */
-function clampChairSpacing(value, unit) {
+function clampChairSpacing(value: number, unit?: RoomUnit) {
     unit = unit || roomObj.unit;
     const min = (unit === 'meters') ? MIN_CHAIR_SPACING_METERS : MIN_CHAIR_SPACING_FEET;
     const max = (unit === 'meters') ? MAX_CHAIR_SPACING_METERS : MAX_CHAIR_SPACING_FEET;
@@ -1261,22 +1223,22 @@ function clampChairSpacing(value, unit) {
     return value;
 }
 
-function getWallChairsImageSrc(deviceId) {
+function getWallChairsImageSrc(deviceId: string) {
     const cfg = WALL_CHAIRS_IMAGE_CONFIG[deviceId] || WALL_CHAIRS_IMAGE_CONFIG['wallChairs'];
     return cfg.src;
 }
 
-function getWallChairsImageRotation(deviceId) {
+function getWallChairsImageRotation(deviceId: string) {
     const cfg = WALL_CHAIRS_IMAGE_CONFIG[deviceId] || WALL_CHAIRS_IMAGE_CONFIG['wallChairs'];
     return cfg.rotation || 0;
 }
 
 /* Per-variant anisotropic render scale (see WALL_CHAIRS_IMAGE_CONFIG): returns { across, along } finite >0, defaulting
  * to {1,1}. Accepts undefined/null → {1,1}, a number → {s,s}, or { across, along } (each invalid field → 1). */
-function getWallChairsImageScale(deviceId) {
+function getWallChairsImageScale(deviceId: string) {
     const cfg = WALL_CHAIRS_IMAGE_CONFIG[deviceId] || WALL_CHAIRS_IMAGE_CONFIG['wallChairs'];
     const s = cfg.scale;
-    const sane = (v) => (isFinite(Number(v)) && Number(v) > 0) ? Number(v) : 1;
+    const sane = (v: unknown) => (isFinite(Number(v)) && Number(v) > 0) ? Number(v) : 1;
     if (s == null) return { across: 1, along: 1 };
     if (typeof s === 'number') {
         const v = sane(s);
@@ -1285,11 +1247,11 @@ function getWallChairsImageScale(deviceId) {
     return { across: sane(s.across), along: sane(s.along) };
 }
 
-function getCachedWallChairsImage(deviceId) {
+function getCachedWallChairsImage(deviceId: string) {
     return _wallChairsImageCache.get(deviceId) || null;
 }
 
-function loadWallChairsChairImage(deviceId, then) {
+function loadWallChairsChairImage(deviceId: string, then: CachedImageCallback) {
     const cached = _wallChairsImageCache.get(deviceId);
     if (cached) {
         then(cached);
@@ -1316,9 +1278,10 @@ function loadWallChairsChairImage(deviceId, then) {
 /* Shared displayDblBlack-top.png element; on first load back-fills every EQX overlay already on canvas. */
 function getEqxDisplayOverlayImage() {
     if (_eqxDisplayOverlayImage) return _eqxDisplayOverlayImage;
-    _eqxDisplayOverlayImage = new Image();
-    _eqxDisplayOverlayImage.onload = function eqxDisplayOverlayReady() {
-        stage.find('.roomKitEqx-display').forEach(n => n.image(_eqxDisplayOverlayImage));
+    const image = new Image();
+    _eqxDisplayOverlayImage = image;
+    image.onload = function eqxDisplayOverlayReady() {
+        stage.find('.roomKitEqx-display').forEach(n => n.image(image));
         layerTransform.batchDraw();
     };
     _eqxDisplayOverlayImage.src = './js/items/images/displayDblBlack-top.png';
@@ -1329,14 +1292,14 @@ function getEqxDisplayOverlayImage() {
  * dual-display overlay whose width tracks data_diagonalInches (same width formula the
  * displayDbl item uses). Rebuilt on insert, diagonal update, and canvas rescale —
  * mirrors layoutWallChairsChildren(). */
-function layoutRoomKitEqxChildren(group) {
-    if (!group || typeof group.getChildren !== 'function') return;
+function layoutRoomKitEqxChildren(group: KonvaDrawNode) {
+    if (!(group instanceof Konva.Group)) return;
     const deviceId = group.data_deviceid || 'roomKitEqx';
     const w = group.width() || 0;
     const h = group.height() || 0;
     const unitFactor = (unit === 'feet') ? 3.28084 : 1;
-    const deviceDef = allDeviceTypes[deviceId] || {};
-    const diag = Number(group.data_diagonalInches) || deviceDef.diagonalInches || 75;
+    const deviceDef = allDeviceTypes[deviceId];
+    const diag = Number(group.data_diagonalInches) || deviceDef?.diagonalInches || 75;
 
     const dispW = (displayWidth / diagonalInches) * diag / 1000 * scale * 2 * unitFactor;
     const dispH = displayDepth / 1000 * scale * unitFactor;
@@ -1347,7 +1310,7 @@ function layoutRoomKitEqxChildren(group) {
     if (deviceId === 'roomKitEqxFS') {
         dispY = h * 0.53;
     } else {
-        baseH = (deviceDef.depth || 152) / 1000 * scale * unitFactor;
+        baseH = (deviceDef?.depth || 152) / 1000 * scale * unitFactor;
         dispY = baseH;
     }
 
@@ -1362,7 +1325,7 @@ function layoutRoomKitEqxChildren(group) {
 
     group.add(new Konva.Image({
         x: 0, y: 0, width: w, height: baseH,
-        image: group.data_eqxBaseImage || null,
+        image: group.data_eqxBaseImage instanceof HTMLImageElement ? group.data_eqxBaseImage : null,
         listening: true,
         perfectDrawEnabled: perfectDrawEnabled,
         name: 'roomKitEqx-base',
@@ -1380,8 +1343,8 @@ function layoutRoomKitEqxChildren(group) {
     }));
 }
 
-function layoutWallChairsChildren(group) {
-    if (!group) return;
+function layoutWallChairsChildren(group: KonvaDrawNode) {
+    if (!(group instanceof Konva.Group)) return;
     const groupHeight = group.height() || 0;
     const groupWidth = group.width() || 0;
     const chairSpacing = getChairSpacing(group, unit);
@@ -1470,23 +1433,25 @@ function layoutWallChairsChildren(group) {
 }
 
 /* Expand a wallChairs-family row into individual chair items, keying the emitted id off EXPANDED_CHAIR_DEVICE_FOR_ROW (defaults to plain Chair for unknown ids). */
-function expandChairs(item, unit = roomObj.unit) {
+function expandChairs(item: WorkspaceDesignerPrimitiveItem, unit?: RoomUnit): (WorkspaceDesignerPrimitiveItem & GeometryPoint)[];
+function expandChairs(item: PlacedItemRecord & { data_deviceid: string; x: number; y: number }, unit?: RoomUnit): (PlacedItemRecord & { x: number; y: number })[];
+function expandChairs(item: PlacedItemRecord & { data_deviceid: string }, unit = roomObj.unit) {
     let singleChairWidth = getChairSpacing(item, unit);
-    let chairArray = [];
+    const chairArray: (PlacedItemRecord & GeometryPoint)[] = [];
 
     /* Same Math.floor + WALL_CHAIRS_COUNT_EPSILON as layoutWallChairsChildren() so the export count == the rendered count. */
-    let numberOfChairs = Math.max(1, Math.floor(item.height / singleChairWidth + WALL_CHAIRS_COUNT_EPSILON));
+    let numberOfChairs = Math.max(1, Math.floor(Number(item.height) / singleChairWidth + WALL_CHAIRS_COUNT_EPSILON));
 
-    let rotation = normalizeDegree(item.rotation - 90);
+    let rotation = normalizeDegree(Number(item.rotation) - 90);
 
     const expandedDef = EXPANDED_CHAIR_DEVICE_FOR_ROW[item.data_deviceid]
         || EXPANDED_CHAIR_DEVICE_FOR_ROW['wallChairs'];
 
     let tempChair =
     {
-        "x": item.x,
-        "y": item.y,
-        "rotation": item.rotation,
+        "x": Number(item.x),
+        "y": Number(item.y),
+        "rotation": Number(item.rotation),
         "height": 0.64,
         "width": 0.64,
         "name": expandedDef.name,
@@ -1498,7 +1463,7 @@ function expandChairs(item, unit = roomObj.unit) {
 
     let centerXY = getItemCenter(tempChair);
 
-    let primaryChair = structuredClone(tempChair);
+    const primaryChair: typeof tempChair & PlacedItemRecord = structuredClone(tempChair);
 
     primaryChair.x = centerXY.x;
     primaryChair.y = centerXY.y;

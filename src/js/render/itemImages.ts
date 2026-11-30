@@ -163,7 +163,7 @@ function getHighlightImageDataUrl(deviceId: string, onReady: HighlightDataCallba
     });
 }
 
-function updateSingleHighlightImage(node: InventoryCanvasNode, item: PlacedItemRecord, newItemAttr: HighlightImageAttributes): void {
+function updateSingleHighlightImage(node: KonvaDrawNode, item: PlacedItemRecord, newItemAttr: HighlightImageAttributes): void {
     if (!item.data_deviceid) return;
     getHighlightImageDataUrl(item.data_deviceid, (dataUrl) => {
         getCachedImage(dataUrl, (cardImage) => {
