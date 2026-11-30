@@ -137,15 +137,15 @@ window.VRC.util = window.VRC.util || {};
 
 
 
-        roomX = ratio * (activeRoomX - (Number(roomObj2.room.roomWidth) - activeRoomWidth) / 2);
-        roomY = ratio * (activeRoomY - (Number(roomObj2.room.roomLength) - activeRoomLength) / 2);
+        roomX = ratio * (activeRoomX - (Number(roomObj2.room.roomWidth) - Number(activeRoomWidth)) / 2);
+        roomY = ratio * (activeRoomY - (Number(roomObj2.room.roomLength) - Number(activeRoomLength)) / 2);
 
 
         roomObjTemp.room.roomWidth = Number(roomObj2.room.roomWidth) * ratio;
         roomObjTemp.room.roomLength = Number(roomObj2.room.roomLength) * ratio;
 
-        roomObjTemp.activeRoomLength = activeRoomLength * ratio;
-        roomObjTemp.activeRoomWidth = activeRoomWidth * ratio;
+        roomObjTemp.activeRoomLength = Number(activeRoomLength) * ratio;
+        roomObjTemp.activeRoomWidth = Number(activeRoomWidth) * ratio;
         roomObjTemp.activeRoomX = roomX;
         roomObjTemp.activeRoomY = roomY;
 
@@ -169,7 +169,7 @@ window.VRC.util = window.VRC.util || {};
         }
 
         (roomObj2.items || []).forEach((item: PlacedItemRecord) => {
-            const isItemOnStage = !itemsOffStageId.includes(item.id);
+            const isItemOnStage = !itemsOffStageId?.includes(item.id);
 
             if (isActiveRoomPart && typeof item.data_deviceid === 'string' && isRoomPart(item.data_deviceid)) return; /* roomParts never export from inside a room */
 

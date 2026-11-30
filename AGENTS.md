@@ -16,7 +16,7 @@ static hosting. See `notes/MODULE_MAP.md` for the compile and startup rules.
 | Where | What |
 |-------|------|
 | `RoomCalculator.html`, `style.css` | Page structure and styles |
-| `src/main.ts`, `js/app/runtime.js` | Startup, shared editor state, and event wiring |
+| `src/main.ts`, `src/js/app/runtime.ts` | Startup, shared editor state, and event wiring |
 | `js/io/`, `js/state/`, `js/render/`, `js/input/` | Feature modules by responsibility. See `notes/MODULE_MAP.md` for current status |
 | `js/version.js` | `APP_VERSION` and `BUILD_VERSION`, read by the page and the service worker |
 | `src/js/` | Editable TypeScript sources, mirrored to `build/js/` by `npm run build` |

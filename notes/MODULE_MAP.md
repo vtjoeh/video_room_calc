@@ -23,9 +23,10 @@ loading contract has been migrated with it.
 `RoomCalculator.html` loads vendored libraries and data first. The editor
 scripts then load with `defer` and run in declaration order. Their classic
 script bindings support the existing inline HTML handlers and interactions
-between the room state and Konva. `js/app/runtime.js` creates the shared
+between the room state and Konva. `src/js/app/runtime.ts` creates the shared
 state and registers the synchronous listeners after the owning functions are
-available. `src/main.ts` starts hydration after those initializers finish.
+available. TypeScript uses the runtime declarations directly. Ambient startup
+declarations cover calls into classic scripts awaiting migration. `src/main.ts` starts hydration after those initializers finish.
 
 Format and catalog modules expose their interfaces on `window.VRC`. Prefer
 passing explicit data for new rules that do not need the live editor. Work
@@ -42,7 +43,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/theme.ts`](../src/js/theme.ts) | Apply and persist the selected theme and control the accessible theme picker. Compiles to `build/js/theme.js` and loads in the page head. |
 | [`src/js/constants.ts`](../src/js/constants.ts) | Initialize the VRC namespace and provide typed shared script paths and query keys. Compiles to `build/js/constants.js`. |
 | [`src/js/app/diagnostics.ts`](../src/js/app/diagnostics.ts) | Typed performance overlay and session diagnostics. Compiles to `build/js/app/diagnostics.js`. |
-| [`js/app/runtime.js`](../js/app/runtime.js) | Initialize shared editor state and wire browser and Konva handlers. |
+| [`src/js/app/runtime.ts`](../src/js/app/runtime.ts) | Initialize shared editor state and wire browser and Konva handlers. Compiles to `build/js/app/runtime.js`. |
 | [`src/main.ts`](../src/main.ts) | Restore history and preferences, load the room, and register the service worker. |
 | [`src/sw.ts`](../src/sw.ts) | Precache the app and serve cached assets through the root `sw.js` loader. |
 
@@ -280,7 +281,7 @@ in sync when adding or moving an eager script.
 100. `src/js/util/browser.ts` → `build/js/util/browser.js`
 101. `src/js/util/geometry.ts` → `build/js/util/geometry.js`
 102. `src/js/util/values.ts` → `build/js/util/values.js`
-103. `js/app/runtime.js`
+103. `src/js/app/runtime.ts` → `build/js/app/runtime.js`
 104. `src/main.ts` → `build/main.js`
 105. `js/pocLoginCloud.js`
 

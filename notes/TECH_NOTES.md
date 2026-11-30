@@ -89,7 +89,7 @@ migrated definitions live in `src/js/items/objects/` and compile into the eager 
 [MODULE_MAP.md](MODULE_MAP.md) for ownership and load order.
 
 Classic scripts still share the live editor bindings in
-`js/app/runtime.js`. That seam preserves the ordering relied on by Konva,
+`src/js/app/runtime.ts`. That seam preserves the ordering relied on by Konva,
 inline handlers, and the existing snapshot model. The catalog, URL codecs,
 Workspace Designer converters, and focused state rules accept explicit
 inputs. `src/main.ts` starts IndexedDB hydration after the runtime is ready.
@@ -99,7 +99,7 @@ inputs. `src/main.ts` starts IndexedDB hydration after the runtime is ready.
 ### Current
 
 `qrcode.js` and `build/js/ui/dropdownOverride.js` are lazy-loaded via
-the `setExternalScripts` flag in `js/app/runtime.js`. Other large optional code
+the `setExternalScripts` flag in `src/js/app/runtime.ts`. Other large optional code
 (`dxfWriter.js`, `dxfBlockLibrary.js`, `templates.js`) is eager-loaded
 even though most users never use those features.
 

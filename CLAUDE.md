@@ -107,11 +107,10 @@ See [notes/MODULE_MAP.md](notes/MODULE_MAP.md) for the script order and module o
 `importScripts()` — see "PWA / Service Worker caching" in
 `notes/DEPENDENCIES_AND_ISSUES.md`); it carries no `VRC` surface and
 loads first because everything else may want it. Every other module
-before `js/app/runtime.js` attaches to the shared `window.VRC` namespace
-(per the convention in `notes/TECH_NOTES.md`); `js/app/runtime.js` then aliases
+before `src/js/app/runtime.ts` attaches to the shared `window.VRC` namespace
+(per the convention in `notes/TECH_NOTES.md`); `src/js/app/runtime.ts` then aliases
 the public names back into local `const` bindings near the top of the
-file so existing call sites stay unchanged. See the Phase 2 header
-comment in `js/app/runtime.js` and the IIFE pattern note in
+file so existing call sites stay unchanged. See the IIFE pattern note in
 `src/js/items/workspaceKey.ts`. `templates.js` is plain data (`const templates
 = [...]`) and carries no `VRC` surface — it is eager-loaded so the New
 Room dialog can render its tiles synchronously the first time it opens.
@@ -143,7 +142,7 @@ before doing structural changes. `notes/GIT_WORKFLOW.md` describes the
 
 ### Core Data Structure: `roomObj`
 
-The entire room state is stored in a single object (`roomObj`) defined in `js/app/runtime.js`:
+The entire room state is stored in a single object (`roomObj`) defined in `src/js/app/runtime.ts`:
 
 ```javascript
 roomObj = {
@@ -274,7 +273,7 @@ the room and device catalogue explicitly:
    in July 2026 as dead code — the Reach coverage menus are the live
    per-item toggle surface.)
 
-The canvas uses multiple Konva layers for rendering (defined in `js/app/runtime.js`):
+The canvas uses multiple Konva layers for rendering (defined in `src/js/app/runtime.ts`):
 
 | Layer | Purpose |
 |-------|---------|
@@ -870,7 +869,7 @@ Otherwise returns **false** and the fast path runs.
    (matches the original "new edit invalidates redo" behaviour).
 
 The trNodes-only branch is the reason `roomObj.trNodes` ("Does not need
-to be saved in URL" — see the comment in `js/app/runtime.js`) never
+to be saved in URL" — see the comment in `src/js/app/runtime.ts`) never
 makes it into the undo stack as a standalone entry. Snapshots pushed for
 real edits still capture whatever `trNodes` was current at push time —
 the snapshot *shape* is unchanged. Selection IS restored on undo/redo
@@ -897,7 +896,7 @@ branch falls through).
 #### Module surface ([src/js/state/undoApply.ts](src/js/state/undoApply.ts))
 
 `window.VRC.undoApply` is a Konva-free pure-data module loaded eagerly
-before `js/app/runtime.js`. It exposes:
+before `src/js/app/runtime.ts`. It exposes:
 
 ```js
 VRC.undoApply.requiresFullRedraw(prev, next)        -> boolean
@@ -1513,7 +1512,7 @@ letters; `width` / `height` ride `c` / `e`.
 **locked** to a Cisco-certified display model the user picks on insert.
 The catalogue lives in `src/js/items/certifiedDisplays.ts`
 (`window.VRC.certifiedDisplays`, aliased as the `certifiedDisplays`
-const in `js/app/runtime.js`).
+const in `src/js/app/runtime.ts`).
 
 ### Catalogue data shape (`certifiedDisplays.js`)
 
@@ -2564,7 +2563,7 @@ There is no explicit mode button — the selection IS the mode. Zoomed
 into a Room Part, all Room Part nodes are hidden/unlistening, so
 editing is naturally impossible there.
 
-- **Module**: the `polyRoomEdit` functions in `js/input/shapeTools.js`. State in `js/app/runtime.js`: `polyRoomEditNodeId` (re-resolved
+- **Module**: the `polyRoomEdit` functions in `js/input/shapeTools.js`. State in `src/js/app/runtime.ts`: `polyRoomEditNodeId` (re-resolved
   via `stage.findOne` on every use — full redraws leave stale node refs
   in `tr.nodes()`), `_polyRoomEditSuppressed`,
   `_polyRoomEditPreDragPoints`.
@@ -4430,7 +4429,7 @@ state CSS contract.
 See `notes/KEYBOARD_SHORTCUTS.md` for the canonical list of every
 keyboard shortcut bound by `js/input/keyboard.js` (Cmd is accepted in place
 of Ctrl on macOS). The handler lives near the `keydown` listener
-registration in `js/app/runtime.js`.
+registration in `src/js/app/runtime.ts`.
 
 ### Canvas focus invariant
 

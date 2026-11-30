@@ -40,6 +40,10 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     getParent(): { name(): string };
     destroy(): void;
     on(event: string, listener: () => void): this;
+    hide(): this;
+    visible(): boolean;
+    visible(value: boolean): this;
+    isVisible(): boolean;
     opacity(): number;
     opacity(value: number): this;
     rotation(): number;
@@ -50,7 +54,7 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     offsetY(value: number): this;
     listening(value: boolean): this;
     draggable(value: boolean): this;
-    moveTo(layer: KonvaLayerLike): this;
+    moveTo(layer: KonvaGroupLike): this;
 }
 
 interface KonvaLineLike extends KonvaDrawNode {
@@ -58,21 +62,64 @@ interface KonvaLineLike extends KonvaDrawNode {
     getAbsoluteTransform(): { point(point: GeometryPoint): GeometryPoint };
 }
 
-interface KonvaLayerLike extends KonvaDrawNode, KonvaContainerLike {
-    add(node: KonvaDrawNode): this;
+interface KonvaGroupLike extends KonvaDrawNode, KonvaContainerLike {
+    add(...nodes: KonvaDrawNode[]): this;
     find(selector: string | ((node: KonvaDrawNode) => boolean)): KonvaDrawNode[];
+}
+
+interface KonvaLayerLike extends KonvaGroupLike {
+    draw(): this;
+    data_scale?: number;
+    data_pxOffset?: number;
+    data_pyOffset?: number;
+}
+
+interface KonvaNodeOptions {
+    id?: string;
+    name?: string;
+    x?: number;
+    y?: number;
+    width?: number;
+    height?: number;
+    opacity?: number;
+    visible?: boolean;
+    listening?: boolean;
+    draggable?: boolean;
+    [option: string]: unknown;
+}
+
+interface KonvaTransformerBox {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    rotation: number;
+}
+
+interface KonvaTransformerLike extends KonvaDrawNode {
+    nodes(): KonvaDrawNode[];
+    nodes(nodes: KonvaDrawNode[]): void;
+    rotationSnaps(angles: number[]): void;
+    boundBoxFunc(callback: (oldBox: KonvaTransformerBox, newBox: KonvaTransformerBox) => KonvaTransformerBox): this;
+    anchorStyleFunc(callback: (anchor: KonvaDrawNode) => void): this;
 }
 
 interface KonvaGlobal {
     pixelRatio: number;
-    Stage: new(options: { container: HTMLElement; width: number; height: number }) => KonvaStageLike & {
+    Stage: new(options: KonvaNodeOptions & { container: HTMLElement | string }) => KonvaStageLike & {
         add(layer: KonvaLayerLike): void;
         destroy(): void;
     };
-    Layer: new() => KonvaLayerLike;
-    Image: new(options: { x?: number; y?: number; image: HTMLImageElement; width?: number; height?: number; opacity?: number; rotation?: number; id?: string; listening?: boolean; name?: string }) => KonvaDrawNode;
-    Rect: new(options: { x: number; y: number; width: number; height: number; stroke: string; strokeWidth: number; cornerRadius: number; fill: string }) => KonvaDrawNode;
-    Line: new(options: Record<string, unknown>) => KonvaLineLike;
+    Layer: new(options?: KonvaNodeOptions) => KonvaLayerLike;
+    Group: new(options?: KonvaNodeOptions) => KonvaGroupLike;
+    Label: new(options: KonvaNodeOptions) => KonvaGroupLike;
+    Tag: new(options: KonvaNodeOptions) => KonvaDrawNode;
+    Text: new(options: KonvaNodeOptions) => KonvaDrawNode;
+    Circle: new(options: KonvaNodeOptions) => KonvaDrawNode;
+    Rect: new(options: KonvaNodeOptions) => KonvaDrawNode;
+    Line: new(options: KonvaNodeOptions) => KonvaLineLike;
+    Image: new(options: KonvaNodeOptions & { image: HTMLImageElement }) => KonvaDrawNode;
+    Transformer: new(options: KonvaNodeOptions) => KonvaTransformerLike;
 }
 
 interface VisibilityNode {
@@ -99,14 +146,6 @@ interface TransformableKonvaNode {
     y(value: number): this;
 }
 
-interface KeyboardTransformer {
-    nodes(): KonvaDrawNode[];
-    nodes(nodes: KonvaDrawNode[]): void;
-    x(): number;
-    y(): number;
-    rotationSnaps(angles: number[]): void;
-}
-
 interface VrcNamespace {
     constants: VrcConstantsApi;
     migrations?: {
@@ -116,13 +155,6 @@ interface VrcNamespace {
 }
 
 declare const VRC: VrcNamespace;
-declare let undoArray: unknown[];
-declare let redoArray: unknown[];
-declare let priorUndoArrayHasData: boolean;
-declare let addressBarUpdate: boolean;
-declare const pageLoadTimeBeforeAddresBarUpdate: number;
-declare let snapToWallEnabled: boolean;
-declare let firstLoad: boolean;
 
 declare function updateExportCustomItemsButtonState(): void;
 declare function roomObjHasAnyItems(snapshot: unknown): boolean;
@@ -138,9 +170,6 @@ declare function isValidBackgroundImageDataUrl(value: unknown): value is string;
 declare function insertKonvaBackgroundImageFloor(): void;
 declare function turnOnBackgroundImageButtons(): void;
 declare function persistImportedBackgroundImageToIdb(): Promise<unknown>;
-declare let isBackgroundImageFloorFileLoad: boolean;
-declare const backgroundImageFloor: HTMLImageElement;
-declare const defaultRoomSurfaces: Record<string, unknown>;
 declare function getDefaultLayers(): VrcLayerRecord[];
 declare function ensureDefaultLayers(layers: VrcLayerRecord[]): void;
 declare function ensureGroups(room?: RoomObject): void;
@@ -148,55 +177,25 @@ declare function ensureCustomItems(room?: RoomObject): void;
 declare function ensureCustomItemBaseIds(room?: RoomObject): void;
 declare function getKonvaBackgroundImageFloor(): KonvaDrawNode | undefined;
 declare function currentBackgroundImageDataUrl(): string | null;
-declare const fileJsonUpload: HTMLInputElement;
-declare let smallItemsHighlight: boolean;
-declare const sizeToAddOultine: number;
-declare let scale: number;
-declare let pxOffset: number;
-declare let pyOffset: number;
-declare const _imageElementCache: Map<string, HTMLImageElement>;
-declare const _highlightImageDataUrlCache: Map<string, string>;
 declare function getListOfNodes(deviceIds: string[]): PlacedItemRecord[];
 declare function findUpperLeftXY(shape: { x: number; y: number; rotation: number; width: number; height: number }): GeometryPoint;
 declare function moveLabel(imageItem: InventoryCanvasNode, labelTip: InventoryCanvasNode): void;
-declare const microphones: CatalogDefinition[];
-declare const displays: CatalogDefinition[];
-declare const chairs: CatalogDefinition[];
 interface SplitViewRuntimeState {
     iframeLoaded: boolean;
     isActive: boolean;
     rightWidthPct: number;
     isDragging: boolean;
 }
-declare let splitViewState: SplitViewRuntimeState;
 declare function splitViewClose(fromDrag?: boolean): void;
 declare function splitViewSetWidth(pct: number, forceExact?: boolean): void;
 declare function loadSplitViewIframe(): void;
 declare function copyLinkToClipboard(value: number): void;
-declare const SPLIT_VIEW_CLOSE_PCT: number;
-declare const SPLIT_VIEW_MIN_PCT: number;
-declare const SPLIT_VIEW_MAX_PCT: number;
-declare const SPLIT_VIEW_FULL_PCT: number;
-declare const SPLIT_VIEW_DEFAULT_PCT: number;
-declare let testiFrameInitialized: boolean;
 declare function showToast(message: string): void;
-declare let testiFrame: boolean;
-declare let qrCodeButtonsVisible: boolean;
 declare function windowResizeEventName(): void;
 declare function updateRoomDetails(): void;
 declare function resetBackgroundImageFloorSettings(): void;
 declare function syncMultiRoomFloorPlanModeToggle(): void;
-declare const SCROLL_HINT_PANEL_SELECTOR: string;
-declare const SCROLL_HINT_OVERFLOW_SLOP_PX: number;
-declare const SCROLL_HINT_PAGE_FRACTION: number;
 declare function ensureTemplatesPopulated(): void;
-declare let _templatesPopulationPromise: Promise<void> | null;
-declare let newRoomDialogOpenCount: number;
-declare let roomLoadedFromXQuery: boolean;
-declare let isLoadingTemplate: boolean;
-declare let loadTemplateTime: number;
-declare const version: string;
-declare function convertMetersFeet(isDrawRoom: string | boolean, newUnit?: RoomUnit | null): void;
 declare function resetRoomObj(): void;
 declare function parseShortenedXYUrl(url: string): void;
 declare function reorderItemsForSharing(items: PlacedItemRecord[]): PlacedItemRecord[];
@@ -210,11 +209,6 @@ declare function addEventUpdateItemsDropDown(): void;
 declare function makeButtonsVisible(): void;
 declare function updateRemoveDefaultWallsCheckBox(): void;
 declare function updateModeStatusBadge(): void;
-declare let undoArrayTimer: ReturnType<typeof setTimeout>;
-declare let polyBuilderMode: string;
-declare let activeRoomPartItem: PlacedItemRecord | null;
-declare let roomPartZoomUndoBaselineEntry: unknown;
-declare const maxUndoArrayLength: number;
 declare function applyRoomObjDelta(previous: RoomObject, next: RoomObject): void;
 declare function applyMultiRoomModeUi(): void;
 declare function closeAllDialogModals(): void;
@@ -224,9 +218,6 @@ declare function showEntireFloor(saveUndo: boolean): void;
 declare function createShareableLink(): void;
 declare function enableBtnUndoRedo(): void;
 declare function postMessageToWorkspace(): void;
-declare let mobileDevice: 'iOS' | 'Android' | 'RoomOS' | 'Tesla' | 'false';
-declare let qrCodeAlwaysOn: boolean;
-declare const _loadedScripts: Map<string, Promise<string>>;
 declare function canvasToJson(): void;
 declare function createQrCode(): void;
 
@@ -235,19 +226,6 @@ interface Window {
 }
 
 declare const Konva: KonvaGlobal;
-declare let layerBackgroundImageFloor: KonvaLayerLike;
-declare let layerSelectionBox: KonvaLayerLike;
-declare let layerTransform: KonvaLayerLike & { data_scale: number; data_pxOffset: number; data_pyOffset: number };
-declare let movingBackgroundImage: boolean;
-declare let defaultWallHeight: number;
-declare let roomObjItemsMap: Map<string, PlacedItemRecord>;
-declare let canvasNodesMap: Map<string, KonvaDrawNode | PlacedItemRecord>;
-declare let groupGroupRects: KonvaLayerLike | undefined;
-declare let groupCustomItemRects: KonvaLayerLike | undefined;
-declare let tr: KeyboardTransformer;
-declare let currentAddLayerId: string;
-declare let isRotatingRoom: boolean;
-declare let undoArrayTimeDelta: number;
 declare function disableRoomSettings(disable: boolean): void;
 declare function measureGroupBoundsWhenDrawn(groupId: string, memberCount: number): void;
 declare function updateCustomItemBounds(customItemId: string): void;
@@ -257,19 +235,14 @@ declare function refreshRoomPartGhostState(): void;
 declare function overlayLabelsVisible(show: boolean): void;
 declare function gridLinesVisible(show: boolean): void;
 declare function speakerCoverageVisible(show: boolean): void;
-declare const LAYER_LOCK_OPACITY: number;
-declare const ROOM_PART_GHOST_OPACITY: number;
-declare const ROOM_PART_COVERAGE_PREFIXES: readonly string[];
 declare function applyRoomPartOutsideItemVisibility(): void;
 declare function refreshCopyDelBtnState(): void;
 declare function getGroupMemberNodes(groupId: string): LayerPanelNode[];
 declare function getCustomItemMemberNodes(customItemId: string): LayerPanelNode[];
 declare function selectAllNodes(): LayerPanelNode[];
 declare function expandSelectionForGroups(): void;
-declare const groupVideoDevices: KonvaLayerLike | undefined;
 declare function activeRoomHeight(): number;
 declare function trNodesFromUuids(ids: string[], saveUndo?: boolean): void;
-declare const distanceLine: { points(): number[] };
 declare function getNodeCenter(node: KonvaDrawNode): GeometryPoint;
 declare function getGroupById(groupId: string): BundleEntityRecord | null;
 declare function getCustomItemById(customItemId: string): BundleEntityRecord | null;
@@ -279,24 +252,10 @@ declare function insertGroupRect(group: BundleEntityRecord): void;
 declare function insertCustomItemRect(customItem: BundleEntityRecord): void;
 declare function snapCenterToIncrement(node: KonvaDrawNode): void;
 declare function checkForMultipleCodecsOnPaste(items: ClipboardEntry[]): void;
-declare let canvasClipBoard: CanvasClipboard;
-declare let itemCount: number;
-declare let dx: number;
-declare let dy: number;
-declare let zoomScaleX: number;
-declare let zoomScaleY: number;
 declare function hideSelect2PointsShapes(): void;
 declare function rotatePointAroundOrigin(pointX: number, pointY: number, originX: number, originY: number, angleInDegrees: number): GeometryPoint;
 declare function normalizeDegree(degree: number | string): number;
-declare const _debug: DebugOverlayState;
-declare let stage: KonvaStageLike;
-declare const sessionId: string;
-declare const clientTimeStamp: string;
-declare let lastAction: string;
-declare const allDeviceTypes: Record<string, CatalogDefinition>;
 declare const DOMPurify: { sanitize(value: string): string };
-declare const txtAttribution: VisibilityNode;
-declare const groupBackground: VisibilityNode;
 declare function downloadWithFallback(content: string | Blob, fileName: string, mimeType: string): Promise<void>;
 declare function alertDialog(title: string, message: string): void;
 declare function roomPartItemMarginUnits(deviceId?: string): number;
@@ -306,8 +265,6 @@ declare function expandPolygonByMargin(points: GeometryPoint[], margin: number):
 declare function isRoomPartEdgeDevice(deviceId: string): boolean;
 declare function isRoomPart(deviceId: string): boolean;
 declare function isTextItem(deviceId: string): boolean;
-declare const videoDevices: CatalogDefinition[];
-declare let primaryDeviceIsAllInOne: boolean;
 declare function drpVideoDeviceChange(isQuickSetup: boolean): void;
 declare function getDefaultLayerForNewItems(): string;
 declare function insertItem(item: PlacedItemRecord, id: string): void;
@@ -316,20 +273,6 @@ declare function createTableChairs(table: PlacedItemRecord, id: string): void;
 declare function fillInTopElevationDisplay(display: PlacedItemRecord, draw: boolean): number;
 declare function createRoomId(): string;
 declare function closeNewRoomDialog(): void;
-declare const migrateLegacyCeilingKitMounts: (room: RoomObject) => number;
-declare let blockKeyActions: boolean;
-declare const quickAddMouse: { x: number; y: number };
-declare const mouseUnit: { x: number; y: number };
-declare let isWallBuilderOn: boolean;
-declare let isShiftKeyDown: boolean;
-declare let isMeasuringToolOn: boolean;
-declare let isSelectingTwoPointsOn: boolean;
-declare let wallBuilderWritingState: string;
-declare const wallWriterConnectorLine2: { isVisible(): boolean };
-declare let isWallWriterOn2: boolean;
-declare let simplePathEditorId: string;
-declare let isPolyBuilderOn: boolean;
-declare let lastKeyDownMovement: boolean;
 declare function exportXConfigFile(): void;
 declare function downloadFileWorkspace(): void;
 declare function exportDxfFile(): void;
@@ -364,3 +307,37 @@ declare function updateShading(node: TransformableKonvaNode): void;
 declare function updateFormatDetails(nodeId: string): void;
 declare function drawRoomPartDefaultWallsPreviews(): void;
 declare function round(value: number): number;
+
+/* Synchronous startup calls into classic scripts that load before the runtime. */
+declare function updateFillSwatch(fillId: string, opacityId: string, swatchId: string): void;
+declare function snapResizeBoundBox(oldBox: KonvaTransformerBox, newBox: KonvaTransformerBox): KonvaTransformerBox;
+declare function registerTransformerDragHandlers(): void;
+declare function updateRotaterAnchor(anchor: KonvaDrawNode): void;
+declare function registerWallBuilderPointerHandlers(): void;
+declare function registerPolygonBuilderPointerHandlers(): void;
+declare function removePolyRoomEditPoints(): void;
+declare function registerWallWriterPointerHandlers(): void;
+declare function registerMeasurePointerHandlers(): void;
+declare function registerPanHandlers(): void;
+declare function addOnBlurUnitInputListener(): void;
+declare function addOnFillInputListeners(): void;
+declare function addOnNumberInputListener(): void;
+declare function setMouseEventListeners(): void;
+declare function initEquipmentCategoryPills(): void;
+declare function initEquipmentScrollSpy(): void;
+declare function populateCustomItemsMenuContainer(): void;
+declare function addButtonListeners(): void;
+declare function loadRoomPartTolerance(): void;
+declare function repositionStage(): void;
+declare function registerFloorPlanUpload(): void;
+declare function revokeActiveRecentFloorPlanObjectUrls(): void;
+declare function refreshRecentFloorPlansDropdown(): void;
+declare function registerFloorPlanPaste(): void;
+declare function registerWorkspaceMessages(): void;
+declare function addDefaultsToWorkspaceObj(): void;
+declare function tooltipTitleHover(): void;
+declare function tooltip2Hover(): void;
+declare function logMouseMovements(event: Pick<MouseEvent, 'clientX' | 'clientY'>): void;
+declare function closeRightClickMenu(): void;
+declare function registerSaveMenuControls(): void;
+declare function syncSplitViewTheme(): void;

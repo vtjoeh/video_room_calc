@@ -527,7 +527,7 @@ and vice versa.
 
 | Concern | Location |
 |---------|----------|
-| Default constants | `DEFAULT_CHAIR_SPACING_FEET` / `DEFAULT_CHAIR_SPACING_METERS` in `js/app/runtime.js` |
+| Default constants | `DEFAULT_CHAIR_SPACING_FEET` / `DEFAULT_CHAIR_SPACING_METERS` in `src/js/app/runtime.ts` |
 | Helper | `getChairSpacing(item, unit)` — central source for "what spacing does this row use right now" |
 | Encoder | `VRC.io.shareableUrl.encodeItem()` — block immediately after the dimensionLine `y`/`z` emission and before the `~label~` block |
 | Decoder | `VRC.io.shareableUrlState.applyItemToken()`: maps dimensionLine `y`/`z` values |

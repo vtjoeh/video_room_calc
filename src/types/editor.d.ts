@@ -5,10 +5,10 @@ interface RoomDimensions {
     roomWidth: LooseMeasurement;
     roomLength: LooseMeasurement;
     roomHeight?: LooseMeasurement;
-    tableWidth: LooseMeasurement;
-    frntWallToTv: LooseMeasurement;
-    tableLength: LooseMeasurement;
-    distDisplayToTable: LooseMeasurement;
+    tableWidth?: LooseMeasurement;
+    frntWallToTv?: LooseMeasurement;
+    tableLength?: LooseMeasurement;
+    distDisplayToTable?: LooseMeasurement;
     onePersonCrop?: LooseMeasurement;
     twoPersonCrop?: LooseMeasurement;
     [key: string]: unknown;
@@ -249,6 +249,7 @@ interface VrcNamespace {
         [key: string]: unknown;
     };
     undoApply?: VrcUndoApplyApi;
+    roomFile?: { buildRoomObjJsonPayload?: typeof buildRoomObjJsonPayload };
     io: {
         shareableUrl?: VrcShareableUrlApi;
         shareableUrlState?: VrcShareableUrlStateApi;
@@ -338,15 +339,6 @@ interface ColorPickerConfig {
     resetHex?: unknown;
     resetAlpha?: unknown;
 }
-
-declare let roomObj: RoomObject;
-declare let unit: RoomUnit;
-declare let activeRoomX: number;
-declare let activeRoomY: number;
-declare const activeRoomWidth: number;
-declare const activeRoomLength: number;
-declare const itemsOffStageId: string[];
-declare let isActiveRoomPart: boolean;
 
 declare function wallBuilderOn(active: boolean): void;
 declare function polyBuilderOn(active: boolean): void;

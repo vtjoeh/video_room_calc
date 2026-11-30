@@ -245,9 +245,9 @@ function updateKonvaBackgroundImageFloor() {
         return;
     }
 
-    const oldScale = layerTransform.data_scale;
-    const oldPxOffset = layerTransform.data_pxOffset;
-    const oldPyOffset = layerTransform.data_pyOffset;
+    const oldScale = Number(layerTransform.data_scale);
+    const oldPxOffset = Number(layerTransform.data_pxOffset);
+    const oldPyOffset = Number(layerTransform.data_pyOffset);
 
     konvaBackgroundImageFloor.x(pxOffset + ((scale / oldScale) * (konvaBackgroundImageFloor.x() - oldPxOffset)));
 

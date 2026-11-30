@@ -62,7 +62,7 @@ It carries TWO constants: `APP_VERSION` (the user-visible version) and
 `BUILD_VERSION` (a free-form build tag — bump it INSTEAD of
 `APP_VERSION` for small pushes that shouldn't change the visible
 version number; empty string = no build). Changing EITHER one forces
-clients to update. `js/app/runtime.js` reads `APP_VERSION`. Its `version` binding
+clients to update. `src/js/app/runtime.ts` reads `APP_VERSION`. Its `version` binding
 (line 1) reads the version on the page side and logs
 `[VRC] <version> build <build>` to the console at boot so you can
 check which build a client is actually running; `sw.js` reads the same

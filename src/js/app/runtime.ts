@@ -1,5 +1,72 @@
 /* Shared editor state and synchronous startup wiring for the classic browser scripts. */
 
+declare const APP_VERSION: string;
+declare const BUILD_VERSION: string;
+
+interface Window {
+    convertMetersFeet: VrcUtilityApi['convertMetersFeet'];
+}
+
+type WallBuilderState = 'none' | 'firstNode' | 'writing';
+
+interface WallBuilderSnapPoint extends GeometryPoint {
+    mode: 'end' | 'line';
+    wallId: string;
+    seg: { a: GeometryPoint; b: GeometryPoint };
+}
+
+interface WallBuilderSnapshot {
+    state: WallBuilderState;
+    lastX: number;
+    lastY: number;
+    beforeX: number;
+    beforeY: number;
+    rotation: number;
+    startSnap: WallBuilderSnapPoint | null;
+}
+
+interface BundleDragSnapshot {
+    target: KonvaDrawNode;
+    startPos: GeometryPoint;
+    others: Map<KonvaDrawNode, GeometryPoint>;
+}
+
+interface GroupDragSnapshot extends BundleDragSnapshot {
+    groupId: string;
+}
+
+interface CustomItemDragSnapshot extends BundleDragSnapshot {
+    customItemId: string;
+}
+
+interface BundleDriftPosition extends GeometryPoint {
+    rotation: number;
+    id: string | null;
+    data_deviceid: string | null;
+    data_groupId: string | null;
+    data_customItemId: string | null;
+}
+
+interface BundleDriftSnapshot {
+    source: string;
+    target: KonvaDrawNode | null;
+    targetId: string | null;
+    startedAt: number;
+    positions: Map<KonvaDrawNode, BundleDriftPosition>;
+    kind: 'rotation' | 'translation';
+}
+
+interface FloorPlanLibraryPick {
+    rec: StoredFloorPlan;
+    id: string;
+}
+
+function requiredRuntimeElement(id: string): HTMLElement {
+    const element = document.getElementById(id);
+    if (!element) throw new Error(`Missing #${id}`);
+    return element;
+}
+
 const version = APP_VERSION;  /* single source of truth is js/version.js, loaded before this file -- also read by sw.js to auto-bump the PWA cache */
 
 /* Module-split aliases. window.convertMetersFeet is exposed for the inline onChange handler in RoomCalculator.html. */
@@ -11,7 +78,7 @@ const convertMetersFeet = window.VRC.util.convertMetersFeet;
 
 const dummyMenuKey = window.VRC.dummyMenuKey;
 
-const migrateLegacyCeilingKitMounts = window.VRC.migrations.migrateLegacyCeilingKitMounts;
+const migrateLegacyCeilingKitMounts = window.VRC.migrations!.migrateLegacyCeilingKitMounts!;
 
 const workspaceDesignerImport = window.VRC.io.workspaceDesignerImport;
 
@@ -21,9 +88,9 @@ const isCacheImages = true; /* Images for Canvas are preloaded in case of networ
 
 let perfectDrawEnabled = false; /* Konva setting. Turning off helps with performance but reduces image quality of canvas.  */
 
-let versionQueryString;
+let versionQueryString: string | undefined;
 
-let timerQRcodeOn;
+let timerQRcodeOn: number | undefined;
 
 let roomCanvas = "roomCanvas"; // roomCanvas will replace videoRoomCalcSVG
 
@@ -37,7 +104,7 @@ let outerwallPyOffset = pxOffset;
 
 let scale = 50; /* Scale of image. initial value.  Will be recalculated before drawing image */
 
-let divRmContainerDOMRectwidth;
+let divRmContainerDOMRectwidth: number | undefined;
 
 let roomWidth = 20;  /* initial values */
 
@@ -49,19 +116,19 @@ let blockKeyActions = false; /* keep key inputs from happening */
 
 let isActiveRoomPart = false; /* keep track if the VRC is in an Active Room Part */
 
-let activeRoomPartItem; /* keep track of Node when isActiveRoomPart = true */
+let activeRoomPartItem: PlacedItemRecord | null | undefined; /* keep track of Node when isActiveRoomPart = true */
 
-let roomPartZoomUndoBaselineEntry = null; /* undoArray top captured at zoom-in; undo auto-unzooms once it resurfaces (all in-room edits undone) */
+let roomPartZoomUndoBaselineEntry: unknown = null; /* undoArray top captured at zoom-in; undo auto-unzooms once it resurfaces (all in-room edits undone) */
 
-let activeRoomLength; /* on zoom of a Room Part, keep track of the active Room Length or Room Width */
+let activeRoomLength: number | undefined; /* on zoom of a Room Part, keep track of the active Room Length or Room Width */
 
-let activeRoomWidth;
+let activeRoomWidth: number | undefined;
 
 let activeRoomY = 0;
 
 let activeRoomX = 0;
 
-let activeRoomAbsPoints; /* array of points defining the active room */
+let activeRoomAbsPoints: GeometryPoint[] | undefined; /* array of points defining the active room */
 
 let multiUpdateMode = false;
 
@@ -74,25 +141,25 @@ let trNodesLength = 0; /* Keep track of the active trNodeLength */
 /* Cached at tr.on('transformstart'): does selection contain any Group/CustomItem rect? Gates per-frame refresh*DetailsFromCanvas() calls during rotation. Selection can't change mid-rotation. */
 let _bundleInRotateSelection = false;
 
-let mobileDevice; /* Either 'true' / 'false' as a string */
+let mobileDevice: 'iOS' | 'Android' | 'RoomOS' | 'Tesla' | 'false' | undefined; /* Either 'true' / 'false' as a string */
 
 let windowOuterWidth = window.outerWidth;  //  keep track of outer width/height for room zoom
 
 let windowOuterHeight = window.outerHeight;
 
-let pxLastGridLineY;
+let pxLastGridLineY: number | undefined;
 
 let roomName = '';
 
 let defaultWallHeight = 2.5; /* meters. Overwritten by Wall Height field */
 
-let copyTrNodes = []; /* used to hold a copy of trNodes during manipulation of the tr.nodes() */
+let copyTrNodes: KonvaDrawNode[] = []; /* used to hold a copy of trNodes during manipulation of the tr.nodes() */
 
-let roomObjItemsMap = new Map();  /* keep track of all roomObj.items with a map for faster finding */
+let roomObjItemsMap: Map<string, PlacedItemRecord> = new Map();  /* keep track of all roomObj.items with a map for faster finding */
 
-let canvasNodesMap = new Map();  /* keep track of all Nodes with a corresponding roomObj.items with a map for faster finding */
+let canvasNodesMap: Map<string, KonvaDrawNode | PlacedItemRecord> = new Map();  /* keep track of all Nodes with a corresponding roomObj.items with a map for faster finding */
 
-let allGuideLines = []; /* keep track of all guide-line nodes to delete later */
+let allGuideLines: KonvaDrawNode[] = []; /* keep track of all guide-line nodes to delete later */
 
 const defaultWorkspaceTab = "https://designer.webex.com/#/room/custom"; /* URL for custom rooms. Internal test against "https://prototypes.cisco.com/roomdesigner-007/#/room/custom"; */
 
@@ -102,9 +169,9 @@ const floatingWorkspaceTheme = 'light';
 
 let defaultWorkspaceTestSite = 'https://designer.webex.com/#/room/custom'; /* if the URL is not http://collabexperience.com, then use the test site */
 
-let workspaceWindow; /* window representing the workspace designer window being open */
+let workspaceWindow: Window | null | undefined; /* window representing the workspace designer window being open */
 
-let iFrameWorkspaceWindow; /* Window representing the iframe */
+let iFrameWorkspaceWindow: Window | null | undefined; /* Window representing the iframe */
 
 let firstLoad = true; /* set to false after onLoad is run the first time */
 
@@ -114,19 +181,19 @@ let smallItemsHighlight = false; /* keep track if small items have a highlight *
 
 let sizeToAddOultine = 500; /* mm size to make small items highlighted */
 
-let workspaceDesignerTestUrl; /* used to store workspace designer URL when testing only */
+let workspaceDesignerTestUrl: string | undefined; /* used to store workspace designer URL when testing only */
 
-let toolTipTextTimeout; /* timer used for toolTipText on coverage buttons */
+let toolTipTextTimeout: number | undefined; /* timer used for toolTipText on coverage buttons */
 
-let toolTipTextTimeout2; /* timer used for toolTipText2 on coverage buttons */
+let toolTipTextTimeout2: number | undefined; /* timer used for toolTipText2 on coverage buttons */
 
-let lastSelectedNodePosition; /* keep track of the last node selected, make a structured clone of it to keep track of position */
+let lastSelectedNodePosition: KonvaDrawNode | undefined; /* keep track of the last node selected, make a structured clone of it to keep track of position */
 
-let lastTrNodesWithShading = []; /* keep track of the TR Nodes that have shading */
+let lastTrNodesWithShading: KonvaDrawNode[] = []; /* keep track of the TR Nodes that have shading */
 
-let _alertDialogDontShowKey = null; /* active alertDialog dontShowAgainKey; saved to localStorage on a checked close */
+let _alertDialogDontShowKey: string | null = null; /* active alertDialog dontShowAgainKey; saved to localStorage on a checked close */
 
-let rightClickMenuDialogLastPosition = {}; /* last position of the rightClickMenuDialog when last opened. Used when updating the position. */
+let rightClickMenuDialogLastPosition: Partial<GeometryPoint> = {}; /* last position of the rightClickMenuDialog when last opened. Used when updating the position. */
 
 let isLoadingTemplate = false;  /* used to keep track if a template is loading */
 
@@ -140,13 +207,13 @@ let addressBarUpdate = false;  /* keep track if the address bar querystring has 
 
 let qrCodeButtonsVisible = false;
 
-let onePersonCrop; // values will change when unit changes m * ft/m
+let onePersonCrop: number | undefined; // values will change when unit changes m * ft/m
 
-let twoPersonCrop; // values will change when unit changes m * ft/m
+let twoPersonCrop: number | undefined; // values will change when unit changes m * ft/m
 
-let onePersonZoom;
+let onePersonZoom: number | undefined;
 
-let twoPersonZoom;
+let twoPersonZoom: number | undefined;
 
 let defaultOnePersonCrop = 2.1; // default in meters
 
@@ -163,9 +230,9 @@ const TOUCH_DRAG_MOVE_TOL_PX = 10;     /* >this px before arm => scroll  */
 
 let _touchDragArmed = false;           /* true once long-press timer fires */
 
-let _touchDragTimer = null;            /* setTimeout handle while pending  */
+let _touchDragTimer: number | null = null;            /* setTimeout handle while pending  */
 
-let _touchDragStart = null;            /* { x, y, target } at touchstart   */
+let _touchDragStart: GeometryPoint & { target: EventTarget | null } | null = null;            /* { x, y, target } at touchstart   */
 
 let stage = new Konva.Stage({ container: 'canvasDiv', name: 'theCanvas', id: 'theId' });
 
@@ -183,15 +250,15 @@ const startTime = new Date(Date.now()); /* startTime is for statistics */
 
 const clientTimeStamp = startTime.toUTCString();
 
-let fullShareLink;
+let fullShareLink: string | undefined;
 
-let fullShareLinkCollabExpBase; /* fullSharelink used the full domain and path.  shareLinkCollabExpBase only uses https://collabexperience.com/?x= */
+let fullShareLinkCollabExpBase: string | undefined; /* fullSharelink used the full domain and path.  shareLinkCollabExpBase only uses https://collabexperience.com/?x= */
 
-let _layerUrlEncodeMap = {}; /* maps layerid → URL layer number (20+), rebuilt by createShareableLink() */
+let _layerUrlEncodeMap: Record<string, number> = {}; /* maps layerid → URL layer number (20+), rebuilt by createShareableLink() */
 
-let _groupUrlEncodeMap = {}; /* maps groupid → URL group number (1+), rebuilt by createShareableLink() */
+let _groupUrlEncodeMap: Record<string, number> = {}; /* maps groupid → URL group number (1+), rebuilt by createShareableLink() */
 
-let _customItemUrlEncodeMap = {}; /* maps customitemid → URL customItem number (1+), rebuilt by createShareableLink() */
+let _customItemUrlEncodeMap: Record<string, number> = {}; /* maps customitemid → URL customItem number (1+), rebuilt by createShareableLink() */
 
 /* Synchronous mirror of IDB STORE_CUSTOMITEMS baseIds; reconciled on every write. */
 let lastAction = "load";
@@ -202,97 +269,70 @@ let quickSetupState = 'disabled'; /* QuickSetupState states are changed by progr
 
 let primaryDeviceIsAllInOne = false; /* keep track if the primary device is all in one */
 
-let roomObj = {}; /* used to store the room data in JSON format.  redraw(true) rebuilds the entire room from the roomObj JSON */
+let roomObj: RoomObject = {
+    roomId: createRoomId(),
+    name: '',
+    version,
+    unit: 'feet',
+    room: { roomWidth: 26, roomLength: 20, roomHeight: '' },
+    software: '',
+    authorVersion: '',
+    items: [],
+    trNodes: [],
+    workspace: {
+        removeDefaultWalls: false,
+        addCeiling: false,
+        theme: 'standard'
+    },
+    overlaysVisible: {
+        cameraCoverage: true,
+        displayDistanceCoverage: true,
+        microphoneCoverage: true,
+        gridLines: true,
+        speakerCoverage: true,
+        overlayLabels: false
+    },
+    multiRoomFloorPlanMode: false,
+    layers: getDefaultLayers(),
+    groups: [],
+    customItems: []
+};
 
-roomObj.roomId = createRoomId();
-
-roomObj.name = ''; /* Pre-creating objects now so the order shows up on top in JSON file. */
-
-roomObj.version = version; /* version of Video Room Calculator */
-
-roomObj.unit = 'feet'; /* meters or feet*/
-
-roomObj.room = {};  /* Dimensions of the room and anything specific */
-
-roomObj.room.roomWidth = 26; /* roomWidth default value in feet */
-
-roomObj.room.roomLength = 20; /* roomLength default value in feet */
-
-roomObj.room.roomHeight = ''; /* default value of room is blank*/
-
-roomObj.software = ''; /* mtr or webex. RoomOS = webex */
-
-roomObj.authorVersion = ''; /* field for the author to change version numbers */
-
-roomObj.items = []; /* Flat array of every device in the room. Item categories (videoDevices/chairs/tables/...) are derived on demand via allDeviceTypes[item.data_deviceid].parentGroup — see the parentGroup helpers above. Legacy bucketed shape from older saved files is auto-migrated on read via VRC.migrations.migrateLegacyItemsShape. */
-
-roomObj.trNodes = []; /* These are the selected shape items used for undo / redo. Does not need to be saved in URL */
-
-roomObj.workspace = {}; /* settings used for exporting to the Workspace Designer */
-
-roomObj.overlaysVisible = {};
-
-roomObj.overlaysVisible.cameraCoverage = true;  /* true or false */
-
-roomObj.overlaysVisible.displayDistanceCoverage = true; /* true or false */
-
-roomObj.overlaysVisible.microphoneCoverage = true;  /* true or false */
-
-roomObj.overlaysVisible.gridLines = true; /* true or false */
-
-roomObj.overlaysVisible.speakerCoverage = true;  /* true or false */
-
-roomObj.overlaysVisible.overlayLabels = false; /* true or false */
-
-roomObj.workspace.removeDefaultWalls = false; /* Workspace Designer setting to remove the default wall on export */
-
-roomObj.workspace.addCeiling = false; /* Add a semi-transparent ceiling on export to the Workspace Designer */
-
-roomObj.workspace.theme = 'standard'; /* 'christmas' or 'standard' in the Workspace Designer */
-
-roomObj.multiRoomFloorPlanMode = false; /* sticky design-level flag; when true the design is a multi-room floor plan with MultiRoom (floor overview) and Room (zoomed roomPart) sub-modes. Round-trips via data.vrc.multiRoomFloorPlanMode. */
-
-roomObj.layers = getDefaultLayers();
-
-roomObj.groups = [];
-
-roomObj.customItems = [];
-
-let _lastMultiRoomOverviewMenuState = null; /* last overview state menus were built for; rebuild only when it flips */
+let _lastMultiRoomOverviewMenuState: boolean | null = null; /* last overview state menus were built for; rebuild only when it flips */
 
 /* Snapshot of sibling + rect start positions for member-direct drag follow. */
-let _groupDragSnapshot = null;
+let _groupDragSnapshot: GroupDragSnapshot | null = null;
 
 /* CustomItem drag-follow state (parallels Group drag-follow above). */
-let _customItemDragSnapshot = null;
+let _customItemDragSnapshot: CustomItemDragSnapshot | null = null;
 
 /* Drift detection (opt-in diagnostic via window.VRC.debugDriftDetection). Reports to window.VRC._driftReports[]. Tolerances: 0.5px x/y, 0.01° rotation. */
-let _driftCheckSnapshot = null;
+let _driftCheckSnapshot: BundleDriftSnapshot | null = null;
 
 /* Quick Add palette library cache. Loaded on dialog open, cleared on close. */
-let _customItemQuickAddRecordsCache = [];
+let _customItemQuickAddRecordsCache: Record<string, unknown>[] = [];
 
-let _customItemQuickAddRecordsLoading = null; /* in-flight fetch Promise */
+let _customItemQuickAddRecordsLoading: Promise<Record<string, unknown>[]> | null = null; /* in-flight fetch Promise */
 
 /* Per-baseId debounce timers for maybeAutoSaveCustomItemEdit; 750ms coalesces drag-frame storms into one IDB upsert. */
-const _customItemAutoSaveTimers = new Map();
+const _customItemAutoSaveTimers = new Map<string, number>();
 
 const _CUSTOM_ITEM_AUTO_SAVE_DEBOUNCE_MS = 750;
 
 /* Edit Custom Item dialog (Quick Add ellipsis); cascades Name/Author/Description to every canvas instance with matching baseId on save. */
-let _customItemEditDialogBaseId = null;
+let _customItemEditDialogBaseId: string | null = null;
 
 /* Dim locked-layer nodes to 0.7× original opacity (idempotent via data_lockOpacityApplied). */
 const LAYER_LOCK_OPACITY = 0.7;
 
 const ROOM_PART_GHOST_OPACITY = 0.35;
 
-const ROOM_PART_COVERAGE_PREFIXES = ['audio~', 'speaker~', 'fov~', 'dispDist~'];
+const ROOM_PART_COVERAGE_PREFIXES: readonly string[] = ['audio~', 'speaker~', 'fov~', 'dispDist~'];
 
 /* dialogTextInsert pending-insert state for wdText/vrcText; set by openTextInsertDialog(), consumed/reset by confirmTextInsertFromDialog(). */
-let _pendingTextInsertDeviceid = null;
+let _pendingTextInsertDeviceid: string | null = null;
 
-let _pendingInsertAttrs = null;
+let _pendingInsertAttrs: Record<string, unknown> | null = null;
 
 /* displayCustom AVIXA DISCAS BDM coverage: FV = IH x %EH x 2, CV = max(0, IH + IO) x 1.732; only non-default inputs stored, geometry always derived — formulas and the deliberate ADM omission are documented in CLAUDE.md "Custom Reach Display". */
 const DISCAS_DEFAULT_PERCENT_EL = 3;
@@ -303,11 +343,11 @@ const DISCAS_EYE_SEATED_M = 1.2;         /* AVIXA standard eye levels: 1200mm (4
 
 const DISCAS_EYE_STANDING_M = 1.5;       /* 1500mm (62") standing */
 
-let _discasDialogMode = null;      /* 'insert' | 'edit' */
+let _discasDialogMode: 'insert' | 'edit' | null = null;      /* 'insert' | 'edit' */
 
-let _discasPendingAttrs = null;    /* insert mode: attrs waiting for the dialog */
+let _discasPendingAttrs: Record<string, unknown> | null = null;    /* insert mode: attrs waiting for the dialog */
 
-let _discasEditItemId = null;      /* edit mode: id of the item being edited */
+let _discasEditItemId: string | null = null;      /* edit mode: id of the item being edited */
 
 let _discasConfirmed = false;
 
@@ -322,7 +362,7 @@ const SPKR_DEFAULT_POWER = 2;          /* W continuous — defaults chosen so th
 
 const SPKR_DEFAULT_TARGET_SPL = 76;    /* dB SPL at the farthest listener (speech + headroom) */
 
-let _spkrEditItemId = null;
+let _spkrEditItemId: string | null = null;
 
 window.updateFillSwatch = updateFillSwatch;
 
@@ -338,7 +378,7 @@ let defaultRoomSurfaces = {
 
 roomObj.roomSurfaces = structuredClone(defaultRoomSurfaces);
 
-let unit = roomObj.unit;
+let unit: RoomUnit = roomObj.unit;
 
 let gridToggleState = 'room';
 
@@ -346,9 +386,9 @@ let toggleButtonOnColor = '#4169E1';
 
 let toggleButtonOffColor = '#800000';
 
-let undoArray = [];
+let undoArray: unknown[] = [];
 
-let redoArray = [];
+let redoArray: unknown[] = [];
 
 let priorUndoArrayHasData = false; /* set true at boot iff at least one IndexedDB 'undoEntries' (or legacy-localStorage-migrated) entry holds a roomObj snapshot with non-empty `items`. An empty IDB undo stack OR a stack containing only empty-room boot-push snapshots from prior sessions leaves this false — used to gate the "Reload last design" tile in the new-room dialog so the user is never sent into another empty room. Recomputed by `refinePriorHadData` inside bootHydrateThenOnLoad AFTER the legacy items/overlay migrations run, so the check sees the canonical flat-array `items` shape that `roomObjHasAnyItems` expects. */
 
@@ -356,49 +396,49 @@ let newRoomDialogOpenCount = 0;    /* incremented every time openNewRoomDialog()
 
 let roomLoadedFromXQuery = false;  /* set true when the room was loaded from a `?x=` shareable-link querystring; suppresses the "Reload last design" tile so the user can't accidentally clobber a freshly-shared design with an unrelated previous-session restore */
 
-let itemsOffStageId; /* represents the ID of devices that are not on the stage and not visible to the user. They will not show up in the URL and will be hidden:true in the Workspace Designer.  They are kept during a session in case a room is being resized */
+let itemsOffStageId: string[] | undefined; /* represents the ID of devices that are not on the stage and not visible to the user. They will not show up in the URL and will be hidden:true in the Workspace Designer.  They are kept during a session in case a room is being resized */
 
 /* Subset of itemsOffStageId that a zoomed Room Part still DRAWS: anything outside the room but still on
  * the Room Canvas. Drawn greyed and editable here, exported by the room that owns it. */
-let roomPartCanvasOnlyIds = [];
+let roomPartCanvasOnlyIds: string[] = [];
 
 /* What the last pass actually greyed, so an item that stops being canvas-only can be brought back to
  * full opacity. Without it the grey would be one-way and would stop meaning "not exported from here". */
-let roomPartGhostedIds = [];
+let roomPartGhostedIds: string[] = [];
 
 let maxUndoArrayLength = 100; /* Undo amount in active memory.  Local storage will be less. */
 
-let undoArrayTimer; /* timer pepare for saving to the undoArray so that undoArray entries are limited */
+let undoArrayTimer: ReturnType<typeof setTimeout> | undefined; /* timer pepare for saving to the undoArray so that undoArray entries are limited */
 
 let undoArrayTimeDelta = 500; /* ms between saves to undoArray after changes to roomObj */
 
 let touchConsecutiveCount = 0; /* Holds consecutive tapping to zoom out on mobile devices when stuck on the canvas.  Needed if user zooms web page on canvas. Ignored on RoomOS and non-touch devices. */
 
-let touchConsectiveCoutTimer; /* timer to hold consective taps */
+let touchConsectiveCoutTimer: number | undefined; /* timer to hold consective taps */
 
-let rotateResetTrNodeTimer; /* Timer to reset the tr node after rotation. The tr node does not like items moved manually, so detach nodes first, then reattach after change. */
+let rotateResetTrNodeTimer: number | undefined; /* Timer to reset the tr node after rotation. The tr node does not like items moved manually, so detach nodes first, then reattach after change. */
 
-let defaultWallHighlightTimer; /* timer to make sure default walls highlight gets turned of */
+let defaultWallHighlightTimer: number | undefined; /* timer to make sure default walls highlight gets turned of */
 
-let highlightedSelectNodeTimer; /* when cameras or other objects are highlighted, this insures it gets turned off */
+let highlightedSelectNodeTimer: number | undefined; /* when cameras or other objects are highlighted, this insures it gets turned off */
 
-let rightClickTouchTimer; /* timer to allow for right click menu on touch */
+let rightClickTouchTimer: number | undefined; /* timer to allow for right click menu on touch */
 
 let rightClickTouchTimerDelta = 1500;
 
-let characterLimitWarningTimer; /* timer for how long before showing the */
+let characterLimitWarningTimer: number | undefined; /* timer for how long before showing the */
 
 let characterLimitWarningShow = true;
 
-let vpnTestTimer; /* time to see if the VPN is working */
+let vpnTestTimer: number | undefined; /* time to see if the VPN is working */
 
-let postMessageToWorkspaceTimer; /* timer to wait until postingMessage to workspace designer */
+let postMessageToWorkspaceTimer: number | undefined; /* timer to wait until postingMessage to workspace designer */
 
 let currentDefaultWall = 'leftwall'; /* 'leftwall', 'rightwall', 'videowall', backwall' */
 
-let stageOriginalWidth;
+let stageOriginalWidth: number | undefined;
 
-let stageOriginalLength;
+let stageOriginalLength: number | undefined;
 
 let stageOriginalset = false;
 
@@ -450,7 +490,7 @@ let simplePathEditorId = ''; /* keep track of id of node being edited in polyBui
 
 let isWallWriterOn2 = false;
 
-let wallBuilderWritingState = 'none'; /* none, firstNode, writing */
+let wallBuilderWritingState: WallBuilderState = 'none'; /* none, firstNode, writing */
 
 let isWallWriterWriting = false;
 
@@ -460,17 +500,13 @@ let movingBackgroundImage = false; /* Keeps state if moving background image */
 
 let isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 
-let scrollContainer = document.getElementById('scroll-container');
+let scrollContainer = requiredRuntimeElement('scroll-container');
 
 /* mm - displayDepth, DisplayHeight, displayWidth, diagonalInches are used as a ratio to determine size of display based on diagonal inches */
-const { displayDepth, displayHeight, displayWidth, displayDepth_2, displayHeight_2, displayWidth_2, diagonalInches, displayDepth21_9, displayHeight21_9, displayWidth21_9, displayDepth21_9_2, displayHeight21_9_2, displayWidth21_9_2, diagonalInches21_9 } = window.VRC.items.displayMetrics;
+const { displayDepth, displayHeight, displayWidth, displayDepth_2, displayHeight_2, displayWidth_2, diagonalInches, displayDepth21_9, displayHeight21_9, displayWidth21_9, displayDepth21_9_2, displayHeight21_9_2, displayWidth21_9_2, diagonalInches21_9 } = window.VRC.items.displayMetrics!;
 
 /*************************************************/
-let canvasPixel = {};
-
-canvasPixel.x = 0;
-
-canvasPixel.y = 0;
+let canvasPixel = { x: 0, y: 0 };
 
 /* Workspace Designer keys — data lives in js/items/workspaceKey.js. */
 const workspaceKey = window.VRC.workspaceKey;
@@ -488,8 +524,8 @@ let layerSelectionBox = new Konva.Layer({
 let clipShadingBorder = {  /* Outside of the border/wall guidance is feature are not used */
     x: pxOffset,
     y: pyOffset,
-    width: activeRoomLength * scale,
-    height: activeRoomWidth * scale,
+    width: Number(activeRoomLength) * scale,
+    height: Number(activeRoomWidth) * scale,
 }
 
 let microphoneCoverage = new Konva.Group({
@@ -578,7 +614,7 @@ let groupRoomPartWallsPreview = new Konva.Group({
     listening: false,
 })
 
-let windowPatternImage = null; /* cached wallWindowBackground image for window-wall preview fill */
+let windowPatternImage: HTMLImageElement | null = null; /* cached wallWindowBackground image for window-wall preview fill */
 
 let allNodeShapeGroups = [groupRooms, groupBoxes, groupTouchPanels, groupSpeakers, groupDisplays, groupStageFloors, groupTables, groupChairs, groupMicrophones, groupVideoDevices];
 
@@ -605,7 +641,7 @@ let txtAttribution = new Konva.Text(
 )
 
 /* create a background image floorplan  to load */
-let backgroundImageFloor = new Image();
+let backgroundImageFloor: HTMLImageElement = new Image();
 
 if (localStorage.getItem('testNew') === 'true') {
     testNew = true;
@@ -878,15 +914,15 @@ newCornerNode.hide();
 
 let snapToWallEnabled = true; /* Wall Builder: snap new walls to existing walls */
 
-let wallBuilderSnapPoint = null; /* {x,y,mode} canvas-pixel snap target while drawing, or null */
+let wallBuilderSnapPoint: WallBuilderSnapPoint | null = null; /* {x,y,mode} canvas-pixel snap target while drawing, or null */
 
-let wallBuilderStartSnap = null; /* 'end'-mode snap captured when a chain's FIRST node lands on an existing wall end; drives the start miter while drawing that first segment */
+let wallBuilderStartSnap: WallBuilderSnapPoint | null = null; /* 'end'-mode snap captured when a chain's FIRST node lands on an existing wall end; drives the start miter while drawing that first segment */
 
-let lastInsertedWallId = null; /* id of the most recently drawn wall; excluded from snapping */
+let lastInsertedWallId: string | null = null; /* id of the most recently drawn wall; excluded from snapping */
 
-let wallBuilderCreatedWallIds = [];
+let wallBuilderCreatedWallIds: string[] = [];
 
-let wallBuilderCreatedWallStates = [];
+let wallBuilderCreatedWallStates: WallBuilderSnapshot[] = [];
 
 let wallSnapRect = new Konva.Rect({
     width: 20,
@@ -957,11 +993,11 @@ registerWallBuilderPointerHandlers();
 registerPolygonBuilderPointerHandlers();
 
 /* polyRoom vertex-edit mode (floor overview only) — see CLAUDE.md "polyRoom Point Editing". */
-let polyRoomEditNodeId = null;
+let polyRoomEditNodeId: string | null = null;
 
 let _polyRoomEditSuppressed = false;
 
-let _polyRoomEditPreDragPoints = null;
+let _polyRoomEditPreDragPoints: number[] | null = null;
 
 const POLYROOM_EDIT_CIRCLE_NAME = 'polyRoomEditCircle';
 
@@ -974,7 +1010,7 @@ const POLYROOM_EDIT_RADIUS_HOVER = 8;
 document.addEventListener('pointerdown', function polyRoomEditOutsideClick(ev) {
     if (!polyRoomEditNodeId) return;
     const container = document.getElementById('ContainerRoomSvg');
-    if (container && container.contains(ev.target)) return;
+    if (container && ev.target instanceof Node && container.contains(ev.target)) return;
     _polyRoomEditSuppressed = true;
     removePolyRoomEditPoints();
 }, true);
@@ -1007,7 +1043,7 @@ layerSelectionBox.add(panRectangle);
 
 layerSelectionBox.add(select2PointsRect);
 
-document.getElementById('lblVersion').innerText = version +
+requiredRuntimeElement('lblVersion').innerText = version +
     ((typeof BUILD_VERSION !== 'undefined' && BUILD_VERSION) ? ' build ' + BUILD_VERSION : '');
 
 const { categories: { videoDevices, microphones, chairs, tables, displays, stageFloors, boxes, rooms },
@@ -1025,52 +1061,32 @@ addOnNumberInputListener();
 
 setMouseEventListeners();
 
-let mouse = {}; /* mouse.x .y position pixels */
+let mouse = { x: 0, y: 0 }; /* mouse.x .y position pixels */
 
-mouse.x = 0;
+let mouseUnit = { x: 0, y: 0 }; /* mouseUnit.x .y are the position on the canvas in feet or meters, properly updated for scale and zoom */
 
-mouse.y = 0;
+let quickAddMouse = { x: 0, y: 0 }; /* keep track of where the mouse was when initiating the toggleQuickAdd() */
 
-let mouseUnit = {}; /* mouseUnit.x .y are the position on the canvas in feet or meters, properly updated for scale and zoom */
-
-mouseUnit.x = 0;
-
-mouseUnit.y = 0;
-
-let quickAddMouse = {}; /* keep track of where the mouse was when initiating the toggleQuickAdd() */
-
-quickAddMouse.x = 0;
-
-quickAddMouse.y = 0;
-
-let resizeWindowTimer;
+let resizeWindowTimer: number | undefined;
 
 windowResizeEvent(); /* initialize first time */
 
-let scrollContDim = {};
-
-scrollContDim.width = 0;
-
-scrollContDim.height = 0;
-
-scrollContDim.rectWidth = 0;
-
-scrollContDim.rectHeight = 0;
+let scrollContDim = { width: 0, height: 0, rectWidth: 0, rectHeight: 0 };
 
 /* #shareLinkCopiedBanner: 3s toast below Save dialog share button; re-click resets timer. */
-let _shareLinkBannerHideTimer = null;
+let _shareLinkBannerHideTimer: number | null = null;
 
 /* templates.js is eager-loaded, so populateTemplates() runs synchronously. Single-flight guard; returns a Promise for the existing .then(syncReloadLastDesignButton) callsite. */
-let _templatesPopulationPromise = null;
+let _templatesPopulationPromise: Promise<void> | null = null;
 
 /* WD color → #RRGGBB (hex or CSS name via getComputedStyle); cached. */
 let _namedColorToHexCache = new Map();
 
-const downloadPNG = document.querySelector('#downloadPNG');
+const downloadPNG = requiredRuntimeElement('downloadPNG');
 
 downloadPNG.addEventListener('click', downloadCanvasPNG);
 
-const downloadTransPNG = document.querySelector('#downloadTransPNG');
+const downloadTransPNG = requiredRuntimeElement('downloadTransPNG');
 
 downloadTransPNG.addEventListener('click', downloadCanvasTransPNG);
 
@@ -1079,7 +1095,7 @@ let _activeEquipmentCategory = 'Cameras';
 
 let _equipmentScrollProgrammatic = false;
 
-let _equipmentScrollProgrammaticTimer = null;
+let _equipmentScrollProgrammaticTimer: number | null = null;
 
 initEquipmentCategoryPills();
 
@@ -1109,10 +1125,10 @@ if (typeof populateCustomItemsMenuContainer === 'function') {
 let dialogPointerDownOnBackdrop = false;
 
 document.addEventListener('pointerdown', (e) => {
-    dialogPointerDownOnBackdrop = e.target.tagName === 'DIALOG';
+    dialogPointerDownOnBackdrop = e.target instanceof HTMLDialogElement;
 }, true);
 
-let canvasClipBoard = {};
+let canvasClipBoard: Partial<CanvasClipboard> = {};
 
 /* allow copying items between tabs / windows of the same browsers */
 window.addEventListener("storage", loadLastCopyItem);
@@ -1120,7 +1136,9 @@ window.addEventListener("storage", loadLastCopyItem);
 loadLastCopyItem();
 
 /* update once labels are created */
-document.getElementById('btnLabelToggle').disabled = true;
+const labelToggle = requiredRuntimeElement('btnLabelToggle');
+if (!(labelToggle instanceof HTMLButtonElement)) throw new Error('Expected #btnLabelToggle to be a button');
+labelToggle.disabled = true;
 
 let selectionRectangle = new Konva.Rect({
     fill: 'rgba(0, 110, 255, 0.3)',
@@ -1146,7 +1164,7 @@ const LABEL_TAG_STROKE_RATIO = 1 / 16;   /* 0.0625 */
 
 const LABEL_TAG_CORNER_RATIO = 6 / 16;   /* 0.375 */
 
-let timerMenuHoverButton;
+let timerMenuHoverButton: number | undefined;
 
 let hoverTimeMenuButtons = 1000;
 
@@ -1156,7 +1174,7 @@ addButtonListeners();
 
 let defaultOpacity = 0.3; /* used to store the default opacity of the device */
 
-dragElement(document.getElementById('floatingWorkspace'));
+dragElement(requiredRuntimeElement('floatingWorkspace'));
 
 /* Room Part tolerances, all held in METERS so a feet/meters switch never changes what a saved value means.
  * Every one of these was a hardcoded constant; the Settings panel's "Room Part wall tolerance" popover
@@ -1213,22 +1231,22 @@ const ROOM_PART_EDGE_DEVICES = ['wallStd', 'wallGlass', 'wallWindow', 'wallCusto
 
 let count = 0;
 
-let draggedElementId;
+let draggedElementId: string | undefined;
 
-let draggedElement;
+let draggedElement: Element | undefined;
 
-let tempClass; /* used for Safari.  When dragStart, remove the class on the target item, then add back in on drop. */
+let tempClass: string | undefined; /* used for Safari.  When dragStart, remove the class on the target item, then add back in on drop. */
 
 /* Safari does not report the correct X, Y coord at the end of an HTML ondragend event, but does giver correct X, Y for dragevent
  therefore use last known dragevent X,Y */
-let dragClientX;
+let dragClientX: number | undefined;
 
-let dragClientY;
+let dragClientY: number | undefined;
 
 /* Set 'large-container' to stage width/height.  It will get larger when there is a scrollbar. */
-document.getElementById("large-container").style.width = stage.width() + 'px';
+requiredRuntimeElement("large-container").style.width = stage.width() + 'px';
 
-document.getElementById("large-container").style.height = stage.height() + 'px';
+requiredRuntimeElement("large-container").style.height = stage.height() + 'px';
 
 scrollContainer.addEventListener('scroll', repositionStage);
 
@@ -1250,9 +1268,9 @@ window.addEventListener('resize', updateAllScrollHints);
 /* Shared per-URL HTMLImageElement cache: many canvas items reuse the same device art, so each
  * source is decoded once instead of one Image element per node. Callbacks always fire async
  * (microtask when already loaded) so caller ordering matches the old per-item onload timing. */
-const _imageElementCache = new Map();
+const _imageElementCache: Map<string, HTMLImageElement> = new Map();
 
-const _highlightImageDataUrlCache = new Map();
+const _highlightImageDataUrlCache: Map<string, string> = new Map();
 
 if (isCacheImages) {
     preLoadTopImages();
@@ -1261,13 +1279,13 @@ if (isCacheImages) {
 /* On-demand script loading (e.g. QR code, only needed for RoomOS). */
 
 /* Map of src → Promise so each script loads at most once (repeat calls return the original promise, no second <script> tag). */
-const _loadedScripts = new Map();
+const _loadedScripts: Map<string, Promise<string>> = new Map();
 
 /* Backward-compatible alias (old name still used in places / external test snippets). Remove after the Phase 3 module split. */
 const setExternalScripts = loadScriptOnce;
 
 /* Debug performance overlay (top-right, ?debug=1 or localStorage.debug==='true'): reports fps, item count, Konva node count. See notes/TECH_NOTES.md. */
-const _debug = {
+const _debug: DebugOverlayState = {
     enabled: false,
     overlayEl: null,
     frames: 0,
@@ -1335,16 +1353,16 @@ const WALL_CHAIRS_IMAGE_CONFIG = {
 
 /* Lazy HTMLImageElement cache for chair glyphs, one slot per data_deviceid (decode once per page; reused by every
  * layoutWallChairsChildren() rebuild). Sources documented in WALL_CHAIRS_IMAGE_CONFIG above. */
-const _wallChairsImageCache = new Map(); /* deviceId -> HTMLImageElement */
+const _wallChairsImageCache = new Map<string, HTMLImageElement>(); /* deviceId -> HTMLImageElement */
 
-const _wallChairsImagePending = new Map(); /* deviceId -> Array<callback> */
+const _wallChairsImagePending = new Map<string, Array<(image: HTMLImageElement) => void>>(); /* deviceId -> Array<callback> */
 
 /* Build/rebuild a wallChairs Konva.Group's children: one transparent bg Rect spanning full bounds (stable Transformer
  * bbox + clicks in gaps still select the row) plus N Konva.Image chair slots at a CONSTANT DEFAULT_CHAIR_DEPTH ×
  * DEFAULT_CHAIR_SPACING footprint (spacing < footprint overlaps, > gaps; width/glyph never distort). Slot count matches
  * expandChairs() so canvas == export. Destroy-and-rebuild every call (cheap: small count, bitmap cached module-level). */
 /* ---- Room Kit EQX composite render ---- */
-let _eqxDisplayOverlayImage = null;
+let _eqxDisplayOverlayImage: HTMLImageElement | null = null;
 
 /* Map a wallChairs-family row's data_deviceid to the standalone-chair id each member emits on WD/DXF/xConfig export
  * (those defs supply workspaceKey + DXF block). Picking the id here is the only knob a new Row-of-X variant needs. */
@@ -1354,7 +1372,7 @@ const EXPANDED_CHAIR_DEVICE_FOR_ROW = {
     'wallChairsStool': { id: 'chairHigh', name: 'Stool Chair' },
 };
 
-const rotatePoint = ({ x, y }, rad) => {
+const rotatePoint = ({ x, y }: GeometryPoint, rad: number): GeometryPoint => {
     const rcos = Math.cos(rad);
     const rsin = Math.sin(rad);
     return { x: x * rcos - y * rsin, y: y * rcos + x * rsin };
@@ -1369,10 +1387,10 @@ document.addEventListener('keyup', onKeyUp);
 registerFloorPlanUpload();
 
 /* "Recent Floor Plans" library (IDB-backed): prior floor plans as Blobs, shown via a thumbnail dialog. A button (not <select>, which wouldn't re-fire `change`) opens it; object URLs are revoked on close. */
-let _recentFloorPlansActiveObjectUrls = [];
+let _recentFloorPlansActiveObjectUrls: string[] = [];
 
 /* Floor-plan picker: if the IDB record has a saved scale, prompt fit-vs-saved via dialogFloorPlanScaleChoice, else auto-fit. Pick is stashed here between applyFloorPlanFromLibrary() and loadPickedFloorPlanWithScaleChoice(). */
-let _pendingFloorPlanPick = null;
+let _pendingFloorPlanPick: FloorPlanLibraryPick | null = null;
 
 /* Hook dialog close → revoke blob: URLs. */
 (function wireRecentFloorPlansDialogClose() {
@@ -1407,7 +1425,8 @@ if (containerInputsEl) {
 
 registerFloorPlanPaste();
 
-const fileJsonUpload = document.getElementById('fileUpload');
+const fileJsonUpload = requiredRuntimeElement('fileUpload');
+if (!(fileJsonUpload instanceof HTMLInputElement)) throw new Error('Expected #fileUpload to be an input');
 
 registerRoomFileUpload();
 
@@ -1419,7 +1438,6 @@ addDefaultsToWorkspaceObj();
 window.VRC = window.VRC || {};
 
 window.VRC.roomFile = window.VRC.roomFile || {};
-
 window.VRC.roomFile.buildRoomObjJsonPayload = buildRoomObjJsonPayload;
 
 tooltipTitleHover();
@@ -1439,12 +1457,12 @@ const ITEM_ACTIONS_MENU_ID = 'itemActionsMenu';
 
 window.addEventListener('touchstart', (e) => {
     const touch = e.touches[0]; // Get the first touch point
-    logMouseMovements(touch);
+    if (touch) logMouseMovements(touch);
 });
 
 window.addEventListener('touchstart', (e) => {
     const touch = e.touches[0]; // Get the first touch point
-    logMouseMovements(touch);
+    if (touch) logMouseMovements(touch);
 });
 
 window.addEventListener('touchmove', (e) => {
@@ -1454,7 +1472,7 @@ window.addEventListener('touchmove', (e) => {
 document.addEventListener('pointerdown', event => {
 
     const rightClickMenu = document.getElementById(rightClickMenuDialogId);
-    if (rightClickMenu && !rightClickMenu.contains(event.target) && event.target) {
+    if (rightClickMenu && event.target instanceof Node && !rightClickMenu.contains(event.target)) {
         closeRightClickMenu();
     }
 
@@ -1466,7 +1484,7 @@ document.addEventListener('pointerdown', event => {
 document.addEventListener('pointerdown', event => {
 
     const quickDialog = document.getElementById('dialogQuickAdd');
-    if (quickDialog && quickDialog.style.display === 'flex' && !quickDialog.contains(event.target)) {
+    if (quickDialog && quickDialog.style.display === 'flex' && event.target instanceof Node && !quickDialog.contains(event.target)) {
         toggleQuickAdd(false);
     }
 
@@ -1477,7 +1495,7 @@ registerSaveMenuControls();
 /* ================================================================ */
 /* Split View Panel — state, constants, and all functions           */
 /* ================================================================ */
-var splitViewState = {
+var splitViewState: SplitViewRuntimeState = {
     isActive: false,
     isDragging: false,
     rightWidthPct: 0,
