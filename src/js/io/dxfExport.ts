@@ -333,7 +333,7 @@ async function exportDxfFile() {
             /* Rectangle (data_role.index===1) or rect + half-circle on the -Y end (radius = width/2; Konva puts the rounded end at bbox bottom → -Y in CAD). */
             const halfW = widthM / 2;
             let halfH = heightM / 2;
-            const isRect = isUploadedJsonRecord(item.data_role) && item.data_role.index === 1;
+            const isRect = isRecord(item.data_role) && item.data_role.index === 1;
             let local: DxfPoint[];
             if (isRect) {
                 local = [[-halfW, -halfH], [halfW, -halfH], [halfW, halfH], [-halfW, halfH]];
@@ -407,7 +407,7 @@ async function exportDxfFile() {
 
     /* A walled boxRoomPart exports its default walls as 4 wall rects on the OUTSIDE of the part, each on the layer its data_roomSurfaces type names. Mirror of the WD export's VRC.io.workspaceDesignerExportChildren.pushRoomPartDefaultWalls; polyRoom parts have hand-drawn walls, so only boxRoomPart gets these. */
     function emitRoomPartDefaultWalls(part: PlacedItemRecord) {
-        if (isUploadedJsonRecord(part.data_workspace) && part.data_workspace.removeDefaultWalls) return;
+        if (isRecord(part.data_workspace) && part.data_workspace.removeDefaultWalls) return;
         if (!(Number(part.width) > 0) || !(Number(part.height) > 0)) return;
         const t = WALL_THICKNESS_M;
         const w = toM(part.width);
@@ -415,7 +415,7 @@ async function exportDxfFile() {
         const tlxM = toM(part.x);
         const tlyM = toM(part.y);
         const rotDeg = Number(part.rotation || 0);
-        const surfaces = isUploadedJsonRecord(part.data_roomSurfaces) ? part.data_roomSurfaces : {};
+        const surfaces = isRecord(part.data_roomSurfaces) ? part.data_roomSurfaces : {};
         const typeToDevice: Record<string, string> = { regular: 'wallStd', glass: 'wallGlass', window: 'wallWindow' };
         const localRects: Record<string, [number, number, number, number]> = {
             videowall: [-t, -t, w + t, 0],
@@ -425,7 +425,7 @@ async function exportDxfFile() {
         };
         Object.keys(localRects).forEach(wallName => {
             const surface = surfaces[wallName];
-            const type = isUploadedJsonRecord(surface) && typeof surface.type === 'string' ? surface.type : '';
+            const type = isRecord(surface) && typeof surface.type === 'string' ? surface.type : '';
             const wallShadow: PlacedItemRecord = { id: wallName, data_deviceid: typeToDevice[type] || 'wallStd' };
             if (part.data_layerId) wallShadow.data_layerId = part.data_layerId;
             const wallLayerName = layerNameForItem(wallShadow, 'tables');
@@ -485,7 +485,7 @@ async function exportDxfFile() {
         let json: unknown;
         try { json = JSON.parse(typeof item.data_labelField === 'string' ? item.data_labelField : '{}'); }
         catch (_) { return; }
-        if (!isUploadedJsonRecord(json) || typeof json.path !== 'string' || !json.path) return;
+        if (!isRecord(json) || typeof json.path !== 'string' || !json.path) return;
         const path = json.path;
         /* Path coords are METERS whatever the room unit (the canvas scales them by pixels-per-meter), so no unit conversion here — applying unitToM shrank every shape 3.28x in feet rooms. A stored scale is the WD-style [x, y, z] triple; the canvas reads elements 0 and 2, so this does too. */
         const scaleArr = Array.isArray(json.scale) ? json.scale : null;

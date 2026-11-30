@@ -94,6 +94,8 @@ migration rollout the worker retains cached Path Editor, Window Editor, and
 DXF scripts for tabs that still request their previous URLs.
 
 See [notes/MODULE_MAP.md](notes/MODULE_MAP.md) for the script order and module owners.
+Required editor controls use `requireElement()` from `src/js/util/browser.ts`.
+Format and editor code share the record guard in `src/js/util/values.ts`.
 Workspace Designer import checks position and rotation before resetting the
 active room and stages the imported snapshot in `src/js/io/workspaceDesignerImport.ts`.
 `src/js/io/workspaceDesignerBridge.ts` applies the result and owns preview messaging.

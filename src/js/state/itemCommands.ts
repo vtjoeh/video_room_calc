@@ -1,11 +1,5 @@
 /* Insert, edit, delete, select and rotate placed items. */
 
-function requireItemCommandElement<T extends HTMLElement>(id: string, type: new() => T): T {
-    const element = document.getElementById(id);
-    if (!(element instanceof type)) throw new Error(`Unexpected element #${id}`);
-    return element;
-}
-
 function addItemToRoomObj(attrs: PlacedItemRecord) {
     if ('x' in attrs && 'y' in attrs && 'id' in attrs && 'data_deviceid' in attrs) {
         roomObj.items.push(attrs);
@@ -213,25 +207,25 @@ function updateMultipleItems() {
 
 
 
-    let width = requireItemCommandElement('itemWidth2', HTMLInputElement).value;
-    let height = requireItemCommandElement('itemLength2', HTMLInputElement).value;
-    let x = requireItemCommandElement('itemX2', HTMLInputElement).value;
-    let y = requireItemCommandElement('itemY2', HTMLInputElement).value;
-    let labelField = requireItemCommandElement('labelField2', HTMLInputElement).value;
+    let width = requireElement('itemWidth2', HTMLInputElement).value;
+    let height = requireElement('itemLength2', HTMLInputElement).value;
+    let x = requireElement('itemX2', HTMLInputElement).value;
+    let y = requireElement('itemY2', HTMLInputElement).value;
+    let labelField = requireElement('labelField2', HTMLInputElement).value;
 
-    const rotation = requireItemCommandElement('itemRotation2', HTMLInputElement).value;
+    const rotation = requireElement('itemRotation2', HTMLInputElement).value;
 
-    let data_vHeight = requireItemCommandElement('itemVheight2', HTMLInputElement).value;
+    let data_vHeight = requireElement('itemVheight2', HTMLInputElement).value;
 
-    let data_labelField = DOMPurify.sanitize(requireItemCommandElement('labelField2', HTMLInputElement).value);
+    let data_labelField = DOMPurify.sanitize(requireElement('labelField2', HTMLInputElement).value);
 
-    let data_zPosition = requireItemCommandElement('itemZposition2', HTMLInputElement).value;
+    let data_zPosition = requireElement('itemZposition2', HTMLInputElement).value;
 
-    requireItemCommandElement('btnMultiUpdateItemId', HTMLInputElement).disabled = true;
+    requireElement('btnMultiUpdateItemId', HTMLInputElement).disabled = true;
 
 
     setTimeout(() => {
-        requireItemCommandElement('btnMultiUpdateItemId', HTMLInputElement).disabled = false;
+        requireElement('btnMultiUpdateItemId', HTMLInputElement).disabled = false;
 
     }, 700);
 
@@ -388,14 +382,14 @@ function updateMultipleItems() {
     canvasToJson();
 
     if (data_labelField === '{}') {
-        requireItemCommandElement('labelField2', HTMLInputElement).value = '';
+        requireElement('labelField2', HTMLInputElement).value = '';
     }
 
 }
 
 /* Item is updated after clicking Update item on web page from Details tab */
 function updateItem() {
-    const __detailsItemId = requireItemCommandElement('itemId', HTMLElement).innerText;
+    const __detailsItemId = requireElement('itemId', HTMLElement).innerText;
 
     /* Zoomed into a roomPart the Details panel can still hold that part with stale FLOOR-frame values; rebuilding from them re-materializes the part offset inside the zoomed view. */
     if (isActiveRoomPart) {
@@ -419,17 +413,17 @@ function updateItem() {
         return;
     }
 
-    let parentGroup: string | undefined = requireItemCommandElement('itemGroup', HTMLElement).innerText;
+    let parentGroup: string | undefined = requireElement('itemGroup', HTMLElement).innerText;
     if (!parentGroup) {
         console.info('parentGroup for itemUpdate not found');
         return; /* if itemGroup/parent group not found on the webpage, exit out */
     }
-    let width = Number(requireItemCommandElement('itemWidth', HTMLInputElement).value);
-    let height = Number(requireItemCommandElement('itemLength', HTMLInputElement).value);
+    let width = Number(requireElement('itemWidth', HTMLInputElement).value);
+    let height = Number(requireElement('itemLength', HTMLInputElement).value);
 
     /* cone: Width/Length inputs are relabelled Radius/Radius2. Radius = radius1 (item.width = 2*radius1); Radius2 stored raw on data_radius2; height forced to width below. */
     let data_radius2: number | string = '';
-    if (requireItemCommandElement('itemName', HTMLSelectElement).value === 'cone') {
+    if (requireElement('itemName', HTMLSelectElement).value === 'cone') {
         width = width * 2;
         height = width;
         const __r2In = document.querySelector<HTMLInputElement>('#itemRadius2');
@@ -441,7 +435,7 @@ function updateItem() {
     let data_gridLength: number | string = '';
     let data_firstGridWidth: number | string = '';
     let data_firstGridLength: number | string = '';
-    if (requireItemCommandElement('itemName', HTMLSelectElement).value === 'ceilingGrid') {
+    if (requireElement('itemName', HTMLSelectElement).value === 'ceilingGrid') {
         const __gwIn = document.querySelector<HTMLInputElement>('#itemGridWidth');
         const __glIn = document.querySelector<HTMLInputElement>('#itemGridLength');
         const __fgwIn = document.querySelector<HTMLInputElement>('#itemFirstGridWidth');
@@ -455,7 +449,7 @@ function updateItem() {
     /* wallCustomWindow: Window Editor writes its result into the hidden #customWindowsData
      * field (current unit already) before calling updateItem(); written to item.data_customWindows below. */
     let data_customWindows: unknown[] | null = null;
-    if (requireItemCommandElement('itemName', HTMLSelectElement).value === 'wallCustomWindow') {
+    if (requireElement('itemName', HTMLSelectElement).value === 'wallCustomWindow') {
         const __cwIn = document.querySelector<HTMLInputElement>('#customWindowsData');
         if (__cwIn) {
             try {
@@ -466,47 +460,47 @@ function updateItem() {
             }
         }
     }
-    let data_diagonalInches = requireItemCommandElement('itemDiagonalTv', HTMLInputElement).value;
-    let x = Number(requireItemCommandElement('itemX', HTMLInputElement).value);
-    let y = Number(requireItemCommandElement('itemY', HTMLInputElement).value);
+    let data_diagonalInches = requireElement('itemDiagonalTv', HTMLInputElement).value;
+    let x = Number(requireElement('itemX', HTMLInputElement).value);
+    let y = Number(requireElement('itemY', HTMLInputElement).value);
 
 
-    let rotation = Number(requireItemCommandElement('itemRotation', HTMLInputElement).value);
+    let rotation = Number(requireElement('itemRotation', HTMLInputElement).value);
     rotation = normalizeDegree(rotation);
 
-    let data_zPosition = Number(requireItemCommandElement('itemZposition', HTMLInputElement).value);
+    let data_zPosition = Number(requireElement('itemZposition', HTMLInputElement).value);
 
-    let data_tilt = Number(requireItemCommandElement('itemTilt', HTMLInputElement).value);
+    let data_tilt = Number(requireElement('itemTilt', HTMLInputElement).value);
     data_tilt = normalizeDegree(data_tilt);
 
-    let data_slant = Number(requireItemCommandElement('itemSlant', HTMLInputElement).value);
+    let data_slant = Number(requireElement('itemSlant', HTMLInputElement).value);
     data_slant = normalizeDegree(data_slant);
 
-    let data_vHeight = Number(requireItemCommandElement('itemVheight', HTMLInputElement).value);
+    let data_vHeight = Number(requireElement('itemVheight', HTMLInputElement).value);
 
-    let id = requireItemCommandElement('itemId', HTMLElement).innerText;
+    let id = requireElement('itemId', HTMLElement).innerText;
 
-    let data_deviceid = requireItemCommandElement('itemName', HTMLSelectElement).value;
+    let data_deviceid = requireElement('itemName', HTMLSelectElement).value;
 
 
-    let tblRectRadius = requireItemCommandElement('tblRectRadius', HTMLInputElement).value;
+    let tblRectRadius = requireElement('tblRectRadius', HTMLInputElement).value;
 
-    let tblRectRadiusRight = requireItemCommandElement('tblRectRadiusRight', HTMLInputElement).value;
+    let tblRectRadiusRight = requireElement('tblRectRadiusRight', HTMLInputElement).value;
 
-    let data_labelField = DOMPurify.sanitize(requireItemCommandElement('labelField', HTMLInputElement).value);
+    let data_labelField = DOMPurify.sanitize(requireElement('labelField', HTMLInputElement).value);
 
-    let data_trapNarrowWidth: string | number = requireItemCommandElement('trapNarrowWidth', HTMLInputElement).value;
+    let data_trapNarrowWidth: string | number = requireElement('trapNarrowWidth', HTMLInputElement).value;
 
     /* wallChairs chair-center spacing; empty input ⇒ delete override, fall back to default at render. */
     let data_chairSpacing = document.querySelector<HTMLInputElement>('#itemChairSpacing')
-        ? requireItemCommandElement('itemChairSpacing', HTMLInputElement).value
+        ? requireElement('itemChairSpacing', HTMLInputElement).value
         : '';
 
     /* Make the button disabled for a short time.  Pushing the button too fast too many times creates an issue where Canvas data is lost */
-    requireItemCommandElement('btnUpdateItemId', HTMLInputElement).disabled = true;
+    requireElement('btnUpdateItemId', HTMLInputElement).disabled = true;
 
     setTimeout(() => {
-        requireItemCommandElement('btnUpdateItemId', HTMLInputElement).disabled = false;
+        requireElement('btnUpdateItemId', HTMLInputElement).disabled = false;
 
     }, 700);
 
@@ -631,27 +625,27 @@ function updateItem() {
             else delete item.data_aspectRatio;
         }
 
-        if (requireItemCommandElement('drpRole', HTMLSelectElement).options.length > 0) {
+        if (requireElement('drpRole', HTMLSelectElement).options.length > 0) {
 
             item.data_role = {
-                value: requireItemCommandElement('drpRole', HTMLSelectElement).value,
-                index: requireItemCommandElement('drpRole', HTMLSelectElement).selectedIndex,
+                value: requireElement('drpRole', HTMLSelectElement).value,
+                index: requireElement('drpRole', HTMLSelectElement).selectedIndex,
             };
         }
 
-        if (requireItemCommandElement('drpColor', HTMLSelectElement).options.length > 0) {
+        if (requireElement('drpColor', HTMLSelectElement).options.length > 0) {
 
             item.data_color = {
-                value: requireItemCommandElement('drpColor', HTMLSelectElement).value,
-                index: requireItemCommandElement('drpColor', HTMLSelectElement).selectedIndex,
+                value: requireElement('drpColor', HTMLSelectElement).value,
+                index: requireElement('drpColor', HTMLSelectElement).selectedIndex,
             };
         }
 
-        if (requireItemCommandElement('drpMount', HTMLSelectElement).options.length > 0) {
+        if (requireElement('drpMount', HTMLSelectElement).options.length > 0) {
 
             item.data_mount = {
-                value: requireItemCommandElement('drpMount', HTMLSelectElement).value,
-                index: requireItemCommandElement('drpMount', HTMLSelectElement).selectedIndex,
+                value: requireElement('drpMount', HTMLSelectElement).value,
+                index: requireElement('drpMount', HTMLSelectElement).selectedIndex,
             };
         }
 
@@ -680,7 +674,7 @@ function updateItem() {
         }
 
         if (item.data_deviceid === 'pathShape') {
-            data_labelField = combinePathShapeLabel(data_labelField, requireItemCommandElement('labelPath', HTMLInputElement).value);
+            data_labelField = combinePathShapeLabel(data_labelField, requireElement('labelPath', HTMLInputElement).value);
         }
 
         if (data_labelField) {
@@ -782,7 +776,7 @@ function updateItem() {
         /* Configurable fill / opacity from the Details panel when the device-def opts in. Default opacity (1) is omitted to keep the JSON compact. `#FFFFFF` is the "no override" sentinel (matches updateFormatDetails + resetFillToDefault), so an explicit pure-white override needs e.g. `#FEFEFE`. */
         const __deviceDef = allDeviceTypes[item.data_deviceid];
         if (__deviceDef && __deviceDef.configurableColor) {
-            const fillVal = requireItemCommandElement('itemFill', HTMLInputElement).value;
+            const fillVal = requireElement('itemFill', HTMLInputElement).value;
             if (fillVal && fillVal.toUpperCase() !== '#FFFFFF') {
                 item.data_fill = fillVal.toUpperCase();
             } else {
@@ -790,7 +784,7 @@ function updateItem() {
             }
         }
         if (__deviceDef && __deviceDef.wdOpacity) {
-            const opVal = requireItemCommandElement('itemOpacity', HTMLInputElement).value;
+            const opVal = requireElement('itemOpacity', HTMLInputElement).value;
             if (opVal === '' || Number(opVal) === 1) {
                 delete item.data_opacity;
             } else {
@@ -846,8 +840,8 @@ function updateItem() {
         }
 
         if (testOffset) {
-            workspaceKey[item.data_deviceid].xOffset = requireItemCommandElement('itemXoffset', HTMLInputElement).value;
-            workspaceKey[item.data_deviceid].yOffset = requireItemCommandElement('itemYoffset', HTMLInputElement).value;
+            workspaceKey[item.data_deviceid].xOffset = requireElement('itemXoffset', HTMLInputElement).value;
+            workspaceKey[item.data_deviceid].yOffset = requireElement('itemYoffset', HTMLInputElement).value;
         }
 
         item.rotation = rotation;
@@ -1012,10 +1006,10 @@ function changeZheightOfItem(dragItem: PlacedItemRecord, dragNode: KonvaDrawNode
 
                         height = round(height);
 
-                        requireItemCommandElement('itemZposition', HTMLInputElement).value = String(height);
-                        requireItemCommandElement('itemTopElevation', HTMLInputElement).value = '';
+                        requireElement('itemZposition', HTMLInputElement).value = String(height);
+                        requireElement('itemTopElevation', HTMLInputElement).value = '';
                         dragItem.data_zPosition = round(height);
-                        requireItemCommandElement('itemZposition', HTMLInputElement).style.backgroundColor = 'var(--mds-color-theme-background-alert-warning-normal)';
+                        requireElement('itemZposition', HTMLInputElement).style.backgroundColor = 'var(--mds-color-theme-background-alert-warning-normal)';
 
                         overlapItemOutline.data_dragNode = dragNode;
 
@@ -1030,7 +1024,7 @@ function changeZheightOfItem(dragItem: PlacedItemRecord, dragNode: KonvaDrawNode
             }
         }
 
-        requireItemCommandElement('itemZposition', HTMLInputElement).style.backgroundColor = '';
+        requireElement('itemZposition', HTMLInputElement).style.backgroundColor = '';
     }
 
 }
@@ -1131,22 +1125,22 @@ function enableCopyDelBtn(opts?: { suppressTabSwitch?: boolean } | boolean) {
 
     const suppressTabSwitch = typeof opts === 'object' && !!opts?.suppressTabSwitch;
 
-    const divItemDetailsVisible = requireItemCommandElement('itemDetailsVisible', HTMLElement);
-    const txtItemsDetailNote = requireItemCommandElement('txtItemsDetailNote', HTMLElement);
-    const multiItemsVisible = requireItemCommandElement('multiItemDetailsVisible', HTMLElement);
+    const divItemDetailsVisible = requireElement('itemDetailsVisible', HTMLElement);
+    const txtItemsDetailNote = requireElement('txtItemsDetailNote', HTMLElement);
+    const multiItemsVisible = requireElement('multiItemDetailsVisible', HTMLElement);
 
     divItemDetailsVisible.style.display = 'none';
     txtItemsDetailNote.style.display = 'none';
     multiItemsVisible.style.display = 'none';
 
     if (tr.nodes().length > 0) {
-        requireItemCommandElement('btnDuplicate', HTMLButtonElement).disabled = false;
-        requireItemCommandElement('btnDelete', HTMLButtonElement).disabled = false;
+        requireElement('btnDuplicate', HTMLButtonElement).disabled = false;
+        requireElement('btnDelete', HTMLButtonElement).disabled = false;
 
     }
     else {
-        requireItemCommandElement('btnDuplicate', HTMLButtonElement).disabled = true;
-        requireItemCommandElement('btnDelete', HTMLButtonElement).disabled = true;
+        requireElement('btnDuplicate', HTMLButtonElement).disabled = true;
+        requireElement('btnDelete', HTMLButtonElement).disabled = true;
         multiUpdateMode = false;
 
     }
@@ -1197,11 +1191,11 @@ function enableCopyDelBtn(opts?: { suppressTabSwitch?: boolean } | boolean) {
         txtItemsDetailNote.style.display = 'none';
         multiItemsVisible.style.display = '';
 
-        requireItemCommandElement('multiItemDetailsVisible', HTMLElement).style.display = '';
+        requireElement('multiItemDetailsVisible', HTMLElement).style.display = '';
 
 
         if (!suppressTabSwitch) {
-            requireItemCommandElement('tabItem', HTMLButtonElement).click();
+            requireElement('tabItem', HTMLButtonElement).click();
         }
 
         setDefaultBlankElements();
@@ -1458,13 +1452,13 @@ function rotateRoom(rotationAmount: number) {
 
     if (isRotatingRoom) return;
 
-    requireItemCommandElement('dialogRotateRoom', HTMLDialogElement).showModal();
+    requireElement('dialogRotateRoom', HTMLDialogElement).showModal();
 
     if (rotationAmount < 0) {
-        requireItemCommandElement('iconDialogRotateRoom', HTMLElement).style.transform = 'scaleX(1)';
+        requireElement('iconDialogRotateRoom', HTMLElement).style.transform = 'scaleX(1)';
 
     } else {
-        requireItemCommandElement('iconDialogRotateRoom', HTMLElement).style.transform = 'scaleX(-1)';
+        requireElement('iconDialogRotateRoom', HTMLElement).style.transform = 'scaleX(-1)';
     }
 
     isRotatingRoom = true;

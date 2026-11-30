@@ -457,7 +457,7 @@ function insertTable(insertDevice: CatalogDefinition, groupName: string, attrs: 
 
         });
 
-        if (isUploadedJsonRecord(attrs.data_role) && attrs.data_role.index === 1) {
+        if (isRecord(attrs.data_role) && attrs.data_role.index === 1) {
             table.sceneFunc((context, shape) => {
 
                 let width = shape.width();

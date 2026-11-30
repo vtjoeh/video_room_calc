@@ -1,4 +1,8 @@
-/* Shared value comparison and numeric helpers. */
+/* Shared value guards, comparison and numeric helpers. */
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
 
 function isNumeric(value: unknown): boolean {
     return !(typeof value === 'string' && value.trim() === '') && Number.isFinite(Number(value));

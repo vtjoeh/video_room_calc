@@ -160,10 +160,10 @@ is served; the browser still runs classic scripts without a server runtime.
 
 | Module | Owns |
 | --- | --- |
-| [`src/js/util/browser.ts`](../src/js/util/browser.ts) | Browser detection and lazy script loading. Compiles to `build/js/util/browser.js`. |
+| [`src/js/util/browser.ts`](../src/js/util/browser.ts) | Checked DOM lookups, browser detection, and lazy script loading. Compiles to `build/js/util/browser.js`. |
 | [`src/js/util/geometry.ts`](../src/js/util/geometry.ts) | Strictly typed polygon, segment, and point geometry helpers. Compiles to `build/js/util/geometry.js`. |
 | [`src/js/util/units.ts`](../src/js/util/units.ts) | Convert room units, dimensions, and display values. Own cone, ceiling grid, and Custom Window Wall measurement conversion. Compiles to `build/js/util/units.js`. |
-| [`src/js/util/values.ts`](../src/js/util/values.ts) | Shared value comparison and numeric helpers. Compiles to `build/js/util/values.js`. |
+| [`src/js/util/values.ts`](../src/js/util/values.ts) | Shared record guard, value comparison, and numeric helpers. Compiles to `build/js/util/values.js`. |
 
 ## Workspace Designer import contract
 

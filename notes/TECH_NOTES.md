@@ -94,6 +94,11 @@ inline handlers, and the existing snapshot model. The catalog, URL codecs,
 Workspace Designer converters, and focused state rules accept explicit
 inputs. `src/main.ts` starts IndexedDB hydration after the runtime is ready.
 
+`requireElement()` in `src/js/util/browser.ts` checks that a required control
+exists and matches the requested element class. `isRecord()` in
+`src/js/util/values.ts` checks for an object other than an array or `null`.
+Each caller validates the fields its workflow uses.
+
 ## 3. Lazy loading
 
 ### Current

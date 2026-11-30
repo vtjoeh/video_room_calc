@@ -528,14 +528,14 @@ interface Window {
      * `.response.statusCode`. Treat 401/403 as "token bad" — the
      * documented Webex contract for a revoked / expired PAT. */
     function errorMessage(error: unknown): string {
-        if (isUploadedJsonRecord(error) && error.message) return String(error.message);
+        if (isRecord(error) && error.message) return String(error.message);
         return String(error);
     }
 
     function isAuthError(err: unknown) {
         if (!err) return false;
-        const code = isUploadedJsonRecord(err)
-            ? err.statusCode || (isUploadedJsonRecord(err.response) && err.response.statusCode)
+        const code = isRecord(err)
+            ? err.statusCode || (isRecord(err.response) && err.response.statusCode)
             : undefined;
         if (code === 401 || code === 403) return true;
         const msg = errorMessage(err);
@@ -659,9 +659,9 @@ interface Window {
             try {
                 const text = await downloadAttachmentText(msg.files[0]);
                 const raw: unknown = JSON.parse(text);
-                const entries = isUploadedJsonRecord(raw) ? Object.entries(raw) : [];
+                const entries = isRecord(raw) ? Object.entries(raw) : [];
                 const map = Object.fromEntries(entries.filter(
-                    (entry): entry is [string, WebexCloudRoomEntry] => isUploadedJsonRecord(entry[1]),
+                    (entry): entry is [string, WebexCloudRoomEntry] => isRecord(entry[1]),
                 ));
                 return { messageId: msg.id, map };
             } catch (e) {

@@ -701,22 +701,22 @@ function updateFormatDetails(eventOrShapeId: string | { target: KonvaDrawNode },
 
     populateDrpMount(itemDeviceId);
 
-    if (isUploadedJsonRecord(item.data_role)) {
+    if (isRecord(item.data_role)) {
         document.querySelector<HTMLSelectElement>('#drpRole')!.value = String(item.data_role.value);
     }
 
 
-    if (isUploadedJsonRecord(item.data_color)) {
+    if (isRecord(item.data_color)) {
         document.querySelector<HTMLSelectElement>('#drpColor')!.value = String(item.data_color.value);
     }
 
-    if (isUploadedJsonRecord(item.data_model)) {
+    if (isRecord(item.data_model)) {
         const model = document.querySelector<HTMLSelectElement>('#drpModel');
         if (model) model.value = String(item.data_model.value);
     }
 
 
-    if (isUploadedJsonRecord(item.data_mount)) {
+    if (isRecord(item.data_mount)) {
         document.querySelector<HTMLSelectElement>('#drpMount')!.value = String(item.data_mount.value);
     }
 

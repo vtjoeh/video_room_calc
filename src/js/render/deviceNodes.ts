@@ -459,7 +459,7 @@ function insertShapeItem(deviceId: string, groupName: string | undefined, attrs:
                 }
 
                 const dragItem = overlapItemOutline.data_dragItem;
-                if (isUploadedJsonRecord(dragItem)) { dragItem.data_zPosition = oldElevation; }
+                if (isRecord(dragItem)) { dragItem.data_zPosition = oldElevation; }
 
                 overlapItemOutline.destroy();
 
@@ -550,10 +550,10 @@ function insertShapeItem(deviceId: string, groupName: string | undefined, attrs:
         }
 
         let teleAngle = Number(insertDevice.teleFullWidth ? insertDevice.wideHorizontalFOV : insertDevice.teleHorizontalFOV);
-        const role = isUploadedJsonRecord(attrs.data_role) ? attrs.data_role.value : undefined;
+        const role = isRecord(attrs.data_role) ? attrs.data_role.value : undefined;
         if (typeof role === 'string' && (role.startsWith('extended_reach') || role.startsWith('presentertrack') || role === 'virtualLens')) {
             const override = insertDevice[role];
-            if (isUploadedJsonRecord(override)) {
+            if (isRecord(override)) {
                 insertDevice = { ...insertDevice, ...override };
                 teleAngle = Number(override.teleHorizontalFOV);
             }
@@ -1026,7 +1026,7 @@ function insertShapeItem(deviceId: string, groupName: string | undefined, attrs:
             angle = 138;
         }
 
-        if (isUploadedJsonRecord(attrs.data_role)
+        if (isRecord(attrs.data_role)
             && typeof attrs.data_role.value === 'string' && !attrs.data_role.value.startsWith('single')) {
             outerRadius = distance1 * 3.65;
         }

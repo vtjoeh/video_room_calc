@@ -10,12 +10,6 @@ interface WorkspaceDesignerPreview {
     };
 }
 
-function requiredWorkspaceControl<T extends HTMLElement>(id: string, type: new() => T): T {
-    const element = document.getElementById(id);
-    if (!(element instanceof type)) throw new Error(`Unexpected element #${id}`);
-    return element;
-}
-
 function normalizeColorToHex(input: unknown): string | null {
     if (input == null) return null;
     const key = String(input).trim();
@@ -175,9 +169,9 @@ function testiFrameToggle(allowClose = false) {
 
     if (!testiFrame) return;
 
-    if (requiredWorkspaceControl('floatingWorkspace', HTMLElement).style.display === 'none') {
+    if (requireElement('floatingWorkspace', HTMLElement).style.display === 'none') {
 
-        requiredWorkspaceControl('floatingWorkspace', HTMLElement).style.display = '';
+        requireElement('floatingWorkspace', HTMLElement).style.display = '';
 
         if (testiFrameInitialized === false) {
             testiFrameInitialized = true;
@@ -188,7 +182,7 @@ function testiFrameToggle(allowClose = false) {
 
 
     } else if (allowClose) {
-        requiredWorkspaceControl('floatingWorkspace', HTMLElement).style.display = 'none';
+        requireElement('floatingWorkspace', HTMLElement).style.display = 'none';
     }
 }
 
@@ -202,8 +196,8 @@ function importWorkspaceDesignerFile(workspaceObj: unknown) {
     result.warnings.forEach(message => alert(message));
 
     ['removeDefaultWallsCheckBox', 'removeDefaultWallsCheckBox2', 'removeDefaultWallsCheckBox3']
-        .forEach(id => { requiredWorkspaceControl(id, HTMLInputElement).checked = result.ui.removeDefaultWalls; });
-    requiredWorkspaceControl('addCeilingCheckBox', HTMLInputElement).checked = result.ui.addCeiling;
+        .forEach(id => { requireElement(id, HTMLInputElement).checked = result.ui.removeDefaultWalls; });
+    requireElement('addCeilingCheckBox', HTMLInputElement).checked = result.ui.addCeiling;
 
     if (result.showDualRoomVisionNotice) {
         setTimeout(function () {
@@ -274,7 +268,7 @@ function createWorkspaceDesignerImportContext(): WorkspaceDesignerImportContext 
         color: { normalizeToHex: normalizeColorToHex },
         room: {
             roomHeight: roomObj.room.roomHeight,
-            convertDefaultWallsOff: requiredWorkspaceControl('convertDefaultWallsOffCheckBox', HTMLInputElement).checked === true,
+            convertDefaultWallsOff: requireElement('convertDefaultWallsOffCheckBox', HTMLInputElement).checked === true,
         },
         layers: {
             getDefaultLayers,
@@ -459,7 +453,7 @@ function openWorkspaceWindow(fromButton = true) {
 
     if (testiFrame) {
 
-        iFrameWorkspaceWindow = requiredWorkspaceControl('iFrameFloatingWorkspace', HTMLIFrameElement);
+        iFrameWorkspaceWindow = requireElement('iFrameFloatingWorkspace', HTMLIFrameElement);
         // iFrameWorkspaceWindow.src = newWorkspaceTab + '?preview=1&embed=1';
 
         iFrameWorkspaceWindow.src = newWorkspaceTab + '?theme=' + floatingWorkspaceTheme;
@@ -482,12 +476,12 @@ function openWorkspaceWindow(fromButton = true) {
 }
 
 function openModalWorkspace() {
-    requiredWorkspaceControl('modalWorkspace', HTMLDialogElement).showModal();
+    requireElement('modalWorkspace', HTMLDialogElement).showModal();
     updateRemoveDefaultWallsCheckBox();
 }
 
 function closeModalWorkspace() {
-    requiredWorkspaceControl('modalWorkspace', HTMLDialogElement).close();
+    requireElement('modalWorkspace', HTMLDialogElement).close();
 }
 
 /* Is anything actually listening for a plan? postMessageToWorkspacNow() builds the whole
@@ -612,8 +606,8 @@ function registerWorkspaceMessages() {
         "message",
         (event) => {
             const data: unknown = event.data;
-            if (splitViewState?.iframeLoaded && isUploadedJsonRecord(data)
-                && isUploadedJsonRecord(data.roomdesigner) && data.roomdesigner.status === 'ready') {
+            if (splitViewState?.iframeLoaded && isRecord(data)
+                && isRecord(data.roomdesigner) && data.roomdesigner.status === 'ready') {
                 const iframe = document.querySelector<HTMLIFrameElement>('#splitViewIframe');
                 if (event.source === iframe?.contentWindow) {
                     syncSplitViewTheme();

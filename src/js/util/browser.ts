@@ -1,4 +1,12 @@
-/* Browser detection and lazy script loading. */
+/* DOM lookup, browser detection and lazy script loading. */
+
+function requireElement(id: string): HTMLElement;
+function requireElement<T extends HTMLElement>(id: string, type: new() => T): T;
+function requireElement(id: string, type: new() => HTMLElement = HTMLElement): HTMLElement {
+    const element = document.getElementById(id);
+    if (!(element instanceof type)) throw new Error(`Unexpected element #${id}`);
+    return element;
+}
 
 function determineMobileDevice(): void {
     if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {

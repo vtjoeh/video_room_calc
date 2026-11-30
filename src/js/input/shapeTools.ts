@@ -685,7 +685,7 @@ function openSvgPathEditor(idOverride?: string, startMode?: 'draw' | 'edit') {
             roomOffsetXM: (Number(activeRoomX) || 0) * toM,
             roomOffsetYM: (Number(activeRoomY) || 0) * toM,
             wallStyle: (activeRoomPartItem.data_deviceid === 'boxRoomPart'
-                && !(isUploadedJsonRecord(activeRoomPartItem.data_workspace) && activeRoomPartItem.data_workspace.removeDefaultWalls))
+                && !(isRecord(activeRoomPartItem.data_workspace) && activeRoomPartItem.data_workspace.removeDefaultWalls))
                 ? 'walls' : 'line',
         };
         if (activeRoomPartItem.data_deviceid === 'polyRoom'
@@ -720,7 +720,7 @@ function openSvgPathEditor(idOverride?: string, startMode?: 'draw' | 'edit') {
                 if (jsonPart) {
                     try {
                         const obj: unknown = JSON.parse(jsonPart[0]);
-                        if (isUploadedJsonRecord(obj) && 'scale' in obj) {
+                        if (isRecord(obj) && 'scale' in obj) {
                             delete obj.scale;
                             const textPart = lblInput.value.replace(/{.*?}/g, '').trim();
                             lblInput.value = (textPart + (Object.keys(obj).length ? JSON.stringify(obj) : '')).trim();
@@ -774,7 +774,7 @@ function openWindowEditor(idOverride?: string) {
     const legacyOpenings: unknown[] = [];
     const sourceOpenings: unknown[] = Array.isArray(item.data_customWindows) ? item.data_customWindows : [];
     for (const opening of sourceOpenings) {
-        if (!isUploadedJsonRecord(opening) || typeof opening.id !== 'string' ||
+        if (!isRecord(opening) || typeof opening.id !== 'string' ||
             (opening.type !== 'window' && opening.type !== 'windowFrame' && opening.type !== 'doorFrame')) {
             legacyOpenings.push(opening);
             continue;

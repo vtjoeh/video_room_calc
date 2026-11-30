@@ -19,12 +19,6 @@ interface ShareableLinkSortEntry {
     full: string;
 }
 
-function requireShareableLinkElement<T extends HTMLElement>(id: string, type: new() => T): T {
-    const element = document.getElementById(id);
-    if (!(element instanceof type)) throw new Error(`Unexpected element #${id}`);
-    return element;
-}
-
 /* Anchor text for the copied hyperlink. Inside a Room Part the link holds only that room, so
  * the floor it came from is half of what names it: "Level 2 - Huddle 4". The link's own stored
  * name is the Room Part's alone (see buildRoomModeLinkSource) — this is what a person reads in
@@ -54,7 +48,7 @@ function copyLinkToClipboard(splitViewPercent: number | null = null) {
         alertDialog('Room Part Only', 'Only the viewed room part is captured in the Shareable Template Hyperlink.');
     }
 
-    let textUrl = requireShareableLinkElement('shareLink', HTMLButtonElement).getAttribute('href') ?? '';
+    let textUrl = requireElement('shareLink', HTMLButtonElement).getAttribute('href') ?? '';
     if (splitViewPercent !== null && splitViewPercent >= 1 && splitViewPercent <= 100) {
         textUrl = textUrl + '&s=' + splitViewPercent;
     }
@@ -208,11 +202,11 @@ function getQueryString() {
     }
     else if ((mobileDevice === 'Tesla')) {
         loadDrpDownOverrideScript();
-        requireShareableLinkElement('testA', HTMLElement).setAttribute('style', 'visibility: visible;');
-        requireShareableLinkElement('testB', HTMLElement).style.display = '';
+        requireElement('testA', HTMLElement).setAttribute('style', 'visibility: visible;');
+        requireElement('testB', HTMLElement).style.display = '';
     } else {
-        requireShareableLinkElement('testA', HTMLElement).setAttribute('style', 'visibility: visible;');
-        requireShareableLinkElement('testB', HTMLElement).style.display = '';
+        requireElement('testA', HTMLElement).setAttribute('style', 'visibility: visible;');
+        requireElement('testB', HTMLElement).style.display = '';
     }
 
 
@@ -321,7 +315,7 @@ function getQueryString() {
             const splitPct = Math.min(100, splitPctRaw);
             setTimeout(() => {
                 try {
-                    let openingDialog = requireShareableLinkElement('dialogOpeningWorkspace', HTMLDialogElement);
+                    let openingDialog = requireElement('dialogOpeningWorkspace', HTMLDialogElement);
                     if (openingDialog && typeof openingDialog.showModal === 'function'
                         && !openingDialog.open) {
                         openingDialog.showModal();
@@ -522,7 +516,7 @@ function createShareableLink() {
     if (itemCount > 750) {
         fullShareLink = 'https://collabexperience.com/'
         fullShareLink = location.origin + location.pathname;
-        requireShareableLinkElement('shareLink', HTMLButtonElement).style.display = 'none'
+        requireElement('shareLink', HTMLButtonElement).style.display = 'none'
         return;
     }
 
@@ -567,25 +561,25 @@ function createShareableLink() {
     fullShareLink = fullShareLink.replaceAll(' ', '+');
     fullShareLinkCollabExpBase = 'https://collabexperience.com/' + fullShareLink.match(/\?x=.*/);
 
-    requireShareableLinkElement('shareLink', HTMLButtonElement).setAttribute('href', fullShareLink);
+    requireElement('shareLink', HTMLButtonElement).setAttribute('href', fullShareLink);
 
-    const qrCodeLinkText = requireShareableLinkElement('qrCodeLinkText', HTMLInputElement);
+    const qrCodeLinkText = requireElement('qrCodeLinkText', HTMLInputElement);
     qrCodeLinkText.value = 'QR Code Character Length: ' + fullShareLink.length + ' / 2950 max';
 
     if (fullShareLink.length > 8189 && !firstLoad) {
 
         if (characterLimitWarningShow) {
-            requireShareableLinkElement('characterLimitWarning', HTMLDialogElement).show();
+            requireElement('characterLimitWarning', HTMLDialogElement).show();
             characterLimitWarningShow = false;
         }
 
         fullShareLink = 'https://collabexperience.com/'
         fullShareLink = location.origin + location.pathname;
-        requireShareableLinkElement('shareLink', HTMLButtonElement).style.display = 'none'
+        requireElement('shareLink', HTMLButtonElement).style.display = 'none'
 
     } else {
-        requireShareableLinkElement('characterLimitWarning', HTMLDialogElement).close();
-        requireShareableLinkElement('shareLink', HTMLButtonElement).style.display = ''
+        requireElement('characterLimitWarning', HTMLDialogElement).close();
+        requireElement('shareLink', HTMLButtonElement).style.display = ''
     }
 
     qrCodeLinkText.classList.toggle('qr-length-warning', fullShareLink.length > 2500 && fullShareLink.length <= 2950);
@@ -614,8 +608,8 @@ function createShareableLink() {
     postMessageToWorkspace();
 
     /* only create QR Code if RoomOS and only every 2 seconds for performance */
-    if (qrCodeAlwaysOn && requireShareableLinkElement('dialogSave', HTMLDialogElement).open) {
-        const qrImage = requireShareableLinkElement('qrCode', HTMLElement).querySelector('img');
+    if (qrCodeAlwaysOn && requireElement('dialogSave', HTMLDialogElement).open) {
+        const qrImage = requireElement('qrCode', HTMLElement).querySelector('img');
         clearTimeout(timerQRcodeOn);
 
         /* blur the QR code until it is recreated */
@@ -780,11 +774,11 @@ function createQrCode() {
     qr.addData(fullShareLink ?? '');
     qr.make();
 
-    requireShareableLinkElement('qrCode', HTMLElement).innerHTML = qr.createImgTag(); /* This should be innerHTML, no raw qurey string or raw input data is passed*/
+    requireElement('qrCode', HTMLElement).innerHTML = qr.createImgTag(); /* This should be innerHTML, no raw qurey string or raw input data is passed*/
 
     /* Strip the QR library's fixed img width/height so it fits its parent div. */
 
-    const qrImage = requireShareableLinkElement('qrCode', HTMLElement).querySelector('img');
+    const qrImage = requireElement('qrCode', HTMLElement).querySelector('img');
     if (!qrImage) return;
     qrImage.removeAttribute("width");
     qrImage.removeAttribute("height");

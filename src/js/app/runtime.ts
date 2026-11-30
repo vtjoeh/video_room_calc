@@ -65,14 +65,6 @@ interface FloorPlanLibraryPick {
     id: string;
 }
 
-function requiredRuntimeElement(id: string): HTMLElement;
-function requiredRuntimeElement<T extends HTMLElement>(id: string, type: new() => T): T;
-function requiredRuntimeElement(id: string, type: new() => HTMLElement = HTMLElement): HTMLElement {
-    const element = document.getElementById(id);
-    if (!(element instanceof type)) throw new Error(`Unexpected element #${id}`);
-    return element;
-}
-
 const version = APP_VERSION;  /* single source of truth is js/version.js, loaded before this file -- also read by sw.js to auto-bump the PWA cache */
 
 /* Module-split aliases. window.convertMetersFeet is exposed for the inline onChange handler in RoomCalculator.html. */
@@ -506,7 +498,7 @@ let movingBackgroundImage = false; /* Keeps state if moving background image */
 
 let isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 
-let scrollContainer = requiredRuntimeElement('scroll-container');
+let scrollContainer = requireElement('scroll-container');
 
 /* mm - displayDepth, DisplayHeight, displayWidth, diagonalInches are used as a ratio to determine size of display based on diagonal inches */
 const { displayDepth, displayHeight, displayWidth, displayDepth_2, displayHeight_2, displayWidth_2, diagonalInches, displayDepth21_9, displayHeight21_9, displayWidth21_9, displayDepth21_9_2, displayHeight21_9_2, displayWidth21_9_2, diagonalInches21_9 } = window.VRC.items.displayMetrics!;
@@ -1049,7 +1041,7 @@ layerSelectionBox.add(panRectangle);
 
 layerSelectionBox.add(select2PointsRect);
 
-requiredRuntimeElement('lblVersion').innerText = version +
+requireElement('lblVersion').innerText = version +
     ((typeof BUILD_VERSION !== 'undefined' && BUILD_VERSION) ? ' build ' + BUILD_VERSION : '');
 
 const { categories: { videoDevices, microphones, chairs, tables, displays, stageFloors, boxes, rooms },
@@ -1088,11 +1080,11 @@ let _templatesPopulationPromise: Promise<void> | null = null;
 /* WD color → #RRGGBB (hex or CSS name via getComputedStyle); cached. */
 let _namedColorToHexCache = new Map();
 
-const downloadPNG = requiredRuntimeElement('downloadPNG');
+const downloadPNG = requireElement('downloadPNG');
 
 downloadPNG.addEventListener('click', downloadCanvasPNG);
 
-const downloadTransPNG = requiredRuntimeElement('downloadTransPNG');
+const downloadTransPNG = requireElement('downloadTransPNG');
 
 downloadTransPNG.addEventListener('click', downloadCanvasTransPNG);
 
@@ -1142,7 +1134,7 @@ window.addEventListener("storage", loadLastCopyItem);
 loadLastCopyItem();
 
 /* update once labels are created */
-const labelToggle = requiredRuntimeElement('btnLabelToggle');
+const labelToggle = requireElement('btnLabelToggle');
 if (!(labelToggle instanceof HTMLButtonElement)) throw new Error('Expected #btnLabelToggle to be a button');
 labelToggle.disabled = true;
 
@@ -1180,7 +1172,7 @@ addButtonListeners();
 
 let defaultOpacity = 0.3; /* used to store the default opacity of the device */
 
-dragElement(requiredRuntimeElement('floatingWorkspace'));
+dragElement(requireElement('floatingWorkspace'));
 
 /* Room Part tolerances, all held in METERS so a feet/meters switch never changes what a saved value means.
  * Every one of these was a hardcoded constant; the Settings panel's "Room Part wall tolerance" popover
@@ -1250,9 +1242,9 @@ let dragClientX: number | undefined;
 let dragClientY: number | undefined;
 
 /* Set 'large-container' to stage width/height.  It will get larger when there is a scrollbar. */
-requiredRuntimeElement("large-container").style.width = stage.width() + 'px';
+requireElement("large-container").style.width = stage.width() + 'px';
 
-requiredRuntimeElement("large-container").style.height = stage.height() + 'px';
+requireElement("large-container").style.height = stage.height() + 'px';
 
 scrollContainer.addEventListener('scroll', repositionStage);
 
@@ -1301,7 +1293,7 @@ const _debug: DebugOverlayState = {
     refreshIntervalId: null,
 };
 
-const fileInputImage = requiredRuntimeElement('fileInputImage', HTMLInputElement);
+const fileInputImage = requireElement('fileInputImage', HTMLInputElement);
 
 setupDragAndDropImport()
 
@@ -1433,7 +1425,7 @@ if (containerInputsEl) {
 
 registerFloorPlanPaste();
 
-const fileJsonUpload = requiredRuntimeElement('fileUpload');
+const fileJsonUpload = requireElement('fileUpload');
 if (!(fileJsonUpload instanceof HTMLInputElement)) throw new Error('Expected #fileUpload to be an input');
 
 registerRoomFileUpload();

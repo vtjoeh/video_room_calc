@@ -120,8 +120,8 @@ function drawRoomPartDefaultWallsPreviews() {
         const item = roomObjItemsMap.get(node.id());
         const surfaces = (item && item.data_roomSurfaces) || node.data_roomSurfaces;
         const ws = (item && item.data_workspace) || node.data_workspace;
-        if (!isUploadedJsonRecord(surfaces)) return;
-        if (isUploadedJsonRecord(ws) && ws.removeDefaultWalls) return;
+        if (!isRecord(surfaces)) return;
+        if (isRecord(ws) && ws.removeDefaultWalls) return;
 
         const w = node.width() * (node.scaleX() || 1);
         const h = node.height() * (node.scaleY() || 1);
@@ -146,7 +146,7 @@ function drawRoomPartDefaultWallsPreviews() {
 
         Object.entries(wallRects).forEach(([wallName, geom]) => {
             const value = surfaces[wallName];
-            const surface = isUploadedJsonRecord(value) ? value : {};
+            const surface = isRecord(value) ? value : {};
             const wallRect = new Konva.Rect({
                 x: geom.x, y: geom.y, width: geom.width, height: geom.height,
                 fill: defaultWallTypeFill(surface.type),

@@ -971,7 +971,7 @@ function parseDataLabelFieldJson(item: WorkspaceDesignerPrimitiveItem, workspace
     if (jsonPart) {
         try {
             const newKeyValues: unknown = JSON.parse(jsonPart[0]);
-            if (isUploadedJsonRecord(newKeyValues)) {
+            if (isRecord(newKeyValues)) {
                 const merged: Record<string, unknown> = { ...workspaceItem, ...newKeyValues };
                 if (commentPart) merged.comment = commentPart.trim();
                 return merged;
@@ -1003,7 +1003,7 @@ function parsePathShapeLabelFieldJson(item: PlacedItemRecord) {
     if (jsonPart) {
         try {
             const jsonValue: unknown = JSON.parse(jsonPart[0]);
-            if (!isUploadedJsonRecord(jsonValue)) throw new Error('Invalid path label JSON');
+            if (!isRecord(jsonValue)) throw new Error('Invalid path label JSON');
             if ('path' in jsonValue) {
                 lblObj.path = String(jsonValue.path);
                 delete jsonValue.path;
@@ -1172,7 +1172,7 @@ function combinePathShapeLabel(label: string, path: string) {
     if (jsonPart) {
         try {
             const jsonValue: unknown = JSON.parse(jsonPart[0]);
-            if (!isUploadedJsonRecord(jsonValue)) throw new Error('Invalid path label JSON');
+            if (!isRecord(jsonValue)) throw new Error('Invalid path label JSON');
 
             if (path) {
                 jsonValue.path = path;

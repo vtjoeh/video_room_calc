@@ -285,7 +285,7 @@ function copyCustomItemAsParentTemplate(baseId: string) {
             return;
         }
         const rawParts: unknown[] = rec.customItemParts;
-        const parts = rawParts.filter(isUploadedJsonRecord).map(part => {
+        const parts = rawParts.filter(isRecord).map(part => {
             const out: Record<string, unknown> = {};
             ALLOWED_FIELDS.forEach(field => {
                 if (part[field] !== undefined) out[field] = part[field];
@@ -576,7 +576,7 @@ function updateExportCustomItemsButtonState() {
 
 /* Validate .vrcCustomItems record schema; returns { valid, error? }. */
 function validateCustomItemRecord(rec: unknown): CustomItemValidation {
-    if (!isUploadedJsonRecord(rec)) return { valid: false, error: 'Not an object' };
+    if (!isRecord(rec)) return { valid: false, error: 'Not an object' };
     if (typeof rec.customItemBaseId !== 'string' || !rec.customItemBaseId.trim()) {
         return { valid: false, error: 'Missing customItemBaseId' };
     }
@@ -601,7 +601,7 @@ function validateCustomItemRecord(rec: unknown): CustomItemValidation {
     }
     for (let i = 0; i < rec.customItemParts.length; i++) {
         const p: unknown = rec.customItemParts[i];
-        if (!isUploadedJsonRecord(p)) {
+        if (!isRecord(p)) {
             return { valid: false, error: 'Part ' + i + ': not an object' };
         }
         if (typeof p.data_deviceid !== 'string' || !p.data_deviceid.trim()) {
@@ -661,7 +661,7 @@ function insertCustomItemAtPosition(record: Record<string, unknown>, worldX: num
     const RESTORE_UNIT_SCALED = VRC.state.customItemLibrary.partUnitScaledFields;
 
     parts.forEach(part => {
-        if (!isUploadedJsonRecord(part) || typeof part.data_deviceid !== 'string') return;
+        if (!isRecord(part) || typeof part.data_deviceid !== 'string') return;
         const dt = allDeviceTypes[part.data_deviceid];
         if (!dt) return; /* validator already rejected, defensive guard */
 

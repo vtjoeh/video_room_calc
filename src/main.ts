@@ -6,10 +6,6 @@ function requiredInput(id: string): HTMLInputElement {
     return element;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
 function isRoomSnapshot(value: unknown): value is RoomObject {
     return isRecord(value)
         && typeof value.name === 'string'

@@ -12,16 +12,12 @@ interface FileSystemWindow extends Window {
     showSaveFilePicker?: (options: { suggestedName: string; types: Array<{ description: string; accept: Record<string, string[]> }> }) => Promise<FileSystemHandleLike>;
 }
 
-function isUploadedJsonRecord(value: unknown): value is UploadedJsonRecord {
-    return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
 function isVrcJsonFile(value: UploadedJsonRecord): boolean {
-    if (!isUploadedJsonRecord(value.room)) return false;
+    if (!isRecord(value.room)) return false;
     const room = value.room;
     return Boolean(room.roomWidth && room.roomLength) && 'roomHeight' in room
         && typeof value.name === 'string'
-        && (Array.isArray(value.items) || isUploadedJsonRecord(value.items));
+        && (Array.isArray(value.items) || isRecord(value.items));
 }
 
 function getElementById<T extends HTMLElement>(id: string, guard: (element: HTMLElement) => element is T): T | null {
@@ -30,7 +26,7 @@ function getElementById<T extends HTMLElement>(id: string, guard: (element: HTML
 }
 
 function getErrorName(error: unknown): string {
-    return isUploadedJsonRecord(error) && typeof error.name === 'string' ? error.name : '';
+    return isRecord(error) && typeof error.name === 'string' ? error.name : '';
 }
 
 // import a file by dragging and dropping it into the tab
@@ -159,7 +155,7 @@ function importJson(jsonFile: UploadedJsonRecord): void {
                 } else {
                     isBackgroundImageFloorFileLoad = false;
                 }
-            } else if (isUploadedJsonRecord(jsonFile.backgroundImage) && jsonFile.backgroundImage.bgImageId
+            } else if (isRecord(jsonFile.backgroundImage) && jsonFile.backgroundImage.bgImageId
                 && typeof rehydrateBackgroundImageFromIdb === 'function') {
                 /* No embedded data URL but the file references an IDB-library image — try to rehydrate (helper drops the ref if it was evicted / on another machine). */
                 rehydrateBackgroundImageFromIdb().finally(function () {
@@ -192,7 +188,7 @@ function importJson(jsonFile: UploadedJsonRecord): void {
                 && typeof roomObj.items === 'object';
 
             const finishVrcImport = () => {
-                const workspace = isUploadedJsonRecord(roomObj.workspace) ? roomObj.workspace : {};
+                const workspace = isRecord(roomObj.workspace) ? roomObj.workspace : {};
                 const removeDefaultWalls = Boolean(workspace.removeDefaultWalls);
                 const addCeiling = Boolean(workspace.addCeiling);
                 for (const id of ['removeDefaultWallsCheckBox', 'removeDefaultWallsCheckBox2', 'removeDefaultWallsCheckBox3']) {
@@ -245,7 +241,7 @@ function routeUploadedFileText(text: string, fileName: string): void {
         jsonFile = null;
     }
 
-    if (isUploadedJsonRecord(jsonFile)) {
+    if (isRecord(jsonFile)) {
         importJson(jsonFile);
         return;
     }

@@ -354,10 +354,10 @@ function ensureRoomPartWallDefaults() {
  * wall is present — a missing key crashes updateDefaultWallsMenu / WD export. */
 function normalizeRoomPartSurfaces(surfaces: unknown) {
     const out: CanvasSyncRoomState['roomSurfaces'] = structuredClone(defaultRoomSurfaces);
-    if (isUploadedJsonRecord(surfaces)) {
+    if (isRecord(surfaces)) {
         ROOM_PART_WALL_NAMES.forEach(wall => {
             const override = surfaces[wall];
-            if (isUploadedJsonRecord(override)) out[wall] = { ...out[wall], ...override };
+            if (isRecord(override)) out[wall] = { ...out[wall], ...override };
         });
     }
     return out;
@@ -367,7 +367,7 @@ function showEntireFloor(dontSaveUndo = false) {
     blurRoom();
 
     disableRoomSettings(false);
-    requiredRuntimeElement('btnBackToFloorPlan').style.display = 'none';
+    requireElement('btnBackToFloorPlan').style.display = 'none';
     zoomInOut('reset');
     activeRoomLength = Number(roomObj.room.roomLength);
     activeRoomWidth = Number(roomObj.room.roomWidth);
@@ -420,7 +420,7 @@ function zoomRoomPart(roomPart: KonvaDrawNode) {
     }
 
     disableRoomSettings(true);
-    requiredRuntimeElement('btnBackToFloorPlan').style.display = '';
+    requireElement('btnBackToFloorPlan').style.display = '';
 
     activeRoomLength = boundingBox.height;
     activeRoomWidth = boundingBox.width;
@@ -455,7 +455,7 @@ function loadRoomPartTolerance() {
     } catch (e) {
         stored = null;
     }
-    if (!isUploadedJsonRecord(stored)) return;
+    if (!isRecord(stored)) return;
     (Object.keys(ROOM_PART_TOLERANCE_DEFAULTS) as RoomPartToleranceKey[]).forEach(key => {
         const n = Number(stored[key]);
         if (Number.isFinite(n) && Math.abs(n) <= ROOM_PART_TOLERANCE_LIMIT) roomPartTolerance[key] = n;
