@@ -215,6 +215,8 @@ bounding box. Do not assume `group.width()` reflects content.
 
 ## 9. `getClientRect()` defaults
 
+Canvas grid and object snapping use these bounds in `src/js/input/snapping.ts`.
+
 `node.getClientRect()` includes **stroke and shadow** by default and
 applies the node's transform.
 

@@ -70,6 +70,9 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     offsetY(value: number): this;
     listening(): boolean;
     listening(value: boolean): this;
+    absolutePosition(): GeometryPoint;
+    absolutePosition(position: GeometryPoint): this;
+    isDragging(): boolean;
     draggable(): boolean;
     draggable(value: boolean): this;
     moveTo(layer: KonvaGroupLike): this;
@@ -117,14 +120,13 @@ interface KonvaTransformerBox {
 }
 
 interface KonvaTransformerAnchor extends KonvaDrawNode {
-    fill(color: string): this;
-    fillPatternImage(image: HTMLImageElement | null): this;
     stroke(color: string): this;
 }
 
 interface KonvaTransformerLike extends KonvaDrawNode {
     nodes(): KonvaDrawNode[];
     nodes(nodes: KonvaDrawNode[]): void;
+    getActiveAnchor(): string | null;
     rotationSnaps(angles: number[]): void;
     enabledAnchors(anchors: string[]): this;
     resizeEnabled(enabled: boolean): this;
@@ -136,6 +138,9 @@ interface KonvaTransformerLike extends KonvaDrawNode {
 interface KonvaGlobal {
     pixelRatio: number;
     getAngle(angle: number): number;
+    Util: {
+        haveIntersection(left: { x: number; y: number; width: number; height: number }, right: { x: number; y: number; width: number; height: number }): boolean;
+    };
     Stage: new(options: KonvaNodeOptions & { container: HTMLElement | string }) => KonvaStageLike & {
         add(layer: KonvaLayerLike): void;
         destroy(): void;
@@ -241,7 +246,6 @@ declare function getNodeCenter(node: KonvaDrawNode): GeometryPoint;
 declare function getCustomItemById(customItemId: string): BundleEntityRecord | null;
 declare function getLayerById(layerId: string): VrcLayerRecord | null;
 declare function insertShapeItem(deviceId: string, parent: CatalogCategory | string | undefined, attrs: Record<string, unknown>, id?: string, selectTrNode?: boolean): void;
-declare function snapCenterToIncrement(node: KonvaDrawNode): void;
 declare function hideSelect2PointsShapes(): void;
 declare function rotatePointAroundOrigin(pointX: number, pointY: number, originX: number, originY: number, angleInDegrees: number): GeometryPoint;
 declare function normalizeDegree(degree: number | string): number;
@@ -292,7 +296,6 @@ declare function drawRoomPartDefaultWallsPreviews(): void;
 
 /* Synchronous startup calls into classic scripts that load before the runtime. */
 declare function updateFillSwatch(fillId: string, opacityId: string, swatchId: string): void;
-declare function snapResizeBoundBox(oldBox: KonvaTransformerBox, newBox: KonvaTransformerBox): KonvaTransformerBox;
 declare function registerTransformerDragHandlers(): void;
 declare function updateRotaterAnchor(anchor: KonvaDrawNode): void;
 declare function registerWallBuilderPointerHandlers(): void;

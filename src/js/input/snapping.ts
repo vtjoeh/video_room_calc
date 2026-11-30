@@ -1,13 +1,26 @@
 /* Snap placed items and selections to increments and guides. */
 
-/* Snap the node center to the grid increment. Bundle drags use the bundle RECT center as source (rect_only rule): Transformer drag shifts rect + every member; member-direct drag projects the rect center from the dragstart snapshot, snaps, and shifts only `node` (followers propagate to siblings). */
-function snapCenterToIncrement(node) {
-    let snapIncrement = Number(document.getElementById('snapToIncrement').value);
-    let snapIncrementCheckBox = document.getElementById('snapIncrementCheckBox');
+type SnapOrientation = 'H' | 'V';
+type SnapSource = 'start' | 'end' | 'center';
+type SnapRotation = 0 | 90 | 180 | 270;
+type SnapEdges = { left: boolean; right: boolean; top: boolean; bottom: boolean };
+type SnapWorldBounds = { minX: number; minY: number; maxX: number; maxY: number };
+type SnapAxes<T> = { vertical: T[]; horizontal: T[] };
+type SnapBounds = { guide: number; offset: number; snap: SnapSource; ignore?: boolean };
+type SnapLine = { lineGuide: number; orientation: SnapOrientation };
+type SnapMatch = SnapLine & { offset: number; snap: SnapSource };
+type SnapCandidate = Omit<SnapMatch, 'orientation'> & { diff: number };
+type SnapBundle = { rectNode: KonvaDrawNode } & ({ groupId: string } | { customItemId: string });
+type SnapBundleIds = { groupId: string | null; customItemId: string | null };
 
-    if (snapIncrement < 0.02 || (snapIncrement > roomObj.room.roomWidth / 2)) {
+/* Snap the node center to the grid increment. Bundle drags use the bundle RECT center as source (rect_only rule): Transformer drag shifts rect + every member; member-direct drag projects the rect center from the dragstart snapshot, snaps, and shifts only `node` (followers propagate to siblings). */
+function snapCenterToIncrement(node: KonvaDrawNode) {
+    let snapIncrement = Number(document.querySelector<HTMLInputElement>('#snapToIncrement')!.value);
+    let snapIncrementCheckBox = document.querySelector<HTMLInputElement>('#snapIncrementCheckBox')!;
+
+    if (snapIncrement < 0.02 || (snapIncrement > Number(roomObj.room.roomWidth) / 2)) {
         snapIncrement = 0.25;
-        document.getElementById('snapToIncrement').value = snapIncrement;
+        document.querySelector<HTMLInputElement>('#snapToIncrement')!.value = String(snapIncrement);
     }
 
     if (!snapIncrementCheckBox.checked) return;
@@ -51,7 +64,7 @@ function snapCenterToIncrement(node) {
     let projectionDx = 0;
     let projectionDy = 0;
     if (!tr.isDragging() && node && node !== rectNode) {
-        const snapshot = bundleSel.groupId ? _groupDragSnapshot : _customItemDragSnapshot;
+        const snapshot = 'groupId' in bundleSel ? _groupDragSnapshot : _customItemDragSnapshot;
         if (!snapshot || snapshot.target !== node) return;
         projectionDx = node.x() - snapshot.startPos.x;
         projectionDy = node.y() - snapshot.startPos.y;
@@ -69,7 +82,7 @@ function snapCenterToIncrement(node) {
     if (deltaPixelX === 0 && deltaPixelY === 0) return;
 
     if (tr.isDragging()) {
-        const memberNodes = bundleSel.groupId
+        const memberNodes = 'groupId' in bundleSel
             ? getGroupMemberNodes(bundleSel.groupId)
             : getCustomItemMemberNodes(bundleSel.customItemId);
         /* First-frame proxyDrag double-application guard (see snapBundleToGuideLines): skip snap on the first frame where any non-target member isn't yet dragging, else _proxyDrag re-applies the snap delta. */
@@ -91,14 +104,14 @@ function snapCenterToIncrement(node) {
 /* snap to object start */
 
 /* Where can objects snap? If resize=true, ignore center. `excludeBundle` ({groupId, customItemId}) drops the bundle's own rect so it never snaps to itself. All other bundle MEMBERS are also dropped — only bundle rects + non-bundled items remain as snap targets. */
-function getLineGuideStops(skipShape, resize = false, excludeBundle = null) {
+function getLineGuideStops(skipShape: KonvaDrawNode | null, resize = false, excludeBundle: SnapBundleIds | null = null) {
     /* we can snap to stage borders and the center of the stage */
 
     let outerWall = stage.find("#cOuterWall")[0];
     let outerBox = outerWall.getClientRect();
     let outsideBox;
-    let vertical = [outerBox.x, outerBox.x + outerBox.width / 2, outerBox.x + outerBox.width];
-    let horizontal = [outerBox.y, outerBox.y + outerBox.height / 2, outerBox.y + outerBox.height];
+    let vertical: (number | number[])[] = [outerBox.x, outerBox.x + outerBox.width / 2, outerBox.x + outerBox.width];
+    let horizontal: (number | number[])[] = [outerBox.y, outerBox.y + outerBox.height / 2, outerBox.y + outerBox.height];
 
     /* remove center items*/
     if (resize) {
@@ -123,7 +136,7 @@ function getLineGuideStops(skipShape, resize = false, excludeBundle = null) {
 
     /* Go through objects on the primary layer.  Only return draggable() items.  and we snap over edges and center of each object on the canvas */
     layerTransform.find(node => {
-        let groupName = node.getParent().name();
+        let groupName = node.getParent()?.name();
         /* ignore the shading and the temporary groups */
         if (!(groupName === 'theTransformer' || groupName === 'microphoneCoverage' || groupName === 'cameraCoverage' || groupName === 'displayDistanceCoverage' || groupName === 'speakerCoverage')) {
 
@@ -148,11 +161,9 @@ function getLineGuideStops(skipShape, resize = false, excludeBundle = null) {
             }
 
 
-
         }
-
-    }
-    ).forEach((guideItem) => {
+        return false;
+    }).forEach((guideItem) => {
         if (guideItem === skipShape) {
             return;
         }
@@ -194,13 +205,10 @@ function getLineGuideStops(skipShape, resize = false, excludeBundle = null) {
 
 /* what points of the object will trigger to snapping?
  If it is resize, igonore center of objects.  */
-function getObjectSnappingEdges(node, resize = false) {
+function getObjectSnappingEdges(node: KonvaDrawNode, resize = false) {
     let box = node.getClientRect();
     let absPos = node.absolutePosition();
-    let objectSnap = {}
-
-
-    objectSnap.vertical = [
+    const vertical: SnapBounds[] = [
         {
             guide: round(box.x),
             offset: round(absPos.x - box.x),
@@ -213,7 +221,7 @@ function getObjectSnappingEdges(node, resize = false) {
         },
     ];
 
-    objectSnap.horizontal = [
+    const horizontal: SnapBounds[] = [
         {
             guide: round(box.y),
             offset: round(absPos.y - box.y),
@@ -228,7 +236,7 @@ function getObjectSnappingEdges(node, resize = false) {
 
     if (!resize) {
 
-        objectSnap.vertical[2] = {
+        vertical[2] = {
 
             guide: Math.round(box.x + box.width / 2),
             offset: Math.round(absPos.x - box.x - box.width / 2),
@@ -236,20 +244,20 @@ function getObjectSnappingEdges(node, resize = false) {
 
         };
 
-        objectSnap.horizontal[2] = {
+        horizontal[2] = {
             guide: Math.round(box.y + box.height / 2),
             offset: Math.round(absPos.y - box.y - box.height / 2),
             snap: 'center',
         };
     }
 
-    return objectSnap;
+    return { vertical, horizontal };
 }
 
 /* find all snapping possibilities */
-function getGuides(lineGuideStops, itemBounds) {
-    let resultV = [];
-    let resultH = [];
+function getGuides(lineGuideStops: SnapAxes<number>, itemBounds: SnapAxes<SnapBounds>) {
+    let resultV: SnapCandidate[] = [];
+    let resultH: SnapCandidate[] = [];
 
     lineGuideStops.vertical.forEach((lineGuide) => {
         itemBounds.vertical.forEach((itemBound) => {
@@ -281,34 +289,9 @@ function getGuides(lineGuideStops, itemBounds) {
     });
 
 
-    // let guides = [];
-    // let minV = getObjectsWithLowestDiff(resultV);
-
-    // let minH = getObjectsWithLowestDiff(resultH);
-
-    // minV.forEach(guide => {
-    //     guides.push({
-    //         lineGuide: guide.lineGuide,
-    //         offset: guide.offset,
-    //         orientation: 'V',
-    //         snap: guide.snap,
-    //     });
-    // })
-
-    // minH.forEach(guide => {
-    //     guides.push({
-    //         lineGuide: guide.lineGuide,
-    //         offset: guide.offset,
-    //         orientation: 'H',
-    //         snap: guide.snap,
-    //     });
-    // })
-
-
-
     /* find closest snap */
 
-    let guides = [];
+    let guides: SnapMatch[] = [];
     let minV = resultV.sort((a, b) => a.diff - b.diff)[0];
     let minH = resultH.sort((a, b) => a.diff - b.diff)[0];
     if (minV) {
@@ -332,21 +315,8 @@ function getGuides(lineGuideStops, itemBounds) {
     return guides;
 }
 
-function getObjectsWithLowestDiff(resultV) {
-    // Edge case: return empty array if input is empty
-    if (!resultV || resultV.length === 0) {
-        return [];
-    }
-
-    // 1. Find the minimum value among all items, rounding to the nearest integer
-    const minRoundedDiff = Math.min(...resultV.map(item => Math.round(item.diff)));
-
-    // 2. Filter the array to return only objects that match this minimum rounded value
-    return resultV.filter(item => Math.round(item.diff) === minRoundedDiff);
-}
-
 /* Resize-snap helpers — PowerPoint-style snap-to-objects while dragging a Transformer resize handle on a single axis-aligned item (rotation ∈ {0,90,180,270}, deviceid not group/customItem/pathShape/cone). Wired via tr.boundBoxFunc(snapResizeBoundBox). Anchor names decode to LOCAL edges; mapLocalEdgesToWorld rotates them to world-AABB edges. Guides cleared in tr.on('transformend'). */
-function getLocalEdgesFromAnchor(name) {
+function getLocalEdgesFromAnchor(name: string) {
     return {
         left: name.endsWith('-left'),
         right: name.endsWith('-right'),
@@ -355,7 +325,7 @@ function getLocalEdgesFromAnchor(name) {
     };
 }
 
-function mapLocalEdgesToWorld(local, rot) {
+function mapLocalEdgesToWorld(local: SnapEdges, rot: SnapRotation) {
     /* Konva positive rotation = visual CW, so local edges rotate into world edges. */
     if (rot === 0) return { ...local };
     if (rot === 90) return {
@@ -379,7 +349,7 @@ function mapLocalEdgesToWorld(local, rot) {
     };
 }
 
-function worldAabbFromBox(box, rot) {
+function worldAabbFromBox(box: KonvaTransformerBox, rot: SnapRotation) {
     /* box.x/y is the node origin world pos; box.width/height are LOCAL dims. Convert to the visible world AABB for each axis-aligned rotation (about the origin). */
     const { x, y, width: w, height: h } = box;
     if (rot === 0) return { minX: x, minY: y, maxX: x + w, maxY: y + h };
@@ -389,7 +359,7 @@ function worldAabbFromBox(box, rot) {
     return { minX: x, minY: y - w, maxX: x + h, maxY: y };
 }
 
-function boxFromWorldAabb(aabb, rot) {
+function boxFromWorldAabb(aabb: SnapWorldBounds, rot: SnapRotation): KonvaTransformerBox {
     /* Inverse of worldAabbFromBox: recover node-origin world pos + LOCAL w/h (swapped at rot 90/270). */
     const visW = aabb.maxX - aabb.minX;
     const visH = aabb.maxY - aabb.minY;
@@ -406,7 +376,7 @@ function boxFromWorldAabb(aabb, rot) {
     return { x: aabb.minX, y: aabb.maxY, width: visH, height: visW, rotation: rot };
 }
 
-function trySnapEdge(aabb, edgeKey, stops, matched, orientation) {
+function trySnapEdge(aabb: SnapWorldBounds, edgeKey: keyof SnapWorldBounds, stops: number[], matched: SnapLine[], orientation: SnapOrientation) {
     /* Snap the AABB edge to the nearest stop within GUIDELINE_OFFSET and record the guide. */
     const current = aabb[edgeKey];
     let best = null;
@@ -423,8 +393,8 @@ function trySnapEdge(aabb, edgeKey, stops, matched, orientation) {
     matched.push({ lineGuide: best, orientation });
 }
 
-function snapResizeBoundBox(oldBox, newBox) {
-    if (!document.getElementById('snapGuidelinesCheckBox').checked) return newBox;
+function snapResizeBoundBox(oldBox: KonvaTransformerBox, newBox: KonvaTransformerBox) {
+    if (!document.querySelector<HTMLInputElement>('#snapGuidelinesCheckBox')!.checked) return newBox;
     if (tr.nodes().length !== 1) return newBox;
     const node = tr.nodes()[0];
     const did = node.data_deviceid;
@@ -435,7 +405,7 @@ function snapResizeBoundBox(oldBox, newBox) {
 
     /* newBox.rotation is in RADIANS; convert to a discrete {0,90,180,270} enum with a small float-drift tolerance. */
     const rotDeg = (((newBox.rotation || 0) * 180 / Math.PI) % 360 + 360) % 360;
-    let rot;
+    let rot: SnapRotation;
     const TOL = 0.5;
     if (rotDeg < TOL || Math.abs(rotDeg - 360) < TOL) rot = 0;
     else if (Math.abs(rotDeg - 90) < TOL) rot = 90;
@@ -448,7 +418,7 @@ function snapResizeBoundBox(oldBox, newBox) {
     const aabb = worldAabbFromBox(newBox, rot);
 
     const stops = getLineGuideStops(node, true);
-    const matchedGuides = [];
+    const matchedGuides: SnapLine[] = [];
     if (worldEdges.left) trySnapEdge(aabb, 'minX', stops.vertical, matchedGuides, 'V');
     if (worldEdges.right) trySnapEdge(aabb, 'maxX', stops.vertical, matchedGuides, 'V');
     if (worldEdges.top) trySnapEdge(aabb, 'minY', stops.horizontal, matchedGuides, 'H');
@@ -467,7 +437,7 @@ function snapResizeBoundBox(oldBox, newBox) {
 }
 
 /* Snap a Group/CustomItem bundle to other objects using the bundle RECT bounds (rect_only; members never contribute edges). Transformer drag: rect+members already moved, so shift them all by the snap delta (not e.target, since the follower no-ops while tr.isDragging). Member-direct drag: only e.target moved, so project the rect's would-be pos, snap, and shift e.target only (follower propagates). Idempotent within a frame. */
-function snapBundleToGuideLines(e, bundleSel) {
+function snapBundleToGuideLines(e: { target: KonvaDrawNode } | null, bundleSel: SnapBundle) {
     const rectNode = bundleSel.rectNode;
     if (!rectNode) return;
 
@@ -476,7 +446,7 @@ function snapBundleToGuideLines(e, bundleSel) {
     allGuideLines = [];
 
     /* Identify the bundle so getLineGuideStops drops the rect AND its members (member-direct drag passes a member as e.target, so skipShape alone isn't enough). */
-    const excludeBundle = bundleSel.groupId
+    const excludeBundle = 'groupId' in bundleSel
         ? { groupId: bundleSel.groupId, customItemId: null }
         : { groupId: null, customItemId: bundleSel.customItemId };
 
@@ -487,7 +457,7 @@ function snapBundleToGuideLines(e, bundleSel) {
 
     if (!tr.isDragging() && e && e.target && e.target !== rectNode) {
         /* Member-direct path: read the snapshot captured at dragstart. */
-        const snapshot = bundleSel.groupId
+        const snapshot = 'groupId' in bundleSel
             ? _groupDragSnapshot
             : _customItemDragSnapshot;
         if (!snapshot || snapshot.target !== e.target) return;
@@ -501,8 +471,9 @@ function snapBundleToGuideLines(e, bundleSel) {
     const itemBounds = getObjectSnappingEdges(rectNode, false);
     if (projectedRect) {
         /* Shift guides by the projection delta so getGuides compares against the would-be rect position. */
-        itemBounds.vertical.forEach(b => { b.guide += projectedRect.dx; });
-        itemBounds.horizontal.forEach(b => { b.guide += projectedRect.dy; });
+        const { dx, dy } = projectedRect;
+        itemBounds.vertical.forEach(bound => { bound.guide += dx; });
+        itemBounds.horizontal.forEach(bound => { bound.guide += dy; });
     }
 
     const guides = getGuides(lineGuideStops, itemBounds);
@@ -528,7 +499,7 @@ function snapBundleToGuideLines(e, bundleSel) {
     if (sdx === 0 && sdy === 0) return;
 
     if (tr.isDragging()) {
-        const memberNodes = bundleSel.groupId
+        const memberNodes = 'groupId' in bundleSel
             ? getGroupMemberNodes(bundleSel.groupId)
             : getCustomItemMemberNodes(bundleSel.customItemId);
         /* CRITICAL first-frame guard: on the first member-direct dragmove, Konva's _proxyDrag (chained after this listener) hasn't shifted siblings yet and will re-apply our snap delta, causing a permanent sdx drift. Detect via any non-target member with isDragging()===false and skip snap that frame (it fires again next frame in lockstep). */
@@ -549,9 +520,9 @@ function snapBundleToGuideLines(e, bundleSel) {
     }
 }
 
-function snapToGuideLines(e, resize = false) {
+function snapToGuideLines(e: { target: KonvaDrawNode }, resize = false) {
 
-    if (!document.getElementById('snapGuidelinesCheckBox').checked) return; /* bail out if snap to guidelines not turned on */
+    if (!document.querySelector<HTMLInputElement>('#snapGuidelinesCheckBox')!.checked) return; /* bail out if snap to guidelines not turned on */
 
     /* Bundle selection (rect + members) routes to the bundle-aware snapper using the rect as source; resize snap is meaningless on a bundle so skip it. */
     const bundleSel = (typeof getActiveGroupSelection === 'function' ? getActiveGroupSelection() : null)
@@ -578,6 +549,7 @@ function snapToGuideLines(e, resize = false) {
     if (resize === true) {
 
         let original = lastSelectedNodePosition;
+        if (!original) return;
         let moved = e.target;
         /* make sure it is a resize transformation and not a rotation, and is 0, 90, 180, 270 */
         if (Math.round(original.rotation() * 10) === Math.round(moved.rotation() * 10) && (moved.rotation() % 90) === 0) {
@@ -657,7 +629,7 @@ function snapToGuideLines(e, resize = false) {
 
 }
 
-function drawSnapGuides(guides, direction = 'both') {
+function drawSnapGuides(guides: SnapLine[], direction: SnapOrientation | 'both' = 'both') {
     let snapGuidesDrawn = false;
     guides.forEach((lg) => {
         if (lg.orientation === 'H' && (direction === 'both' || direction === 'H')) {
@@ -696,39 +668,41 @@ function drawSnapGuides(guides, direction = 'both') {
     return snapGuidesDrawn;
 }
 
-function snapChange(e) {
+function snapChange(e: Event) {
+    if (!(e.target instanceof HTMLInputElement)) return;
 
-    if (e.srcElement.id === 'snapGuidelinesCheckBox' && e.srcElement.checked) {
-        document.getElementById('snapIncrementCheckBox').checked = false;
+    if (e.target.id === 'snapGuidelinesCheckBox' && e.target.checked) {
+        document.querySelector<HTMLInputElement>('#snapIncrementCheckBox')!.checked = false;
         setItemForLocalStorage('snapGuidelinesCheckBox', 'true');
     }
 
-    if (e.srcElement.id === 'snapIncrementCheckBox' && e.srcElement.checked) {
-        document.getElementById('snapGuidelinesCheckBox').checked = false;
+    if (e.target.id === 'snapIncrementCheckBox' && e.target.checked) {
+        document.querySelector<HTMLInputElement>('#snapGuidelinesCheckBox')!.checked = false;
 
     }
 
-    if (document.getElementById('snapIncrementCheckBox').checked) {
-        document.getElementById('snapToIncrement').disabled = false;
+    if (document.querySelector<HTMLInputElement>('#snapIncrementCheckBox')!.checked) {
+        document.querySelector<HTMLInputElement>('#snapToIncrement')!.disabled = false;
         setItemForLocalStorage('snapIncrementCheckBox', 'true');
     } else {
-        document.getElementById('snapToIncrement').disabled = true;
+        document.querySelector<HTMLInputElement>('#snapToIncrement')!.disabled = true;
         setItemForLocalStorage('snapIncrementCheckBox', 'false');
     }
 
-    if (document.getElementById('snapGuidelinesCheckBox').checked) {
+    if (document.querySelector<HTMLInputElement>('#snapGuidelinesCheckBox')!.checked) {
         setItemForLocalStorage('snapGuidelinesCheckBox', 'true');
     } else {
         setItemForLocalStorage('snapGuidelinesCheckBox', 'false');
     }
 
-    setItemForLocalStorage('snapToIncrement', document.getElementById('snapToIncrement').value)
+    setItemForLocalStorage('snapToIncrement', document.querySelector<HTMLInputElement>('#snapToIncrement')!.value)
 
 }
 
-function snapRotationOffChange(e) {
+function snapRotationOffChange(e: Event) {
+    if (!(e.target instanceof HTMLInputElement)) return;
 
-    if (e.srcElement.checked !== true) {
+    if (e.target.checked !== true) {
         setItemForLocalStorage('snapRotationOffCheckBox', 'true');
         tr.rotationSnaps([]);
     } else {
@@ -737,8 +711,9 @@ function snapRotationOffChange(e) {
     }
 }
 
-function autoZpositionOn(e) {
-    if (e.srcElement.checked) {
+function autoZpositionOn(e: Event) {
+    if (!(e.target instanceof HTMLInputElement)) return;
+    if (e.target.checked) {
         setItemForLocalStorage('autoZposition', 'true');
     } else {
         setItemForLocalStorage('autoZposition', 'false');
@@ -746,9 +721,10 @@ function autoZpositionOn(e) {
 }
 
 function updateSnapToIncrement() {
-    let snapIncrement = document.getElementById('snapToIncrement').value;
-    if (snapIncrement < 0.02 || (snapIncrement > roomObj.room.roomWidth / 2)) {
-        snapIncrement = 0.25;
+    let snapIncrement = document.querySelector<HTMLInputElement>('#snapToIncrement')!.value;
+    const increment = Number(snapIncrement);
+    if (increment < 0.02 || (increment > Number(roomObj.room.roomWidth) / 2)) {
+        snapIncrement = '0.25';
     }
     setItemForLocalStorage('snapToIncrement', snapIncrement);
 }
