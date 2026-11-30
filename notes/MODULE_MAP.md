@@ -136,7 +136,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/io/shareableUrlState.ts`](../src/js/io/shareableUrlState.ts) | Validate URL token values, apply decoded room and item fields, and rebuild bundle membership. Compiles to `build/js/io/shareableUrlState.js`. |
 | [`src/js/io/shareableUrlValues.ts`](../src/js/io/shareableUrlValues.ts) | Encode and decode compound fields such as wall settings and custom windows. Compiles to `build/js/io/shareableUrlValues.js`. |
 | [`js/io/workspaceDesignerBridge.js`](../js/io/workspaceDesignerBridge.js) | Workspace Designer document workflows, messaging and live previews. |
-| [`js/io/workspaceDesignerExport.js`](../js/io/workspaceDesignerExport.js) | Encode individual Workspace Designer primitives. |
+| [`src/js/io/workspaceDesignerExport.ts`](../src/js/io/workspaceDesignerExport.ts) | Encode individual Workspace Designer primitives. Compiles to `build/js/io/workspaceDesignerExport.js`. |
 | [`src/js/io/workspaceDesignerExportChildren.ts`](../src/js/io/workspaceDesignerExportChildren.ts) | Build derived Workspace Designer objects for parent devices, grids, custom walls, and Room Parts. |
 | [`js/io/workspaceDesignerImport.js`](../js/io/workspaceDesignerImport.js) | Convert a Workspace Designer document into staged room data. |
 | [`js/io/workspaceDesignerRoomExport.js`](../js/io/workspaceDesignerRoomExport.js) | Build a Workspace Designer room document from the active design. |
@@ -222,7 +222,7 @@ in sync when adding or moving an eager script.
 41. `src/js/io/shareableUrl.ts` → `build/js/io/shareableUrl.js`
 42. `src/js/io/shareableUrlState.ts` → `build/js/io/shareableUrlState.js`
 43. `src/js/io/workspaceDesignerRoomMetadata.ts` → `build/js/io/workspaceDesignerRoomMetadata.js`
-44. `js/io/workspaceDesignerExport.js`
+44. `src/js/io/workspaceDesignerExport.ts` → `build/js/io/workspaceDesignerExport.js`
 45. `src/js/state/customItemLibrary.ts` → `build/js/state/customItemLibrary.js`
 46. `src/js/state/roomItems.ts` → `build/js/state/roomItems.js`
 47. `src/js/state/layers.ts` → `build/js/state/layers.js`

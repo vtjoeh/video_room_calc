@@ -257,6 +257,13 @@ interface VrcNamespace {
         shareableUrlState?: VrcShareableUrlStateApi;
         shareableUrlValues?: VrcShareableUrlValuesApi;
         workspaceDesignerRoomMetadata?: WorkspaceDesignerRoomMetadataApi;
+        workspaceDesignerExport?: {
+            encodeTextItem(item: WorkspaceDesignerPrimitiveItem, context: WorkspaceDesignerPrimitiveContext): WorkspaceDesignerPrimitive;
+            encodeDisplayItem(item: WorkspaceDesignerPrimitiveItem, context: WorkspaceDesignerDisplayContext): WorkspaceDesignerPrimitive;
+            encodeTableItem(item: WorkspaceDesignerPrimitiveItem, context: WorkspaceDesignerTableContext): WorkspaceDesignerPrimitive;
+            encodeFurnitureItem(item: WorkspaceDesignerPrimitiveItem, context: WorkspaceDesignerFurnitureContext): WorkspaceDesignerPrimitive[];
+            encodeWallItem(item: WorkspaceDesignerPrimitiveItem, context: WorkspaceDesignerWallContext): WorkspaceDesignerPrimitive;
+        };
         workspaceDesignerExportChildren?: {
             pushRoomPartDefaultWalls(part: WorkspaceDesignerRoomPartExportItem, context: WorkspaceDesignerExportChildContext): void;
             buildParentItemExportRecord(item: WorkspaceDesignerExportItem, context: WorkspaceDesignerExportChildContext): Record<string, unknown>;

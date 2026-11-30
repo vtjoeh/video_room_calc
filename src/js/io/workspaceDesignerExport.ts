@@ -1,8 +1,73 @@
+interface WorkspaceDesignerPrimitive extends Record<string, unknown> {
+    id: string;
+    position: Array<number | undefined>;
+    rotation?: number[];
+    width?: number;
+    length?: number;
+    height?: number;
+}
+
+interface WorkspaceDesignerPrimitiveItem extends WorkspaceDesignerExportItem {
+    data_labelField?: string;
+    data_vHeight?: number;
+    data_trapNarrowWidth?: number;
+    data_color?: { value: string };
+    data_role?: { value: string };
+    data_mount?: { value: string };
+}
+
+interface WorkspaceDesignerPrimitiveContext {
+    roomWidth: number;
+    roomLength: number;
+    setLayerOnWorkspaceItem(output: WorkspaceDesignerPrimitive, item: WorkspaceDesignerExportItem): void;
+    setGroupOnWorkspaceItem(output: WorkspaceDesignerPrimitive, item: WorkspaceDesignerExportItem): void;
+}
+
+interface WorkspaceDesignerMappedPrimitiveContext extends WorkspaceDesignerPrimitiveContext {
+    workspaceKey: Record<string, WorkspaceDesignerKeyDefinition>;
+    parseDataLabelFieldJson(item: WorkspaceDesignerPrimitiveItem): { xOffset?: number; yOffset?: number } | undefined;
+    parseDataLabelFieldJson(item: WorkspaceDesignerPrimitiveItem, output: WorkspaceDesignerPrimitive): WorkspaceDesignerPrimitive;
+}
+
+interface WorkspaceDesignerOffsetPrimitiveContext extends WorkspaceDesignerMappedPrimitiveContext {
+    swapXY: boolean;
+    findNewTransformationCoordinate(item: Pick<WorkspaceDesignerExportItem, 'x' | 'y' | 'rotation'>, offsetX: number, offsetY: number): GeometryPoint;
+}
+
+interface WorkspaceDesignerDisplayContext extends WorkspaceDesignerOffsetPrimitiveContext {
+    displayHeight: number;
+    diagonalInches: number;
+    displayHeight21_9: number;
+    diagonalInches21_9: number;
+    certifiedDisplays: CertifiedDisplayDefinition[];
+    validateDisplaySizeAndModel(model: unknown, size: unknown): boolean;
+}
+
+interface WorkspaceDesignerTableContext extends WorkspaceDesignerOffsetPrimitiveContext {
+    getItemCenter(item: WorkspaceDesignerExportItem): GeometryPoint;
+}
+
+interface WorkspaceDesignerFurnitureContext extends WorkspaceDesignerOffsetPrimitiveContext {
+    diagonalInches: number;
+    displayHeight: number;
+    deviceTypes: Record<string, CatalogDefinition>;
+    normalizeSvgPathWindingForWd(path: string): string;
+    encodeDisplayItem(item: WorkspaceDesignerPrimitiveItem): WorkspaceDesignerPrimitive;
+}
+
+interface WorkspaceDesignerWallContext extends WorkspaceDesignerMappedPrimitiveContext {
+    getItemCenter(item: WorkspaceDesignerExportItem): GeometryPoint;
+    roomHeight?: number;
+    defaultWallHeight: number;
+    isCeilingHungItem(deviceId: string): boolean;
+    deviceTypes: Record<string, CatalogDefinition>;
+}
+
 (function () {
     window.VRC = window.VRC || {};
     window.VRC.io = window.VRC.io || {};
 
-    function encodeTextItem(item, context) {
+    function encodeTextItem(item: WorkspaceDesignerPrimitiveItem, context: WorkspaceDesignerPrimitiveContext): WorkspaceDesignerPrimitive {
 
         let x = (Number(item.x) || 0) - context.roomWidth / 2;
         let y = (Number(item.y) || 0) - context.roomLength / 2;
@@ -11,11 +76,12 @@
         let text = (item.data_labelField || '').replace(/{.*?}/g, '').trim();
 
         /* Spread the labelField {...} blob (comment + unknown WD attrs) FIRST so VRC's known fields stay authoritative — see notes/WORKSPACE_DESIGNER.md "Comment & unknown-attribute preservation". */
-        let extras = {};
+        let extras: Record<string, unknown> = {};
         const jsonMatch = /{.*}/.exec(item.data_labelField || '');
         if (jsonMatch) {
             try {
-                extras = JSON.parse(jsonMatch[0]);
+                const parsed: unknown = JSON.parse(jsonMatch[0]);
+                if (typeof parsed === 'object' && parsed !== null) extras = { ...parsed };
             } catch (e) {
                 console.info('Error parsing wdText JSON blob', jsonMatch);
             }
@@ -29,7 +95,7 @@
         let rotationY = ((Number(item.rotation) || 0) * -(Math.PI / 180));
         let rotationZ = ((Number(item.data_slant) || 0) * (Math.PI / 180));
 
-        let workspaceItem = {
+        let workspaceItem: WorkspaceDesignerPrimitive = {
             ...extras,
             objectType: 'text',
             id: item.id,
@@ -57,17 +123,17 @@
         return workspaceItem;
     }
 
-    function encodeDisplayItem(item, context) {
+    function encodeDisplayItem(item: WorkspaceDesignerPrimitiveItem, context: WorkspaceDesignerDisplayContext): WorkspaceDesignerPrimitive {
 
         let x, y;
         let z = context.displayHeight / 1000;
-        let displayScale = item.data_diagonalInches / context.diagonalInches;
+        let displayScale = Number(item.data_diagonalInches) / context.diagonalInches;
         let attr = context.workspaceKey[item.data_deviceid];
 
 
         if (item.data_deviceid === 'display21_9') {
             z = context.displayHeight21_9 / 1000;
-            displayScale = item.data_diagonalInches / context.diagonalInches21_9;
+            displayScale = Number(item.data_diagonalInches) / context.diagonalInches21_9;
             item.role = 'ultrawide';
 
         }
@@ -75,8 +141,8 @@
         z = z * displayScale / 2; /* center of display */
 
         if ('data_zPosition' in item) {
-            if (item.data_zPosition != "") {
-                z = item.data_zPosition + z;
+            if (item.data_zPosition !== 0 && String(item.data_zPosition) !== '') {
+                z = Number(item.data_zPosition) + z;
             };
         }
 
@@ -85,8 +151,8 @@
             let xOffset = 0;
 
 
-            if ('yOffset' in attr) yOffset = attr.yOffset;
-            if ('xOffset' in attr) xOffset = attr.xOffset;
+            if ('yOffset' in attr) yOffset = Number(attr.yOffset);
+            if ('xOffset' in attr) xOffset = Number(attr.xOffset);
 
             if ('data_labelField' in item) {
                 let labelParsed = context.parseDataLabelFieldJson(item);
@@ -102,10 +168,10 @@
             item.x = newXY.x;
         }
 
-        x = (item.x - (context.roomWidth) / 2);
-        y = (item.y - (context.roomLength) / 2);
+        x = (Number(item.x) - (context.roomWidth) / 2);
+        y = (Number(item.y) - (context.roomLength) / 2);
 
-        let workspaceItem = {
+        let workspaceItem: WorkspaceDesignerPrimitive = {
             id: item.id,
             "position": [
                 (context.swapXY ? x : y),
@@ -113,9 +179,9 @@
                 (context.swapXY ? y : x)
             ],
             "rotation": [
-                ((item.data_tilt) * (Math.PI / 180)) || 0,
-                ((item.rotation) * -(Math.PI / 180)),
-                ((item.data_slant) * (Math.PI / 180)) || 0,
+                (Number(item.data_tilt) * (Math.PI / 180)) || 0,
+                (Number(item.rotation) * -(Math.PI / 180)),
+                (Number(item.data_slant) * (Math.PI / 180)) || 0,
             ],
             size: item.data_diagonalInches,
             "role": item.role
@@ -125,7 +191,7 @@
         delete workspaceItem.idRegex;
 
         /* displayCustom: DISCAS attrs never leave the VRC, but a 21:9 aspect pick maps to WD's native ultrawide aspect. */
-        if (item.data_deviceid === 'displayCustom' && item.data_aspectRatio != null && Math.abs(item.data_aspectRatio - 2.33) < 0.01) {
+        if (item.data_deviceid === 'displayCustom' && item.data_aspectRatio != null && Math.abs(Number(item.data_aspectRatio) - 2.33) < 0.01) {
             workspaceItem.aspect = '21:9';
         }
 
@@ -191,10 +257,11 @@
         return workspaceItem;
     }
 
-    function encodeTableItem(item, context) {
+    function encodeTableItem(item: WorkspaceDesignerPrimitiveItem, context: WorkspaceDesignerTableContext): WorkspaceDesignerPrimitive {
 
-        let x, y, z, verticalHeight, workspaceItem;
-        z = 0;
+        let x: number, y: number, verticalHeight: number | null;
+        let workspaceItem: WorkspaceDesignerPrimitive;
+        let zPosition: number | undefined = 0;
         verticalHeight = 0;
 
         let xy = context.getItemCenter(item);
@@ -208,8 +275,8 @@
             let yOffset = 0;
             let xOffset = 0;
 
-            if ('yOffset' in attr) yOffset = attr.yOffset;
-            if ('xOffset' in attr) xOffset = attr.xOffset;
+            if ('yOffset' in attr) yOffset = Number(attr.yOffset);
+            if ('xOffset' in attr) xOffset = Number(attr.xOffset);
 
             if ('data_labelField' in item) {
                 let labelParsed = context.parseDataLabelFieldJson(item);
@@ -226,14 +293,14 @@
         }
 
         if ('data_zPosition' in item) {
-            if (item.data_zPosition != "") z = item.data_zPosition;
+            if (item.data_zPosition !== 0 && String(item.data_zPosition) !== '') zPosition = item.data_zPosition;
         } else {
-            z = 0;
+            zPosition = 0;
         }
 
         if ('data_vHeight' in item) {
-            if (item.data_vHeight != "") {
-                verticalHeight = item.data_vHeight + verticalHeight;
+            if (item.data_vHeight !== 0 && String(item.data_vHeight) !== '') {
+                verticalHeight = Number(item.data_vHeight) + verticalHeight;
             } else {
                 verticalHeight = null;
             }
@@ -243,13 +310,13 @@
             id: item.id,
             "position": [
                 (context.swapXY ? x : y),
-                z,
+                zPosition,
                 (context.swapXY ? y : x)
             ],
             "rotation": [
-                ((item.data_tilt) * (Math.PI / 180)) || 0,
-                ((item.rotation) * -(Math.PI / 180)),
-                ((item.data_slant) * (Math.PI / 180)) || 0,
+                (Number(item.data_tilt) * (Math.PI / 180)) || 0,
+                (Number(item.rotation) * -(Math.PI / 180)),
+                (Number(item.data_slant) * (Math.PI / 180)) || 0,
             ],
             "width": item.width,
             "length": item.height
@@ -277,20 +344,20 @@
 
         /* flip school desks around when converting from the VRC to the Designer.  This way the desk is facing forward when rendered */
         if (item.data_deviceid === 'tblSchoolDesk') {
-            workspaceItem.rotation[1] = ((item.rotation - 180) * -(Math.PI / 180));
+            workspaceItem.rotation![1] = ((Number(item.rotation) - 180) * -(Math.PI / 180));
         }
 
         /* turn the couch 90 deg when converting from VRC to Designer */
         if (item.data_deviceid === 'couch') {
             workspaceItem.scale = [item.height, 1, 1]
-            workspaceItem.rotation[1] = (item.rotation - 90) * -(Math.PI / 180);
+            workspaceItem.rotation![1] = (Number(item.rotation) - 90) * -(Math.PI / 180);
         }
 
         /* The Workspace handles trapezoid/tappered tables differently than the VRC.  Make the conversion */
         if (item.data_deviceid === 'tblTrap') {
-            if (item.data_trapNarrowWidth < item.width) {
+            if (Number(item.data_trapNarrowWidth) < Number(item.width)) {
                 workspaceItem.width = Number(item.data_trapNarrowWidth);
-                workspaceItem.taper = item.width - item.data_trapNarrowWidth;
+                workspaceItem.taper = Number(item.width) - Number(item.data_trapNarrowWidth);
             }
             else {
                 workspaceItem.width = Number(item.width); /* if data_trapNarrowWidth > table.width, just use the table.width */
@@ -334,12 +401,12 @@
         return workspaceItem;
     }
 
-    function encodeFurnitureItem(newItem, context) {
+    function encodeFurnitureItem(newItem: WorkspaceDesignerPrimitiveItem, context: WorkspaceDesignerFurnitureContext): WorkspaceDesignerPrimitive[] {
 
         let x, y, attr;
-        let z = 0;
+        let z: number | undefined = 0;
         let item = structuredClone(newItem);
-        const workspaceItems = [];
+        const workspaceItems: WorkspaceDesignerPrimitive[] = [];
 
         /* plants will be converted to christmas trees. Note: scale is different */
         /*
@@ -369,9 +436,9 @@
                 item.data_zPosition = 0;
             }
 
-            let deltaX = (item.data_diagonalInches / 12 / 3.804 * displayRatio) / 2; /* convert inches to meters, multiply by ratio and take half */
+            let deltaX = (Number(item.data_diagonalInches) / 12 / 3.804 * displayRatio) / 2; /* convert inches to meters, multiply by ratio and take half */
 
-            let newDisplayHeight = item.data_diagonalInches / context.diagonalInches * context.displayHeight / 1000;
+            let newDisplayHeight = Number(item.data_diagonalInches) / context.diagonalInches * context.displayHeight / 1000;
 
             if (item.data_deviceid === 'roomKitEqxFS') {
                 newData_zPosition = 1.76 + Number(item.data_zPosition) - newDisplayHeight;
@@ -411,7 +478,7 @@
 
 
         if ('data_zPosition' in item) {
-            if (item.data_zPosition != "") z = item.data_zPosition;
+            if (item.data_zPosition !== 0 && String(item.data_zPosition) !== '') z = item.data_zPosition;
         }
 
 
@@ -420,8 +487,8 @@
             let xOffset = 0;
 
 
-            if ('yOffset' in attr) yOffset = attr.yOffset;
-            if ('xOffset' in attr) xOffset = attr.xOffset;
+            if ('yOffset' in attr) yOffset = Number(attr.yOffset);
+            if ('xOffset' in attr) xOffset = Number(attr.xOffset);
 
             if ('data_labelField' in item) {
                 let labelParsed = context.parseDataLabelFieldJson(item);
@@ -437,19 +504,19 @@
             item.x = newXY.x;
         }
 
-        x = (item.x - (context.roomWidth) / 2);
-        y = (item.y - (context.roomLength) / 2);
+        x = (Number(item.x) - (context.roomWidth) / 2);
+        y = (Number(item.y) - (context.roomLength) / 2);
 
         if ('vertOffset' in attr) {
-            z = z + attr.vertOffset;
+            z = Number(z) + Number(attr.vertOffset);
         }
 
         if (item.data_deviceid === 'cylinder' || item.data_deviceid === 'sphere' || item.data_deviceid === 'cone') {
-            x = x + item.width / 2;
-            y = y + item.width / 2;
+            x = x + Number(item.width) / 2;
+            y = y + Number(item.width) / 2;
         }
 
-        let workspaceItem = {
+        let workspaceItem: WorkspaceDesignerPrimitive = {
             id: item.id,
             "position": [
                 (context.swapXY ? x : y),
@@ -457,9 +524,9 @@
                 (context.swapXY ? y : x)
             ],
             "rotation": [
-                ((item.data_tilt) * (Math.PI / 180)) || 0,
-                ((item.rotation) * -(Math.PI / 180)),
-                ((item.data_slant) * (Math.PI / 180)) || 0,
+                (Number(item.data_tilt) * (Math.PI / 180)) || 0,
+                (Number(item.rotation) * -(Math.PI / 180)),
+                (Number(item.data_slant) * (Math.PI / 180)) || 0,
             ]
         }
 
@@ -468,12 +535,12 @@
         delete workspaceItem.idRegex;
 
         if (item.data_deviceid === 'sphere') {
-            workspaceItem.radius = item.width / 2;
+            workspaceItem.radius = Number(item.width) / 2;
         }
 
         if (item.data_deviceid === 'cylinder' || item.data_deviceid === 'cone') {
             let zPosition = item.data_zPosition || 0;
-            z = zPosition - (item.width / 2);
+            z = zPosition - (Number(item.width) / 2);
         }
 
         if ('data_role' in item && item.data_role) {
@@ -575,11 +642,12 @@
         return workspaceItems;
     }
 
-    function encodeWallItem(item, context) {
+    function encodeWallItem(item: WorkspaceDesignerPrimitiveItem, context: WorkspaceDesignerWallContext): WorkspaceDesignerPrimitive {
 
         let swapXY = true;
 
-        let x, y, z, verticalHeight, workspaceItem;
+        let x: number, y: number, z: number, verticalHeight: number;
+        let workspaceItem: WorkspaceDesignerPrimitive;
 
         let xy = context.getItemCenter(item);
 
@@ -601,8 +669,8 @@
         }
 
         if ('data_zPosition' in item) {
-            if (item.data_zPosition != "") {
-                z = item.data_zPosition + (verticalHeight / 2);
+            if (item.data_zPosition !== 0 && String(item.data_zPosition) !== '') {
+                z = Number(item.data_zPosition) + (verticalHeight / 2);
             } else {
                 z = (verticalHeight / 2);
             }
@@ -613,10 +681,10 @@
 
         if (item.data_deviceid === 'sphere') {
             if (item.data_zPosition) {
-                z = item.data_zPosition + (item.width / 2);
+                z = item.data_zPosition + (Number(item.width) / 2);
             }
             else {
-                z = (item.width / 2);
+                z = (Number(item.width) / 2);
             }
 
         }
@@ -638,9 +706,9 @@
                 (swapXY ? y : x)
             ],
             "rotation": [
-                ((item.data_slant) * -(Math.PI / 180)) || 0,
-                ((item.rotation - 90) * -(Math.PI / 180)),
-                ((item.data_tilt) * (Math.PI / 180)) || 0,
+                (Number(item.data_slant) * -(Math.PI / 180)) || 0,
+                ((Number(item.rotation) - 90) * -(Math.PI / 180)),
+                (Number(item.data_tilt) * (Math.PI / 180)) || 0,
             ],
             "height": verticalHeight,
             "length": item.width,
@@ -656,14 +724,14 @@
         }
 
         if (item.data_deviceid === 'sphere') {
-            workspaceItem.radius = item.width / 2;
+            workspaceItem.radius = Number(item.width) / 2;
             delete workspaceItem.width;
             delete workspaceItem.height;
             delete workspaceItem.rotation;
         }
 
         if (item.data_deviceid === 'cylinder' || item.data_deviceid === 'cylinderPole') {
-            workspaceItem.radius = item.width / 2;
+            workspaceItem.radius = Number(item.width) / 2;
 
             if (item.data_deviceid === 'cylinderPole') {
                 /* Ceiling Pole: user-entered base z, length derived up to the ceiling (all meters here). */
@@ -678,16 +746,16 @@
                 workspaceItem.length = context.roomHeight || context.defaultWallHeight;
             }
 
-            workspaceItem.rotation[0] = ((item.data_tilt) * (Math.PI / 180)) || 0;
-            workspaceItem.rotation[1] = ((item.rotation) * -(Math.PI / 180)) || 0;
-            workspaceItem.rotation[2] = ((item.data_slant) * (Math.PI / 180)) || 0;
+            workspaceItem.rotation![0] = (Number(item.data_tilt) * (Math.PI / 180)) || 0;
+            workspaceItem.rotation![1] = (Number(item.rotation) * -(Math.PI / 180)) || 0;
+            workspaceItem.rotation![2] = (Number(item.data_slant) * (Math.PI / 180)) || 0;
 
             delete workspaceItem.width;
             delete workspaceItem.height;
         }
 
         if (item.data_deviceid === 'cone') {
-            workspaceItem.radius = item.width / 2;
+            workspaceItem.radius = Number(item.width) / 2;
             workspaceItem.radius2 = Number(item.data_radius2) || 0;
 
             if ('data_vHeight' in item && item.data_vHeight) {
@@ -696,9 +764,9 @@
                 workspaceItem.length = context.roomHeight || context.defaultWallHeight;
             }
 
-            workspaceItem.rotation[0] = ((item.data_tilt) * (Math.PI / 180)) || 0;
-            workspaceItem.rotation[1] = ((item.rotation) * -(Math.PI / 180)) || 0;
-            workspaceItem.rotation[2] = ((item.data_slant) * (Math.PI / 180)) || 0;
+            workspaceItem.rotation![0] = (Number(item.data_tilt) * (Math.PI / 180)) || 0;
+            workspaceItem.rotation![1] = (Number(item.rotation) * -(Math.PI / 180)) || 0;
+            workspaceItem.rotation![2] = (Number(item.data_slant) * (Math.PI / 180)) || 0;
 
             delete workspaceItem.width;
             delete workspaceItem.height;
