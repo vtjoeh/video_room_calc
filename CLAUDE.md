@@ -99,7 +99,8 @@ moves between modules.
 The app is hosted as static files. TypeScript sources under `src/` compile to
 classic browser scripts under `build/` with `npm run build`; run
 `npm run typecheck` for strict checking and `npm test` for fixtures before
-serving `RoomCalculator.html`.
+serving `RoomCalculator.html`. The root `sw.js` loader retains the service
+worker scope and runs the compiled `build/sw.js` from `src/sw.ts`.
 
 See [notes/MODULE_MAP.md](notes/MODULE_MAP.md) for the script order and module owners.
 `js/version.js` is the single source of truth for `APP_VERSION` (also read by `sw.js` via
@@ -2161,7 +2162,7 @@ entry and renders above the editor's own content. `position: fixed`
 positioning (`positionPopover()`, viewport-relative) is unaffected by
 which DOM subtree the popover lives in, confirmed live.
 
-`js/windowEditor/windowEditor.js` and `.css` are both in `sw.js`
+`js/windowEditor/windowEditor.js` and `.css` are both in `src/sw.ts`
 `PRECACHE_ASSETS` (mirrors the Path Editor entries).
 
 **Insert leaves a 1 ft gap to the left, if available.** `fitAndPlace()`
@@ -2969,7 +2970,7 @@ simple builder uses, so undo/URL/labelField-merge come free.
   and Konva suppressed the click entirely (the intermittent flavor of
   the same bug) — `konvaStage.dragDistance(4)` fixes it.
 
-Both files are in `sw.js` `PRECACHE_ASSETS`; the script is loaded via
+Both files are in `src/sw.ts` `PRECACHE_ASSETS`; the script is loaded via
 `loadScriptOnce(VRC.constants.SCRIPT_PATH_EDITOR)`.
 
 ---

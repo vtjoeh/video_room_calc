@@ -10,7 +10,9 @@ TypeScript files under `src/js/` compile individually to the matching path
 under `build/js/`. The output remains classic scripts so eager and deferred
 script order, lexical globals, and inline HTML handlers keep their existing
 behavior. `npm ci`, `npm run typecheck`, `npm run build`, and
-`npm run test:measurement` are the local commands. The deployment preparer
+`npm test` are the local commands. The service worker uses a separate strict
+WebWorker configuration, emits `build/sw.js`, and runs through the root
+`sw.js` loader to retain its scope. The deployment preparer
 checks that the source tree is clean, builds the compiler output, and includes
 `build/` in the immutable static artifact. Generated files are ignored in the
 source checkout. Do not add imports or exports to a script until its browser
@@ -42,6 +44,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/app/diagnostics.ts`](../src/js/app/diagnostics.ts) | Typed performance overlay and session diagnostics. Compiles to `build/js/app/diagnostics.js`. |
 | [`js/app/runtime.js`](../js/app/runtime.js) | Initialize shared editor state and wire browser and Konva handlers. |
 | [`src/main.ts`](../src/main.ts) | Restore history and preferences, load the room, and register the service worker. |
+| [`src/sw.ts`](../src/sw.ts) | Precache the app and serve cached assets through the root `sw.js` loader. |
 
 ### Design objects
 
@@ -171,7 +174,7 @@ reconstruction, and unknown WD attribute preservation.
 
 ## Eager script order
 
-The page's script tags are the source of truth. Keep `sw.js` precache entries
+The page's script tags are the source of truth. Keep `src/sw.ts` precache entries
 in sync when adding or moving an eager script.
 
 1. `js/version.js`

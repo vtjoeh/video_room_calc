@@ -18,13 +18,13 @@ static hosting. See `notes/MODULE_MAP.md` for the compile and startup rules.
 | `RoomCalculator.html`, `style.css` | Page structure and styles |
 | `src/main.ts`, `js/app/runtime.js` | Startup, shared editor state, and event wiring |
 | `js/io/`, `js/state/`, `js/render/`, `js/input/` | Feature modules by responsibility. See `notes/MODULE_MAP.md` for current status |
-| `js/version.js` | `APP_VERSION` and `BUILD_VERSION`, read by the page and by `sw.js` |
+| `js/version.js` | `APP_VERSION` and `BUILD_VERSION`, read by the page and the service worker |
 | `src/js/` | Editable TypeScript sources, mirrored to `build/js/` by `npm run build` |
 | `build/js/` | Generated browser scripts, ignored in source control and included in deployment output |
 | `src/js/items/objects/` | One TypeScript definition file per design object type, compiled to `build/js/items/objects/` |
 | `src/js/items/` | Catalog registration, item classification, Equipment rules, replacement choices, and Workspace Designer mappings. Artwork remains under `js/items/images/` |
 | `js/util/` | Shared helpers |
-| `sw.js` | Service worker, cache first. Why the version rule below matters |
+| `src/sw.ts`, `sw.js` | Cache-first service worker source and root entry point. Why the version rule below matters |
 | `notes/` | Detailed references, one topic per file |
 | `scripts/` | Optional helper tools. The deployment preparer builds TypeScript before staging and scripts are never deployed |
 | `CLAUDE.md` | The full developer reference, 4,500 lines (see below) |

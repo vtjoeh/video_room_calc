@@ -41,13 +41,14 @@ item migration.
 
 ## PWA / Service Worker caching
 
-`sw.js` is a **cache-first** service worker (checks `caches.match()`
+`src/sw.ts` owns the **cache-first** service worker (checks `caches.match()`
 before ever touching the network) that precaches `RoomCalculator.html`,
 every eager `js/` file, and the core assets. Its cache name is
 `vrc-pwa-${CACHE_VERSION}`, where `CACHE_VERSION` is
 `APP_VERSION + '-' + BUILD_VERSION` (the `-` suffix omitted when
 `BUILD_VERSION` is empty), both read from `js/version.js` via
-`importScripts()` at the top of `sw.js`.
+`importScripts()` in the compiled `build/sw.js`. The root `sw.js` loader
+keeps the service worker URL and scope stable.
 
 **`js/version.js` is the single source of truth for the app version.**
 It carries TWO constants: `APP_VERSION` (the user-visible version) and
