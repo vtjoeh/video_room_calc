@@ -126,6 +126,8 @@ is served; the browser still runs classic scripts without a server runtime.
 
 | Module | Owns |
 | --- | --- |
+| [`src/js/dxfWriter.ts`](../src/js/dxfWriter.ts) | Write AutoCAD R12 geometry and text. Loads on DXF export from `build/js/dxfWriter.js`. |
+| [`src/js/dxfBlockLibrary.ts`](../src/js/dxfBlockLibrary.ts) | Route DXF layers and define reusable device blocks. Loads on DXF export from `build/js/dxfBlockLibrary.js`. |
 | [`js/io/dxfExport.js`](../js/io/dxfExport.js) | DXF document generation and download. |
 | [`src/js/io/floorPlanFiles.ts`](../src/js/io/floorPlanFiles.ts) | Import, validate, store and restore floor plan artwork. Compiles to `build/js/io/floorPlanFiles.js`. |
 | [`src/js/io/imageExport.ts`](../src/js/io/imageExport.ts) | Typed PNG and transparent PNG exports from the canvas. Compiles to `build/js/io/imageExport.js`. |

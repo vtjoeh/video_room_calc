@@ -74,9 +74,7 @@ video_room_calculator/
 │   ├── app/runtime.js       # Shared editor state and synchronous startup wiring
 │   ├── templates.js         # Pre-built room templates             (eager-loaded so the New Room dialog opens with tiles populated)
 │   ├── qrcode.js            # QR code generation                   (lazy-loaded — first QR render)
-│   ├── src/js/ui/dropdownOverride.ts   # Dropdown UI for RoomOS     (lazy-loaded — RoomOS only)
-│   ├── dxfWriter.js         # DXF (CAD) writer                     (lazy-loaded — first DXF export)
-│   └── dxfBlockLibrary.js   # DXF symbol block library             (lazy-loaded — first DXF export)
+│   └── src/js/ui/dropdownOverride.ts   # Dropdown UI for RoomOS     (lazy-loaded — RoomOS only)
 ├── scripts/                 # Optional helper tools, never deployed (prepare-deployment.py)
 ├── data/                    # Device specifications
 │   ├── README.md            # Documentation for data files
@@ -120,7 +118,7 @@ file so existing call sites stay unchanged. See the IIFE pattern note in
 Room dialog can render its tiles synchronously the first time it opens.
 
 The lazy-loaded scripts (`qrcode.js`, `build/js/ui/dropdownOverride.js`,
-`dxfWriter.js`, `dxfBlockLibrary.js`, `build/js/migrations/legacyItemsShape.js`) are
+`build/js/dxfWriter.js`, `build/js/dxfBlockLibrary.js`, `build/js/migrations/legacyItemsShape.js`) are
 pulled in on demand by `loadScriptOnce()` and are *not* listed in
 `RoomCalculator.html`.
 
@@ -4406,7 +4404,7 @@ specific attribute names instead — which is what
 Exports the room as an AutoCAD R12 (AC1009) `.dxf` file via the
 **Save** dialog → **Export CAD DXF (meters)** menu item, or
 **`Ctrl/Cmd+Shift+D`**. Always meters, always AIA / NCS layer scheme.
-Implementation lives in `js/dxfWriter.js`, `js/dxfBlockLibrary.js`,
+Implementation lives in `src/js/dxfWriter.ts`, `src/js/dxfBlockLibrary.ts`,
 and `exportDxfFile()` in `js/io/dxfExport.js`.
 
 See `notes/DXF_EXPORT.md` for the full layer table, block library,

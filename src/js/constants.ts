@@ -21,8 +21,8 @@ window.VRC.constants = Object.freeze({
      * HTML never disagree on filename casing or relative path. */
     SCRIPT_QRCODE:                 './js/qrcode.js',
     SCRIPT_DRPDOWN_OVERRIDE:       './build/js/ui/dropdownOverride.js',
-    SCRIPT_DXF_WRITER:             './js/dxfWriter.js',
-    SCRIPT_DXF_BLOCK_LIB:          './js/dxfBlockLibrary.js',
+    SCRIPT_DXF_WRITER:             './build/js/dxfWriter.js',
+    SCRIPT_DXF_BLOCK_LIB:          './build/js/dxfBlockLibrary.js',
     SCRIPT_MIGRATE_LEGACY_ITEMS:   './build/js/migrations/legacyItemsShape.js',
     SCRIPT_COLOR_PICKER:           './build/js/colorPicker.js',
     SCRIPT_PATH_EDITOR:            './js/pathEditor/pathEditor.js',
