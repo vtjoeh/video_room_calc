@@ -43,6 +43,9 @@ Companion files:
 
 ## Workspace Designer Integration
 
+`src/js/ui/splitView.ts` owns the split view state and sizing thresholds.
+`src/js/io/workspaceDesignerBridge.ts` loads the iframe and sends preview updates.
+
 The split view follows the effective VRC appearance. Its preview route sets
 `theme=light` or `theme=dark` on launch. Changes after launch send only
 `roomdesigner.settings.theme` to the split iframe so the view can update in

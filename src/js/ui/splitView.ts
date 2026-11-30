@@ -1,5 +1,18 @@
 /* Workspace Designer split view controls and sizing. */
 
+var splitViewState: SplitViewRuntimeState = {
+    isActive: false,
+    isDragging: false,
+    rightWidthPct: 0,
+    iframeLoaded: false
+};
+
+let SPLIT_VIEW_CLOSE_PCT = 12;
+let SPLIT_VIEW_MIN_PCT = 25;
+let SPLIT_VIEW_MAX_PCT = 75;
+let SPLIT_VIEW_FULL_PCT = 88;
+let SPLIT_VIEW_DEFAULT_PCT = 33;
+
 function customSplitView(): void {
     const dlg = document.getElementById('dialogCustomSplitView');
     const input = document.getElementById('customSplitViewInput');

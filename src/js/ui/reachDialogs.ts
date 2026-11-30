@@ -1,5 +1,24 @@
 /* Certified displays, display reach and speaker reach settings. */
 
+const DISCAS_DEFAULT_PERCENT_EL = 3;
+const DISCAS_DEFAULT_ASPECT = 1.78;
+const DISCAS_EYE_SEATED_M = 1.2;
+const DISCAS_EYE_STANDING_M = 1.5;
+
+let _discasDialogMode: 'insert' | 'edit' | null = null;
+let _discasPendingAttrs: Record<string, unknown> | null = null;
+let _discasEditItemId: string | null = null;
+let _discasConfirmed = false;
+let _discasCloseWired = false;
+
+const SPKR_DEFAULT_CONE_ANGLE = 90;
+const SPKR_DEFAULT_SENSITIVITY = 86;
+/* 2 W gives a reach close to the generic front speaker's 4 m specification. */
+const SPKR_DEFAULT_POWER = 2;
+const SPKR_DEFAULT_TARGET_SPL = 76;
+
+let _spkrEditItemId: string | null = null;
+
 /* User-facing label for a certifiedDisplays[] entry: name||model with aspect ratio appended, e.g. `Samsung QMC 43" (16:9)`. */
 function certifiedDisplayLabel(entry?: CertifiedDisplayDefinition) {
     if (!entry) return '';

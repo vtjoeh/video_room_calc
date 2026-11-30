@@ -47,6 +47,8 @@ passing explicit data for new rules that do not need the live editor. Work
 that changes editor startup should preserve registration order, especially
 before IndexedDB hydration. TypeScript compiles before the static app
 is served; the browser still runs classic scripts without a server runtime.
+Feature state and constants live with their owning scripts. Runtime owns the
+shared editor state and calls feature registration functions in startup order.
 
 ## Ownership
 
@@ -113,15 +115,15 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/ui/customItems.ts`](../src/js/ui/customItems.ts) | Custom Item editing, library persistence and insertion. |
 | [`src/js/ui/dialogs.ts`](../src/js/ui/dialogs.ts) | Common dialogs, action menus and status messages. |
 | [`src/js/ui/equipment.ts`](../src/js/ui/equipment.ts) | Equipment sidebar and Quick Add picker. |
-| [`src/js/ui/itemDetails.ts`](../src/js/ui/itemDetails.ts) | Item Details fields, type changes and formatting controls. |
+| [`src/js/ui/itemDetails.ts`](../src/js/ui/itemDetails.ts) | Item Details fields, type changes, formatting controls and pending text insertion. |
 | [`src/js/colorPicker.ts`](../src/js/colorPicker.ts) | Lazily render and apply shared color and opacity controls. Compiles to `dist/build/js/colorPicker.js`. |
 | [`src/js/ui/layerPanel.ts`](../src/js/ui/layerPanel.ts) | Manage VRC layer records and apply visibility and lock state to Konva nodes. Compiles to `dist/build/js/ui/layerPanel.js`. |
 | [`src/js/ui/quickSetup.ts`](../src/js/ui/quickSetup.ts) | Type checked Quick Setup device and layout creation. Compiles to `dist/build/js/ui/quickSetup.js`. |
 | [`src/js/ui/dropdownOverride.ts`](../src/js/ui/dropdownOverride.ts) | Lazy RoomOS dropdown dialog fallback. Compiles to `dist/build/js/ui/dropdownOverride.js`. |
-| [`src/js/ui/reachDialogs.ts`](../src/js/ui/reachDialogs.ts) | Certified displays, display reach and speaker reach settings. Compiles to `dist/build/js/ui/reachDialogs.js`. |
+| [`src/js/ui/reachDialogs.ts`](../src/js/ui/reachDialogs.ts) | Certified display selection, display and speaker reach defaults, and reach dialog state. Compiles to `dist/build/js/ui/reachDialogs.js`. |
 | [`src/js/ui/roomSettings.ts`](../src/js/ui/roomSettings.ts) | Room dimensions, units and default wall controls. |
 | [`src/js/ui/shell.ts`](../src/js/ui/shell.ts) | Strictly typed tabs, sidebar controls, and scroll hints. Compiles to `dist/build/js/ui/shell.js`. |
-| [`src/js/ui/splitView.ts`](../src/js/ui/splitView.ts) | Manage Workspace Designer split view controls, sizing, and drag behavior. Compiles to `dist/build/js/ui/splitView.js`. |
+| [`src/js/ui/splitView.ts`](../src/js/ui/splitView.ts) | Own Workspace Designer split view state, controls, sizing thresholds, and drag behavior. Compiles to `dist/build/js/ui/splitView.js`. |
 | [`src/js/ui/storage.ts`](../src/js/ui/storage.ts) | Typed IndexedDB usage summaries and local data controls. Compiles to `dist/build/js/ui/storage.js`. |
 | [`src/js/ui/templates.ts`](../src/js/ui/templates.ts) | Typed template selection, room restoration, and default unit handling. Compiles to `dist/build/js/ui/templates.js`. |
 
@@ -132,9 +134,9 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/pathEditor/pathEditor.ts`](../src/js/pathEditor/pathEditor.ts) | Lazy SVG Path Editor, loaded from `dist/build/js/pathEditor/pathEditor.js`. |
 | [`src/js/windowEditor/windowEditor.ts`](../src/js/windowEditor/windowEditor.ts) | Lazy Window Editor, loaded from `dist/build/js/windowEditor/windowEditor.js`. |
 | [`src/js/input/canvasPointer.ts`](../src/js/input/canvasPointer.ts) | Canvas pointer, pan, scroll and zoom interactions. |
-| [`src/js/input/equipmentDrag.ts`](../src/js/input/equipmentDrag.ts) | Insert equipment from clicks, drags and touch gestures. |
+| [`src/js/input/equipmentDrag.ts`](../src/js/input/equipmentDrag.ts) | Insert equipment from clicks, drags and touch gestures. Own the state and thresholds for dragging after a long press. |
 | [`src/js/input/keyboard.ts`](../src/js/input/keyboard.ts) | Strict keyboard shortcut dispatch with typed browser events and editor action contracts. Compiles to `dist/build/js/input/keyboard.js`. |
-| [`src/js/input/shapeTools.ts`](../src/js/input/shapeTools.ts) | Polygon and path editing, measuring and Window Editor launch. |
+| [`src/js/input/shapeTools.ts`](../src/js/input/shapeTools.ts) | Polygon and path editing, measuring and Window Editor launch. Own PolyRoom point editing state, handles, and outside click handling. |
 | [`src/js/input/snapping.ts`](../src/js/input/snapping.ts) | Snap placed items and selections to increments and guides. |
 | [`src/js/input/wallBuilder.ts`](../src/js/input/wallBuilder.ts) | Wall drawing and snapping at wall junctions. |
 

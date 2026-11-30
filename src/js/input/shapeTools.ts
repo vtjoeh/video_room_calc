@@ -209,6 +209,24 @@ function convertPointsToPixel(points: number[]) {
     return newPoints;
 }
 
+let polyRoomEditNodeId: string | null = null;
+let _polyRoomEditSuppressed = false;
+let _polyRoomEditPreDragPoints: number[] | null = null;
+const POLYROOM_EDIT_CIRCLE_NAME = 'polyRoomEditCircle';
+const POLYROOM_EDIT_RADIUS = 4.5;
+const POLYROOM_EDIT_RADIUS_HOVER = 8;
+
+function registerPolyRoomEditOutsideClick() {
+    document.addEventListener('pointerdown', function polyRoomEditOutsideClick(ev) {
+        if (!polyRoomEditNodeId) return;
+        /* The canvas container includes the zoom toolbar so zooming keeps the handles visible. */
+        const container = document.getElementById('ContainerRoomSvg');
+        if (container && ev.target instanceof Node && container.contains(ev.target)) return;
+        _polyRoomEditSuppressed = true;
+        removePolyRoomEditPoints();
+    }, true);
+}
+
 function getPolyRoomEditNode() {
     return polyRoomEditNodeId ? findShapeToolLine('#' + polyRoomEditNodeId) : null;
 }

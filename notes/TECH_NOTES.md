@@ -88,9 +88,10 @@ migrated definitions live in `src/js/items/objects/` and compile into the eager 
 `js/items/images/` and catalog logic in `js/items/`. See
 [MODULE_MAP.md](MODULE_MAP.md) for ownership and load order.
 
-Classic scripts still share the live editor bindings in
-`src/js/app/runtime.ts`. That seam preserves the ordering relied on by Konva,
-inline handlers, and the existing snapshot model. The catalog, URL codecs,
+Classic scripts share live editor bindings. `src/js/app/runtime.ts` owns
+shared state and registers handlers in the order relied on by Konva, inline
+handlers, and the existing snapshot model. Feature scripts own their state
+and constants, even where other classic scripts access those bindings. The catalog, URL codecs,
 Workspace Designer converters, and focused state rules accept explicit
 inputs. `src/main.ts` starts IndexedDB hydration after the runtime is ready.
 

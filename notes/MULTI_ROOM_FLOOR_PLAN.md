@@ -620,4 +620,6 @@ only reads the keys `ROOM_PART_TOLERANCE_DEFAULTS` names.
 | **Placed by measurement, not by anchor** | The Settings tab scrolls, and its button is the LAST row, so `top: rect.bottom` put the panel almost entirely below the fold with the fields unreachable (reported). `positionRoomPartToleranceMenu()` runs after the append (offsetHeight needs it in the DOM), flips the panel ABOVE the button when it will not fit below, then clamps top and left into the viewport with an 8 px gutter either way. Clamping alone was not enough: a tall panel anchored low still needs the flip to land somewhere sensible. |
 | Two ways to close | The `✕` in the head (upper left, opposite the drag handle) and a click anywhere outside. Both run `commitRoomPartToleranceMenu(false)` first, so neither loses a value typed but not blurred. |
 
-Polygon drawing and vertex editing are owned by `src/js/input/shapeTools.ts`.
+`src/js/input/shapeTools.ts` owns polygon drawing, vertex editing state, and
+the outside click handler for the vertex handles. Runtime registers that
+handler after polygon builder input during startup.

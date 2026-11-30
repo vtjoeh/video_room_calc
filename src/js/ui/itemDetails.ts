@@ -1,5 +1,8 @@
 /* Item Details fields, type changes and formatting controls. */
 
+let _pendingTextInsertDeviceid: string | null = null;
+let _pendingInsertAttrs: Record<string, unknown> | null = null;
+
 /* Insertion-time text-input modal for wdText / vrcText so the user types text BEFORE the item lands; cancelling aborts the insert. */
 function openTextInsertDialog(data_deviceid: string, attrs: EquipmentInsertAttributes) {
     const dlg = document.querySelector<HTMLDialogElement>('#dialogTextInsert');

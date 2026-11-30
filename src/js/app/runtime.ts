@@ -221,17 +221,6 @@ let drawScaledLineMode = false; /* False by default.  True when scaled line is b
 
 let touchesLength = 0; /* hold the e.touches.length on start for a touch device */
 
-/* Equipment-tile touch drag gating: long-press to arm drag (so finger swipes scroll the tile list instead). Desktop uses eager preventDefault. */
-const TOUCH_DRAG_HOLD_MS = 300;        /* long-press threshold (ms)      */
-
-const TOUCH_DRAG_MOVE_TOL_PX = 10;     /* >this px before arm => scroll  */
-
-let _touchDragArmed = false;           /* true once long-press timer fires */
-
-let _touchDragTimer: number | null = null;            /* setTimeout handle while pending  */
-
-let _touchDragStart: GeometryPoint & { target: EventTarget | null } | null = null;            /* { x, y, target } at touchstart   */
-
 let stage = new Konva.Stage({ container: 'canvasDiv', name: 'theCanvas', id: 'theId' });
 
 let layerGrid = new Konva.Layer({
@@ -326,41 +315,6 @@ const LAYER_LOCK_OPACITY = 0.7;
 const ROOM_PART_GHOST_OPACITY = 0.35;
 
 const ROOM_PART_COVERAGE_PREFIXES: readonly string[] = ['audio~', 'speaker~', 'fov~', 'dispDist~'];
-
-/* dialogTextInsert pending-insert state for wdText/vrcText; set by openTextInsertDialog(), consumed/reset by confirmTextInsertFromDialog(). */
-let _pendingTextInsertDeviceid: string | null = null;
-
-let _pendingInsertAttrs: Record<string, unknown> | null = null;
-
-/* displayCustom AVIXA DISCAS BDM coverage: FV = IH x %EH x 2, CV = max(0, IH + IO) x 1.732; only non-default inputs stored, geometry always derived — formulas and the deliberate ADM omission are documented in CLAUDE.md "Custom Reach Display". */
-const DISCAS_DEFAULT_PERCENT_EL = 3;
-
-const DISCAS_DEFAULT_ASPECT = 1.78;      /* 16:9 */
-
-const DISCAS_EYE_SEATED_M = 1.2;         /* AVIXA standard eye levels: 1200mm (48") seated */
-
-const DISCAS_EYE_STANDING_M = 1.5;       /* 1500mm (62") standing */
-
-let _discasDialogMode: 'insert' | 'edit' | null = null;      /* 'insert' | 'edit' */
-
-let _discasPendingAttrs: Record<string, unknown> | null = null;    /* insert mode: attrs waiting for the dialog */
-
-let _discasEditItemId: string | null = null;      /* edit mode: id of the item being edited */
-
-let _discasConfirmed = false;
-
-let _discasCloseWired = false;
-
-/* Speaker Reach (test-mode): per-item simple/cone/spl coverage overrides, geometry always derived — see CLAUDE.md "Speaker Reach". */
-const SPKR_DEFAULT_CONE_ANGLE = 90;    /* deg — typical conical ceiling speaker (-6 dB angle) */
-
-const SPKR_DEFAULT_SENSITIVITY = 86;   /* dB SPL at 1 W / 1 m */
-
-const SPKR_DEFAULT_POWER = 2;          /* W continuous — defaults chosen so the computed reach (~4.5 m) lands near the generic front speaker's 4 m spec */
-
-const SPKR_DEFAULT_TARGET_SPL = 76;    /* dB SPL at the farthest listener (speech + headroom) */
-
-let _spkrEditItemId: string | null = null;
 
 window.updateFillSwatch = updateFillSwatch;
 
@@ -990,28 +944,7 @@ registerWallBuilderPointerHandlers();
 
 registerPolygonBuilderPointerHandlers();
 
-/* polyRoom vertex-edit mode (floor overview only) — see CLAUDE.md "polyRoom Point Editing". */
-let polyRoomEditNodeId: string | null = null;
-
-let _polyRoomEditSuppressed = false;
-
-let _polyRoomEditPreDragPoints: number[] | null = null;
-
-const POLYROOM_EDIT_CIRCLE_NAME = 'polyRoomEditCircle';
-
-const POLYROOM_EDIT_RADIUS = 4.5;
-
-const POLYROOM_EDIT_RADIUS_HOVER = 8;
-
-/* Clicks outside the canvas area (sidebar, header, dialogs) hide the edit circles.
- * #ContainerRoomSvg (toolbar + canvas) counts as inside so zooming keeps the mode alive. */
-document.addEventListener('pointerdown', function polyRoomEditOutsideClick(ev) {
-    if (!polyRoomEditNodeId) return;
-    const container = document.getElementById('ContainerRoomSvg');
-    if (container && ev.target instanceof Node && container.contains(ev.target)) return;
-    _polyRoomEditSuppressed = true;
-    removePolyRoomEditPoints();
-}, true);
+registerPolyRoomEditOutsideClick();
 
 let wallCounter = 0;
 
@@ -1492,30 +1425,4 @@ document.addEventListener('pointerdown', event => {
 
 registerSaveMenuControls();
 
-/* ================================================================ */
-/* Split View Panel — state, constants, and all functions           */
-/* ================================================================ */
-var splitViewState: SplitViewRuntimeState = {
-    isActive: false,
-    isDragging: false,
-    rightWidthPct: 0,
-    iframeLoaded: false
-};
-
 window.addEventListener('vrc:themechange', syncSplitViewTheme);
-
-/* New snap zones (right panel %):                              */
-/*   0  - 12%  -> close                                         */
-/*   12 - 25%  -> snap to 25%                                   */
-/*   25 - 75%  -> stay at dragged value                         */
-/*   75 - 88%  -> snap back to 75%                              */
-/*   88 - 100% -> snap to 100%                                  */
-let SPLIT_VIEW_CLOSE_PCT = 12;
-
-let SPLIT_VIEW_MIN_PCT = 25;
-
-let SPLIT_VIEW_MAX_PCT = 75;
-
-let SPLIT_VIEW_FULL_PCT = 88;
-
-let SPLIT_VIEW_DEFAULT_PCT = 33;

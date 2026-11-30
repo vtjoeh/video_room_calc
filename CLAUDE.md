@@ -88,6 +88,9 @@ video_room_calculator/
 The current module inventory and loading order
 live in [notes/MODULE_MAP.md](notes/MODULE_MAP.md). Update it whenever logic
 moves between modules.
+Runtime owns shared editor state and ordered registration. The feature scripts
+own equipment touch drag, pending text insertion, reach dialogs, split view,
+and polygon point editing state.
 
 The app is hosted as static files. `npm run build` assembles the complete site
 under `dist/`, with TypeScript sources compiled to classic browser scripts under
@@ -2572,10 +2575,10 @@ There is no explicit mode button — the selection IS the mode. Zoomed
 into a Room Part, all Room Part nodes are hidden/unlistening, so
 editing is naturally impossible there.
 
-- **Module**: the `polyRoomEdit` functions in `src/js/input/shapeTools.ts`. State in `src/js/app/runtime.ts`: `polyRoomEditNodeId` (re-resolved
-  via `stage.findOne` on every use — full redraws leave stale node refs
-  in `tr.nodes()`), `_polyRoomEditSuppressed`,
-  `_polyRoomEditPreDragPoints`.
+- **Module**: `src/js/input/shapeTools.ts` owns the editing state and outside
+  click handler. It looks up `polyRoomEditNodeId` via `stage.findOne` on each
+  use because full redraws leave stale node references in `tr.nodes()`.
+  Runtime registers the outside click handler during startup.
 - **Hooks**: `syncPolyRoomEditPoints()` runs at the top of
   `enableCopyDelBtn()` (every selection change) and at the tail of
   `drawRoom()`. `applyPolyRoomEditZoomScale()` runs in `zoomInOut()`

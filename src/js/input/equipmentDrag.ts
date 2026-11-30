@@ -2,6 +2,13 @@
 
 let newInsertItem: HTMLImageElement | null = null;
 
+/* Wait for a long press so a swipe can still scroll the tile list. */
+const TOUCH_DRAG_HOLD_MS = 300;
+const TOUCH_DRAG_MOVE_TOL_PX = 10;
+let _touchDragArmed = false;
+let _touchDragTimer: number | null = null;
+let _touchDragStart: GeometryPoint & { target: EventTarget | null } | null = null;
+
 type EquipmentInsertAttributes = Partial<PlacedItemRecord> & GeometryPoint;
 
 function dragStart(event: DragEvent) {
