@@ -3164,7 +3164,7 @@ Room-level prefixes: `A` (unit/version), `B` (visibility flags),
 `H{n}` (groups), and `J{n}` (Custom Items). The room header, `D`/`E`/`F`/`G`
 room surface, `L`/`H`/`J` entity block, and item token encoders live in
 `src/js/io/shareableUrl.ts`; remaining room URL composition and decode state
-mapping live in `js/io/shareableLink.js` and `js/io/shareableUrlState.js`.
+mapping live in `src/js/io/shareableLink.ts` and `src/js/io/shareableUrlState.ts`.
 
 See `notes/URL_ENCODING.md` for the full attribute table, the
 complete item-prefix tables, the `B` visibility-flag positions, the

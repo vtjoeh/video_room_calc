@@ -32,7 +32,7 @@ interface ShareableUrlItemTokens {
 
 interface ShareableUrlContext {
     itemsOffStageId: string[];
-    idKeyObj: Record<string, string>;
+    idKeyObj: Record<string, string | undefined>;
     round(value: number): number;
     isTextItem(deviceId?: string): boolean;
     isDimensionLine(deviceId?: string): boolean;

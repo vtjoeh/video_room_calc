@@ -19,7 +19,7 @@ layer, Group, and Custom Item records through
 `VRC.io.shareableUrlState.applyRoomEntityToken()`.
 `applyItemToken()` maps item
 records, and `finishRoomFromTokens()` rebuilds Group and Custom Item
-membership. `js/io/shareableLink.js` coordinates decode and retains share-link creation
+membership. `src/js/io/shareableLink.ts` coordinates decode and retains share-link creation
 policy.
 
 This file is a **lazy-loaded reference** — it is intentionally NOT in

@@ -1,5 +1,30 @@
 /* Share link creation, URL loading and application state wiring. */
 
+interface ShareableLinkSource {
+    name: string;
+    roomWidth: LooseMeasurement;
+    roomLength: LooseMeasurement;
+    roomSurfaces: ShareableRoomSurface;
+    removeDefaultWalls: boolean | null;
+    software?: string;
+    items: PlacedItemRecord[];
+    offsetX: number;
+    offsetY: number;
+}
+
+interface ShareableLinkSortEntry {
+    item: PlacedItemRecord;
+    keyCount: number;
+    keySig: string;
+    full: string;
+}
+
+function requireShareableLinkElement<T extends HTMLElement>(id: string, type: new() => T): T {
+    const element = document.getElementById(id);
+    if (!(element instanceof type)) throw new Error(`Unexpected element #${id}`);
+    return element;
+}
+
 /* Anchor text for the copied hyperlink. Inside a Room Part the link holds only that room, so
  * the floor it came from is half of what names it: "Level 2 - Huddle 4". The link's own stored
  * name is the Room Part's alone (see buildRoomModeLinkSource) — this is what a person reads in
@@ -16,12 +41,12 @@ function shareLinkDisplayName() {
     if (parts.length) return parts.join(' - ');
 
     let fallback = 'Video Room Calculator';
-    const firstVideoDevice = VRC.state.roomItems.firstItemOfParentGroup('videoDevices', roomObj, allDeviceTypes);
+    const firstVideoDevice = VRC.state.roomItems!.firstItemOfParentGroup('videoDevices', roomObj, allDeviceTypes);
     if (firstVideoDevice) fallback = fallback + ' - ' + firstVideoDevice.name;
     return fallback;
 }
 
-function copyLinkToClipboard(splitViewPercent = null) {
+function copyLinkToClipboard(splitViewPercent: number | null = null) {
     roomObj.items = reorderItemsForSharing(roomObj.items);
     createShareableLink();
 
@@ -29,7 +54,7 @@ function copyLinkToClipboard(splitViewPercent = null) {
         alertDialog('Room Part Only', 'Only the viewed room part is captured in the Shareable Template Hyperlink.');
     }
 
-    let textUrl = document.getElementById('shareLink').getAttribute('href');
+    let textUrl = requireShareableLinkElement('shareLink', HTMLButtonElement).getAttribute('href') ?? '';
     if (splitViewPercent !== null && splitViewPercent >= 1 && splitViewPercent <= 100) {
         textUrl = textUrl + '&s=' + splitViewPercent;
     }
@@ -77,18 +102,17 @@ function getQueryString() {
 
     const queryString = window.location.search;
     const urlParams = new URLSearchParams(queryString);
-    roomName = urlParams.get('roomName');
-    roomName = DOMPurify.sanitize(roomName);
+    roomName = DOMPurify.sanitize(urlParams.get('roomName') ?? '');
     roomObj.name = roomName;
 
     if (urlParams.has('x')) {
         let x = urlParams.get('x');
-        parseShortenedXYUrl(x);
+        parseShortenedXYUrl(x ?? '');
 
         keepDefaultUnit();
 
         migrateLegacyCeilingKitMounts(roomObj);
-        VRC.state.roomItems.dedupe(roomObj);
+        VRC.state.roomItems!.dedupe(roomObj);
         roomObj.items = reorderItemsForSharing(roomObj.items); /* pre-optimize URL order on load, same as the template-link click */
         drawRoom(true, true, false);
 
@@ -96,12 +120,12 @@ function getQueryString() {
     }
 
     else if (urlParams.has('ver')) {
-        if (urlParams.has('ver')) versionQueryString = DOMPurify.sanitize(urlParams.get('ver'));
+        if (urlParams.has('ver')) versionQueryString = DOMPurify.sanitize(urlParams.get('ver') ?? '');
 
         lastAction = 'load from querystring';
 
         if (!(versionQueryString == version)) {
-            versionQueryString = DOMPurify.sanitize(versionQueryString);
+            versionQueryString = DOMPurify.sanitize(versionQueryString ?? '');
             lastAction = "redirect to " + versionQueryString;
         }
     } else {
@@ -116,7 +140,7 @@ function getQueryString() {
         responseRedirect('rc/v0.1.599/RoomCalculator.html'); /* redirect version v0.1.599 is just to update querystring values and then redirect back to the current version */
     }
 
-    function responseRedirect(newPath) {
+    function responseRedirect(newPath: string) {
         let redirectLink = location.origin + '/' + newPath + '?' + queryString.replace(/^\?/, '');
         window.location.href = redirectLink;
     }
@@ -129,7 +153,7 @@ function getQueryString() {
 
     if (urlParams.has('test')) {
         let testValue = urlParams.get('test');
-        if (testValue === '' || testValue == 1 || testValue == 'on') {
+        if (testValue === '' || Number(testValue) === 1 || testValue == 'on') {
             console.info('test in querystring. Test fields shown.  Test fields are highly experimental and unstable.');
             setItemForLocalStorage('test', 'true');
         }
@@ -141,7 +165,7 @@ function getQueryString() {
 
     if (urlParams.has('audio')) {
         const audioValue = urlParams.get('audio');
-        if (audioValue === '' || audioValue == 1 || audioValue == 'on') {
+        if (audioValue === '' || Number(audioValue) === 1 || audioValue == 'on') {
             setItemForLocalStorage('audio', 'true');
             alertDialog('Speaker Reach Test Mode',
                 'Speaker Reach is a testing feature. It lets you change how far a speaker\'s coverage reaches, from the Speaker Reach button in the Details panel. Its calculations may not be correct.');
@@ -154,7 +178,7 @@ function getQueryString() {
     const QS_DEBUG = (window.VRC && VRC.constants && VRC.constants.QS_DEBUG) || 'debug';
     if (urlParams.has(QS_DEBUG)) {
         const debugValue = urlParams.get(QS_DEBUG);
-        if (debugValue === '' || debugValue == 1 || debugValue == 'on') {
+        if (debugValue === '' || Number(debugValue) === 1 || debugValue == 'on') {
             setItemForLocalStorage('debug', 'true');
             debugOverlayEnable();
         } else if (debugValue == '0' || debugValue === 'off') {
@@ -184,11 +208,11 @@ function getQueryString() {
     }
     else if ((mobileDevice === 'Tesla')) {
         loadDrpDownOverrideScript();
-        document.getElementById('testA').setAttribute('style', 'visibility: visible;');
-        document.getElementById('testB').style.display = '';
+        requireShareableLinkElement('testA', HTMLElement).setAttribute('style', 'visibility: visible;');
+        requireShareableLinkElement('testB', HTMLElement).style.display = '';
     } else {
-        document.getElementById('testA').setAttribute('style', 'visibility: visible;');
-        document.getElementById('testB').style.display = '';
+        requireShareableLinkElement('testA', HTMLElement).setAttribute('style', 'visibility: visible;');
+        requireShareableLinkElement('testB', HTMLElement).style.display = '';
     }
 
 
@@ -258,17 +282,17 @@ function getQueryString() {
         } else if (wd === '1') {
             applyWdSiteSelection('default');
             testNew = false;
-            setItemForLocalStorage('testNew', testNew);
+            setItemForLocalStorage('testNew', String(testNew));
             console.info('urlParams wd=1, Workspace Designer reset to default site.');
         } else {
-            const base = decodeURIComponent(wd);                /* ?wd=https%3A%2F%2Flocalhost%3A3000 */
+            const base = decodeURIComponent(wd ?? '');                /* ?wd=https%3A%2F%2Flocalhost%3A3000 */
             const mode = detectWdSiteMode(base);
             if (mode === 'default') {
                 applyWdSiteSelection('default');
             } else {
                 applyWdSiteSelection('custom', base);
             }
-            setItemForLocalStorage('testNew', testNew);
+            setItemForLocalStorage('testNew', String(testNew));
             console.info('urlParams wd=', workspaceDesignerTestUrl, 'custom Workspace Designer tab is set.');
         }
     } else {
@@ -297,7 +321,7 @@ function getQueryString() {
             const splitPct = Math.min(100, splitPctRaw);
             setTimeout(() => {
                 try {
-                    let openingDialog = document.getElementById('dialogOpeningWorkspace');
+                    let openingDialog = requireShareableLinkElement('dialogOpeningWorkspace', HTMLDialogElement);
                     if (openingDialog && typeof openingDialog.showModal === 'function'
                         && !openingDialog.open) {
                         openingDialog.showModal();
@@ -305,7 +329,7 @@ function getQueryString() {
                     splitViewOpen(splitPct, true);
                     setTimeout(() => { closeAllDialogModals(); }, 2000);
                 } catch (splitInitErr) {
-                    console.warn('?split= init failed:', splitInitErr && splitInitErr.message);
+                    console.warn('?split= init failed:', splitInitErr instanceof Error ? splitInitErr.message : splitInitErr);
                 }
             }, 800);
         }
@@ -317,10 +341,10 @@ function getQueryString() {
 
 }
 
-function parseShortenedXYUrl(parameters) {
+function parseShortenedXYUrl(parameters: string) {
 
-    const output = window.VRC.io.shareableUrl.parseTokens(parameters, () => { repeateStringItem = true; });
-    const roomStateDecodeContext = {
+    const output = window.VRC.io.shareableUrl!.parseTokens(parameters);
+    const roomStateDecodeContext: ShareableUrlStateContext = {
         sanitize: value => DOMPurify.sanitize(value),
         round: round,
         getDefaultLayers: getDefaultLayers,
@@ -333,56 +357,57 @@ function parseShortenedXYUrl(parameters) {
         populateColorFromUrl: populateColorFromUrl,
         parseShadingDecimalToBinary: parseShadingDecimalToBinary,
         populateMountFromUrl: populateMountFromUrl,
-        parseUrlPoints: window.VRC.io.shareableUrlValues.parsePoints,
-        urlRgbToHex: window.VRC.io.shareableUrlValues.urlRgbToHex,
-        isTextItem: isTextItem,
-        isDimensionLine: isDimensionLine,
-        decodeCustomWindowsToken: raw => window.VRC.io.shareableUrlValues.decodeCustomWindowsToken(
+        parseUrlPoints: window.VRC.io.shareableUrlValues!.parsePoints,
+        urlRgbToHex: window.VRC.io.shareableUrlValues!.urlRgbToHex,
+        isTextItem: id => typeof id === 'string' && isTextItem(id),
+        isDimensionLine: id => typeof id === 'string' && isDimensionLine(id),
+        decodeCustomWindowsToken: raw => window.VRC.io.shareableUrlValues!.decodeCustomWindowsToken(
             raw,
             () => crypto.randomUUID()
         ),
-        decodeRoomPartWallsDigits: window.VRC.io.shareableUrlValues.decodeRoomPartWallsDigits,
-        isRoomPart: isRoomPart,
-        isWallChairs: isWallChairs,
+        decodeRoomPartWallsDigits: window.VRC.io.shareableUrlValues!.decodeRoomPartWallsDigits,
+        isRoomPart: id => typeof id === 'string' && isRoomPart(id),
+        isWallChairs: id => typeof id === 'string' && isWallChairs(id),
         ensureCustomItemBaseIds: ensureCustomItemBaseIds,
     };
 
+    const state = roomObj as ShareableUrlStateRoom;
     output.forEach((item) => {
 
-        VRC.io.shareableUrlState.applyRoomEntityToken(item, roomObj, roomStateDecodeContext);
+        VRC.io.shareableUrlState!.applyRoomEntityToken(item as ShareableUrlStateToken, state, roomStateDecodeContext);
 
-        VRC.io.shareableUrlState.applyItemToken(item, roomObj, keyIdObj, roomStateDecodeContext);
+        VRC.io.shareableUrlState!.applyItemToken(item as ShareableUrlStateToken, state, keyIdObj, roomStateDecodeContext);
 
 
     })
 
-    VRC.io.shareableUrlState.finishRoomFromTokens(roomObj, roomStateDecodeContext);
+    VRC.io.shareableUrlState!.finishRoomFromTokens(state, roomStateDecodeContext);
 
     return output;
 
 }
 
 /* Reorder roomObj.items to maximize `_` URL compression: group by type prefix (sid), order fewer-attribute items first (each becomes a superset of the prior), then cluster identical attribute-sets/values so labels and shared fragments drop out. Off-stage items (not URL-encoded) are preserved at the end. Mutated in place by copyLinkToClipboard so future shareable links stay compact. */
-function reorderItemsForSharing(items) {
-    const buckets = new Map();
-    const sidOrder = [];
-    const offStage = [];
+function reorderItemsForSharing(items: PlacedItemRecord[]) {
+    const buckets = new Map<string, ShareableLinkSortEntry[]>();
+    const sidOrder: string[] = [];
+    const offStage: PlacedItemRecord[] = [];
     const encoderContext = createShareableUrlEncoderContext();
     items.forEach(item => {
-        if (itemsOffStageId.includes(item.id)) { offStage.push(item); return; }
-        const { tokens } = VRC.io.shareableUrl.encodeItem(item, null, encoderContext);
+        if (itemsOffStageId?.includes(item.id)) { offStage.push(item); return; }
+        const { tokens } = VRC.io.shareableUrl!.encodeItem(item as ShareableUrlItem, null, encoderContext);
         if (!tokens) { offStage.push(item); return; }
         if (!buckets.has(tokens.sid)) { buckets.set(tokens.sid, []); sidOrder.push(tokens.sid); }
-        buckets.get(tokens.sid).push({
+        buckets.get(tokens.sid)!.push({
             item: item,
             keyCount: tokens.keys.length,
             keySig: tokens.keys.slice().sort().join(','),
             full: tokens.sid + tokens.keys.map(k => tokens.map[k]).join('')
         });
     });
-    const ordered = [];
+    const ordered: PlacedItemRecord[] = [];
     sidOrder.forEach(sid => {
-        buckets.get(sid)
+        buckets.get(sid)!
             .sort((a, b) => a.keyCount - b.keyCount || a.keySig.localeCompare(b.keySig) || a.full.localeCompare(b.full))
             .forEach(e => ordered.push(e.item));
     });
@@ -391,29 +416,29 @@ function reorderItemsForSharing(items) {
 }
 
 /* Rotated room-mode link: materialize the part's walls as real wall items (unit space, room-relative). */
-function buildRoomPartWallItems(part, offsetX, offsetY, t) {
-    const surfaces = part.data_roomSurfaces || defaultRoomSurfaces;
-    const typeToDevice = { regular: 'wallStd', glass: 'wallGlass', window: 'wallWindow' };
+function buildRoomPartWallItems(part: PlacedItemRecord, offsetX: number, offsetY: number, t: number) {
+    const surfaces = (part.data_roomSurfaces as ShareableRoomSurface | undefined) || defaultRoomSurfaces;
+    const typeToDevice: Record<string, string> = { regular: 'wallStd', glass: 'wallGlass', window: 'wallWindow' };
     const rot = Number(part.rotation) || 0;
-    const anchor = { x: part.x - offsetX, y: part.y - offsetY, rotation: rot };
+    const anchor = { x: Number(part.x) - offsetX, y: Number(part.y) - offsetY, rotation: rot };
 
     /* Wall items are natively VERTICAL (width = thickness, height = run), so top/bottom
      * walls ride as -90°-rotated vertical walls — same convention as
      * VRC.io.workspaceDesignerExportChildren.pushRoomPartDefaultWalls, so window/glass walls keep their panes on render/export. */
     const localRects = {
-        videowall: { x: -t, y: 0, width: t, height: part.width + 2 * t, wallRot: -90 },
-        backwall: { x: -t, y: part.height + t, width: t, height: part.width + 2 * t, wallRot: -90 },
-        leftwall: { x: -t, y: 0, width: t, height: part.height, wallRot: 0 },
-        rightwall: { x: part.width, y: 0, width: t, height: part.height, wallRot: 0 },
+        videowall: { x: -t, y: 0, width: t, height: Number(part.width) + 2 * t, wallRot: -90 },
+        backwall: { x: -t, y: Number(part.height) + t, width: t, height: Number(part.width) + 2 * t, wallRot: -90 },
+        leftwall: { x: -t, y: 0, width: t, height: Number(part.height), wallRot: 0 },
+        rightwall: { x: Number(part.width), y: 0, width: t, height: Number(part.height), wallRot: 0 },
     };
 
-    return Object.keys(localRects).map(wallName => {
+    return (Object.keys(localRects) as Array<keyof typeof localRects>).map(wallName => {
         const surface = surfaces[wallName] || {};
         const geom = localRects[wallName];
         const worldUL = findNewTransformationCoordinate(anchor, -geom.x, -geom.y);
-        const wall = {
+        const wall: PlacedItemRecord = {
             id: crypto.randomUUID(),
-            data_deviceid: typeToDevice[surface.type] || 'wallStd',
+            data_deviceid: (surface.type && typeToDevice[surface.type]) || 'wallStd',
             x: worldUL.x,
             y: worldUL.y,
             width: geom.width,
@@ -428,32 +453,33 @@ function buildRoomPartWallItems(part, offsetX, offsetY, t) {
 }
 
 /* Zoomed into a Room Part, the shareable link is a standalone single-room design of what's on screen — same scoping as the WD export (intersecting items, truncated walls, per-room default walls). */
-function buildRoomModeLinkSource() {
+function buildRoomModeLinkSource(): ShareableLinkSource {
+    const state = currentCanvasRoomState();
     if (!isActiveRoomPart) {
         return {
             name: roomObj.name,
             roomWidth: roomObj.room.roomWidth,
             roomLength: roomObj.room.roomLength,
-            roomSurfaces: roomObj.roomSurfaces,
+            roomSurfaces: state.roomSurfaces,
             removeDefaultWalls: null, /* null = read the global roomObj.workspace flag */
-            software: roomObj.software,
+            software: typeof roomObj.software === 'string' ? roomObj.software : undefined,
             items: roomObj.items,
             offsetX: 0,
             offsetY: 0,
         };
     }
 
-    const items = [];
+    const items: PlacedItemRecord[] = [];
     roomObj.items.forEach(item => {
-        if (isRoomPart(item.data_deviceid)) return;
-        if (itemsOffStageId.includes(item.id)) return;
+        if (item.data_deviceid && isRoomPart(item.data_deviceid)) return;
+        if (itemsOffStageId?.includes(item.id)) return;
         const clone = structuredClone(item);
-        if ('x' in clone) clone.x = clone.x - activeRoomX;
-        if ('y' in clone) clone.y = clone.y - activeRoomY;
+        if ('x' in clone) clone.x = Number(clone.x) - activeRoomX;
+        if ('y' in clone) clone.y = Number(clone.y) - activeRoomY;
         items.push(clone);
     });
 
-    truncateWallItemsToRect(items, activeRoomWidth, activeRoomLength, roomPartBoundsMarginUnits());
+    truncateWallItemsToRect(items, Number(activeRoomWidth), Number(activeRoomLength), roomPartBoundsMarginUnits());
 
     if (activeRoomPartItem && activeRoomPartItem.data_deviceid === 'polyRoom'
         && Array.isArray(activeRoomAbsPoints) && activeRoomAbsPoints.length >= 3) {
@@ -469,7 +495,7 @@ function buildRoomModeLinkSource() {
     }
 
     /* Odd-rotated room: walls ride as real wall items (roomShape-style default walls can't rotate). */
-    if (isActiveRoomPartRotated()) {
+    if (activeRoomPartItem && isActiveRoomPartRotated()) {
         if (!removeDefaultWalls) {
             const t = 0.10 * (roomObj.unit === 'feet' ? 3.28084 : 1);
             buildRoomPartWallItems(activeRoomPartItem, activeRoomX, activeRoomY, t).forEach(w => items.push(w));
@@ -479,7 +505,7 @@ function buildRoomModeLinkSource() {
 
     return {
         /* Standalone room link carries the Room Part's name, falling back to the floor's. */
-        name: (activeRoomPartItem && activeRoomPartItem.data_labelField) || roomObj.name,
+        name: String(activeRoomPartItem?.data_labelField || roomObj.name),
         roomWidth: activeRoomWidth,
         roomLength: activeRoomLength,
         roomSurfaces: roomSurfaces,
@@ -496,14 +522,14 @@ function createShareableLink() {
     if (itemCount > 750) {
         fullShareLink = 'https://collabexperience.com/'
         fullShareLink = location.origin + location.pathname;
-        document.getElementById('shareLink').style.display = 'none'
+        requireShareableLinkElement('shareLink', HTMLButtonElement).style.display = 'none'
         return;
     }
 
     listItemsOffStage();
     const linkSrc = buildRoomModeLinkSource();
-    linkSrc.items = window.VRC.state.customWindowWalls.pruneForExport(linkSrc.items);
-    let strUrlQuery2 = VRC.io.shareableUrl.encodeRoomHeader({
+    linkSrc.items = window.VRC.state.customWindowWalls!.pruneForExport(linkSrc.items);
+    let strUrlQuery2 = VRC.io.shareableUrl!.encodeRoomHeader({
         unit: roomObj.unit,
         roomWidth: linkSrc.roomWidth,
         roomLength: linkSrc.roomLength,
@@ -511,16 +537,16 @@ function createShareableLink() {
         roomHeight: activeRoomHeight(),
         name: linkSrc.name,
         shading: createShareableLinkItemShading(linkSrc.removeDefaultWalls),
-        authorVersion: roomObj.authorVersion,
+        authorVersion: typeof roomObj.authorVersion === 'string' ? roomObj.authorVersion : undefined,
     });
 
-    strUrlQuery2 += VRC.io.shareableUrl.encodeRoomSurfaceBlocks(linkSrc.roomSurfaces);
+    strUrlQuery2 += VRC.io.shareableUrl!.encodeRoomSurfaceBlocks(linkSrc.roomSurfaces);
 
-    const roomEntityBlocks = VRC.io.shareableUrl.encodeRoomEntityBlocks(
+    const roomEntityBlocks = VRC.io.shareableUrl!.encodeRoomEntityBlocks(
         roomObj.layers,
         roomObj.groups,
         roomObj.customItems,
-        linkSrc.items,
+        linkSrc.items as ShareableUrlItem[],
         linkSrc.offsetX,
         linkSrc.offsetY
     );
@@ -529,10 +555,10 @@ function createShareableLink() {
     _groupUrlEncodeMap = roomEntityBlocks.groupMap;
     _customItemUrlEncodeMap = roomEntityBlocks.customItemMap;
 
-    let prevTokens = null; /* tokens of the last actually-emitted item (drives `_` repeat diff) */
+    let prevTokens: ShareableUrlItemTokens | null = null; /* tokens of the last actually-emitted item (drives `_` repeat diff) */
     const encoderContext = createShareableUrlEncoderContext();
     linkSrc.items.forEach((item) => {
-        const res = VRC.io.shareableUrl.encodeItem(item, prevTokens, encoderContext);
+        const res = VRC.io.shareableUrl!.encodeItem(item as ShareableUrlItem, prevTokens, encoderContext);
         strUrlQuery2 += res.str;
         if (res.str !== '') prevTokens = res.tokens; /* skip off-stage items so the diff base stays the last emitted item */
     });
@@ -541,25 +567,25 @@ function createShareableLink() {
     fullShareLink = fullShareLink.replaceAll(' ', '+');
     fullShareLinkCollabExpBase = 'https://collabexperience.com/' + fullShareLink.match(/\?x=.*/);
 
-    document.getElementById('shareLink').setAttribute('href', fullShareLink);
+    requireShareableLinkElement('shareLink', HTMLButtonElement).setAttribute('href', fullShareLink);
 
-    const qrCodeLinkText = document.getElementById('qrCodeLinkText');
+    const qrCodeLinkText = requireShareableLinkElement('qrCodeLinkText', HTMLInputElement);
     qrCodeLinkText.value = 'QR Code Character Length: ' + fullShareLink.length + ' / 2950 max';
 
     if (fullShareLink.length > 8189 && !firstLoad) {
 
         if (characterLimitWarningShow) {
-            document.getElementById('characterLimitWarning').show();
+            requireShareableLinkElement('characterLimitWarning', HTMLDialogElement).show();
             characterLimitWarningShow = false;
         }
 
         fullShareLink = 'https://collabexperience.com/'
         fullShareLink = location.origin + location.pathname;
-        document.getElementById('shareLink').style.display = 'none'
+        requireShareableLinkElement('shareLink', HTMLButtonElement).style.display = 'none'
 
     } else {
-        document.getElementById('characterLimitWarning').close();
-        document.getElementById('shareLink').style.display = ''
+        requireShareableLinkElement('characterLimitWarning', HTMLDialogElement).close();
+        requireShareableLinkElement('shareLink', HTMLButtonElement).style.display = ''
     }
 
     qrCodeLinkText.classList.toggle('qr-length-warning', fullShareLink.length > 2500 && fullShareLink.length <= 2950);
@@ -573,13 +599,13 @@ function createShareableLink() {
     if (isActiveRoomPart) {
         /* Zoomed-in link is room-scoped; strip ?x= entirely so the address bar carries no room-part state. */
         queryParams.delete("x", strUrlQuery2);
-        history.replaceState(null, null, location.origin + location.pathname);
+        history.replaceState(null, '', location.origin + location.pathname);
     } else if (regex.test(strUrlQuery2) || fullShareLink.length > 8189) {
         queryParams.delete("x", strUrlQuery2);
-        history.replaceState(null, null, location.origin + location.pathname);
+        history.replaceState(null, '', location.origin + location.pathname);
     } else {
         queryParams.set("x", strUrlQuery2);
-        history.replaceState(null, null, fullShareLink);
+        history.replaceState(null, '', fullShareLink);
     }
 
 
@@ -588,8 +614,8 @@ function createShareableLink() {
     postMessageToWorkspace();
 
     /* only create QR Code if RoomOS and only every 2 seconds for performance */
-    if (qrCodeAlwaysOn && document.getElementById('dialogSave').open) {
-        let qrImage = document.getElementById('qrCode').firstChild;
+    if (qrCodeAlwaysOn && requireShareableLinkElement('dialogSave', HTMLDialogElement).open) {
+        const qrImage = requireShareableLinkElement('qrCode', HTMLElement).querySelector('img');
         clearTimeout(timerQRcodeOn);
 
         /* blur the QR code until it is recreated */
@@ -605,82 +631,83 @@ function createShareableLink() {
 
 }
 
-function createShareableUrlEncoderContext() {
+function createShareableUrlEncoderContext(): ShareableUrlContext {
     return {
-        itemsOffStageId: itemsOffStageId,
+        itemsOffStageId: itemsOffStageId ?? [],
         idKeyObj: idKeyObj,
         round: round,
-        isTextItem: isTextItem,
+        isTextItem: id => typeof id === 'string' && isTextItem(id),
         DISCAS_DEFAULT_PERCENT_EL: DISCAS_DEFAULT_PERCENT_EL,
         DISCAS_DEFAULT_ASPECT: DISCAS_DEFAULT_ASPECT,
         deviceTypes: allDeviceTypes,
-        isDimensionLine: isDimensionLine,
-        isWallChairs: isWallChairs,
-        isRoomPart: isRoomPart,
+        isDimensionLine: id => typeof id === 'string' && isDimensionLine(id),
+        isWallChairs: id => typeof id === 'string' && isWallChairs(id),
+        isRoomPart: id => typeof id === 'string' && isRoomPart(id),
         defaultChairSpacingFeet: DEFAULT_CHAIR_SPACING_FEET,
         defaultChairSpacingMeters: DEFAULT_CHAIR_SPACING_METERS,
         groupUrlEncodeMap: _groupUrlEncodeMap,
         customItemUrlEncodeMap: _customItemUrlEncodeMap,
         layerUrlEncodeMap: _layerUrlEncodeMap,
-        hexToUrlRgb: window.VRC.io.shareableUrlValues.hexToUrlRgb,
-        encodeCustomWindowsCompact: window.VRC.io.shareableUrlValues.encodeCustomWindowsCompact,
-        encodeRoomPartWallsDigits: window.VRC.io.shareableUrlValues.encodeRoomPartWallsDigits,
+        hexToUrlRgb: window.VRC.io.shareableUrlValues!.hexToUrlRgb,
+        encodeCustomWindowsCompact: window.VRC.io.shareableUrlValues!.encodeCustomWindowsCompact,
+        encodeRoomPartWallsDigits: window.VRC.io.shareableUrlValues!.encodeRoomPartWallsDigits,
         unit: roomObj.unit,
     };
 }
 
-function createShareableLinkItemShading(removeDefaultWallsOverride = null) {
+function createShareableLinkItemShading(removeDefaultWallsOverride: boolean | null = null) {
+    const state = currentCanvasRoomState();
     let shadeArray = [];
-    if (roomObj.overlaysVisible.cameraCoverage) {
+    if (state.overlaysVisible.cameraCoverage) {
         shadeArray[0] = 1;
     } else {
         shadeArray[0] = 0;
     }
 
-    if (roomObj.overlaysVisible.displayDistanceCoverage) {
+    if (state.overlaysVisible.displayDistanceCoverage) {
         shadeArray[1] = 1;
     } else {
         shadeArray[1] = 0;
     }
 
-    if (roomObj.overlaysVisible.microphoneCoverage) {
+    if (state.overlaysVisible.microphoneCoverage) {
         shadeArray[2] = 1;
     } else {
         shadeArray[2] = 0;
     }
 
-    if (roomObj.overlaysVisible.gridLines) {
+    if (state.overlaysVisible.gridLines) {
         shadeArray[3] = 1;
     } else {
         shadeArray[3] = 0;
     }
 
-    if (roomObj.workspace.addCeiling) {
+    if (state.workspace.addCeiling) {
         shadeArray[4] = 1;
     } else {
         shadeArray[4] = 0;
     }
 
 
-    if (removeDefaultWallsOverride != null ? removeDefaultWallsOverride : roomObj.workspace.removeDefaultWalls) {
+    if (removeDefaultWallsOverride != null ? removeDefaultWallsOverride : state.workspace.removeDefaultWalls) {
         shadeArray[5] = 1;
     } else {
         shadeArray[5] = 0;
     }
 
-    if (roomObj.overlaysVisible.overlayLabels) {
+    if (state.overlaysVisible.overlayLabels) {
         shadeArray[6] = 1;
     } else {
         shadeArray[6] = 0;
     }
 
-    if (roomObj.overlaysVisible.speakerCoverage) {
+    if (state.overlaysVisible.speakerCoverage) {
         shadeArray[7] = 1;
     } else {
         shadeArray[7] = 0;
     }
 
-    if (roomObj.workspace.theme === 'christmas') {
+    if (state.workspace.theme === 'christmas') {
         shadeArray[8] = 1;
 
     } else {
@@ -691,84 +718,56 @@ function createShareableLinkItemShading(removeDefaultWallsOverride = null) {
 
 }
 
-function parseShadingDecimalToBinary(newItem, decimalInput) {
+function parseShadingDecimalToBinary(newItem: ShareableUrlStateItem, decimalInput: string) {
     let binaryValue = Number(decimalInput).toString(2).split("").reverse();
 
-    if (binaryValue[0] == 1) {
+    if (binaryValue[0] === '1') {
         newItem.data_fovHidden = true;
     }
 
-    if (binaryValue[1] == 1) {
+    if (binaryValue[1] === '1') {
         newItem.data_audioHidden = true;
     }
 
-    if (binaryValue[2] == 1) {
+    if (binaryValue[2] === '1') {
         newItem.data_dispDistHidden = true;
     }
 
 }
 
-function populateColorFromUrl(newItem, place = -1) {
+function populateColorFromUrl(newItem: ShareableUrlStateItem, place: string | number = -1) {
     let index = Number(place) + 1; /* by default index = 0 is the default, */
 
-    let device = allDeviceTypes[newItem.data_deviceid]
+    const device = newItem.data_deviceid ? allDeviceTypes[newItem.data_deviceid] : undefined;
 
-    if ('colors' in device && device.colors) {
-        let color = device.colors[index];
-        newItem.data_color = {};
-
-        if (typeof (color) === 'string') {
-            newItem.data_color.value = color;
-
-        } else {
-            for (const [key, value] of Object.entries(color)) {
-                newItem.data_color.value = key;
-            }
-        }
-        newItem.data_color.index = index;
+    const option = device?.colors?.[index];
+    if (option !== undefined) {
+        const value = typeof option === 'string' ? option : Object.keys(option).at(-1);
+        newItem.data_color = { value, index };
     }
 }
 
-function populateRoleFromUrl(newItem, place = -1) {
+function populateRoleFromUrl(newItem: ShareableUrlStateItem, place: string | number = -1) {
     let index = Number(place) + 1; /* by default index = 0 is the default, */
 
-    let device = allDeviceTypes[newItem.data_deviceid]
+    const device = newItem.data_deviceid ? allDeviceTypes[newItem.data_deviceid] : undefined;
 
-    if ('roles' in device && device.roles) {
-        let role = device.roles[index];
-
-        newItem.data_role = {};
-
-        if (typeof (role) === 'string') {
-            newItem.data_role.value = role;
-
-        } else {
-            for (const [key, value] of Object.entries(role)) {
-                newItem.data_role.value = key;
-            }
-        }
-        newItem.data_role.index = index;
+    const option = device?.roles?.[index];
+    if (option !== undefined) {
+        const value = typeof option === 'string' ? option : Object.keys(option).at(-1);
+        newItem.data_role = { value, index };
     }
 }
 
-function populateMountFromUrl(newItem, place = -1) {
+function populateMountFromUrl(newItem: ShareableUrlStateItem, place: string | number = -1) {
     let index = Number(place) + 1; /* by default index = 0 is the default, */
 
-    let device = allDeviceTypes[newItem.data_deviceid]
+    const device = newItem.data_deviceid ? allDeviceTypes[newItem.data_deviceid] : undefined;
 
-    if ('mounts' in device && device.mounts) {
-        let mount = device.mounts[index];
-        newItem.data_mount = {};
-
-        if (typeof (mount) === 'string') {
-            newItem.data_mount.value = mount;
-
-        } else {
-            for (const [key, value] of Object.entries(mount)) {
-                newItem.data_mount.value = key;
-            }
-        }
-        newItem.data_mount.index = index;
+    const option = device?.mounts?.[index];
+    if (option !== undefined) {
+        const value = typeof option === 'string' ? option : Object.keys(option).at(-1);
+        newItem.data_mount = { value, index };
     }
 
 }
@@ -776,16 +775,17 @@ function populateMountFromUrl(newItem, place = -1) {
 function createQrCode() {
 
     let typeNumber = 0;
-    let errorCorrectionLevel = 'L';
+    const errorCorrectionLevel = 'L';
     let qr = qrcode(typeNumber, errorCorrectionLevel);
-    qr.addData(fullShareLink);
+    qr.addData(fullShareLink ?? '');
     qr.make();
 
-    document.getElementById('qrCode').innerHTML = qr.createImgTag(); /* This should be innerHTML, no raw qurey string or raw input data is passed*/
+    requireShareableLinkElement('qrCode', HTMLElement).innerHTML = qr.createImgTag(); /* This should be innerHTML, no raw qurey string or raw input data is passed*/
 
     /* Strip the QR library's fixed img width/height so it fits its parent div. */
 
-    let qrImage = document.getElementById('qrCode').firstChild;
+    const qrImage = requireShareableLinkElement('qrCode', HTMLElement).querySelector('img');
+    if (!qrImage) return;
     qrImage.removeAttribute("width");
     qrImage.removeAttribute("height");
     qrImage.style.width = '50%';

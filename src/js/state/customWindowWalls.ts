@@ -40,6 +40,8 @@
      * array reference when nothing needed pruning, otherwise a new array with shallow-cloned wallCustomWindow
      * items so callers holding a live roomObj.items reference (e.g. createShareableLink's non-room-part
      * path) are never mutated in place. */
+    function pruneForExport(items: PlacedItemRecord[]): PlacedItemRecord[];
+    function pruneForExport(items: unknown): unknown;
     function pruneForExport(items: unknown): unknown {
         if (!Array.isArray(items)) return items;
         let changed = false;

@@ -202,7 +202,6 @@ interface SplitViewRuntimeState {
 }
 declare function splitViewClose(fromDrag?: boolean): void;
 declare function splitViewSetWidth(pct: number, forceExact?: boolean): void;
-declare function copyLinkToClipboard(value: number): void;
 declare function showToast(message: string): void;
 declare function windowResizeEventName(): void;
 declare function updateRoomDetails(): void;
@@ -210,11 +209,8 @@ declare function resetBackgroundImageFloorSettings(): void;
 declare function syncMultiRoomFloorPlanModeToggle(): void;
 declare function ensureTemplatesPopulated(): void;
 declare function resetRoomObj(): void;
-declare function parseShortenedXYUrl(url: string): void;
-declare function reorderItemsForSharing(items: PlacedItemRecord[]): PlacedItemRecord[];
 declare function redirectToCollabExpereince(): void;
 declare function updateSelectVideoDeviceOptions(): void;
-declare function getQueryString(): void;
 declare function saveToUndoArray(): void;
 declare function postHeartbeat(): void;
 declare function createEquipmentMenu(): void;
@@ -227,10 +223,8 @@ declare function applyMultiRoomModeUi(): void;
 declare function closeAllDialogModals(): void;
 declare function showUndoRedoRoomOs(): void;
 declare function showEntireFloor(saveUndo: boolean): void;
-declare function createShareableLink(): void;
 declare function enableBtnUndoRedo(): void;
 declare function canvasToJson(): void;
-declare function createQrCode(): void;
 
 interface Window {
     Konva: KonvaGlobal;
@@ -362,3 +356,11 @@ declare function activeDefaultWallsSurfaces(): CanvasSyncRoomState['roomSurfaces
 declare function activeDefaultWallsWorkspace(): CanvasRoomWorkspaceState;
 declare function activeSoftware(): string | undefined;
 declare function expandChairs(item: WorkspaceDesignerPrimitiveItem, unit?: RoomUnit): WorkspaceDesignerPrimitiveItem[];
+
+declare function openNewRoomDialog(): void;
+declare function roomPartBoundsMarginUnits(): number;
+declare function qrcode(version: number, errorCorrection: 'L' | 'M' | 'Q' | 'H'): {
+    addData(data: string): void;
+    make(): void;
+    createImgTag(): string;
+};

@@ -131,7 +131,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/io/imageExport.ts`](../src/js/io/imageExport.ts) | Typed PNG and transparent PNG exports from the canvas. Compiles to `build/js/io/imageExport.js`. |
 | [`src/js/io/inventory.ts`](../src/js/io/inventory.ts) | Strictly checked equipment inventory grouping and CSV export. Compiles to `build/js/io/inventory.js`. |
 | [`src/js/io/roomFile.ts`](../src/js/io/roomFile.ts) | Read untrusted uploads, route file formats, and build VRC save payloads. Compiles to `build/js/io/roomFile.js`. |
-| [`js/io/shareableLink.js`](../js/io/shareableLink.js) | Share link creation, URL loading and application state wiring. |
+| [`src/js/io/shareableLink.ts`](../src/js/io/shareableLink.ts) | Share link creation, URL loading and application state wiring. Compiles to `build/js/io/shareableLink.js`. |
 | [`src/js/io/shareableUrl.ts`](../src/js/io/shareableUrl.ts) | Parse the compact token stream and encode room and item records. Compiles to `build/js/io/shareableUrl.js`. |
 | [`src/js/io/shareableUrlState.ts`](../src/js/io/shareableUrlState.ts) | Validate URL token values, apply decoded room and item fields, and rebuild bundle membership. Compiles to `build/js/io/shareableUrlState.js`. |
 | [`src/js/io/shareableUrlValues.ts`](../src/js/io/shareableUrlValues.ts) | Encode and decode compound fields such as wall settings and custom windows. Compiles to `build/js/io/shareableUrlValues.js`. |
@@ -247,7 +247,7 @@ in sync when adding or moving an eager script.
 66. `src/js/io/imageExport.ts` → `build/js/io/imageExport.js`
 67. `src/js/io/inventory.ts` → `build/js/io/inventory.js`
 68. `src/js/io/roomFile.ts` → `build/js/io/roomFile.js`
-69. `js/io/shareableLink.js`
+69. `src/js/io/shareableLink.ts` → `build/js/io/shareableLink.js`
 70. `src/js/io/workspaceDesignerBridge.ts` → `build/js/io/workspaceDesignerBridge.js`
 71. `src/js/io/workspaceDesignerRoomExport.ts` → `build/js/io/workspaceDesignerRoomExport.js`
 72. `src/js/io/xconfig.ts` → `build/js/io/xconfig.js`

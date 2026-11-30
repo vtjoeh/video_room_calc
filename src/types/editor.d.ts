@@ -100,6 +100,7 @@ interface CustomWindowWallSegment {
 
 interface VrcCustomWindowWallsApi {
     computeSegments(runUnit: number, windows: unknown): CustomWindowWallSegment[];
+    pruneForExport(items: PlacedItemRecord[]): PlacedItemRecord[];
     pruneForExport(items: unknown): unknown;
 }
 
