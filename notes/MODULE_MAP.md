@@ -76,7 +76,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/state/roomHistory.ts`](../src/js/state/roomHistory.ts) | Own undo/redo snapshots, validate restored room records, and navigate history. Compiles to `build/js/state/roomHistory.js`. |
 | [`src/js/state/roomItems.ts`](../src/js/state/roomItems.ts) | Read category views and deduplicate the flat placed item list. Compiles to `build/js/state/roomItems.js`. |
 | [`src/js/state/undoApply.ts`](../src/js/state/undoApply.ts) | Classify room snapshot diffs for incremental undo and redo. Compiles to `build/js/state/undoApply.js`. |
-| [`js/state/roomParts.js`](../js/state/roomParts.js) | Room Part mode, active room state and floor plan membership. |
+| [`src/js/state/roomParts.ts`](../src/js/state/roomParts.ts) | Room Part mode, active room state and floor plan membership. Compiles to `build/js/state/roomParts.js`. |
 
 ### Canvas rendering
 
@@ -265,7 +265,7 @@ in sync when adding or moving an eager script.
 84. `src/js/state/clipboard.ts` → `build/js/state/clipboard.js`
 85. `src/js/state/itemCommands.ts` → `build/js/state/itemCommands.js`
 86. `src/js/state/roomHistory.ts` → `build/js/state/roomHistory.js`
-87. `js/state/roomParts.js`
+87. `src/js/state/roomParts.ts` → `build/js/state/roomParts.js`
 88. `js/ui/customItems.js`
 89. `js/ui/dialogs.js`
 90. `js/ui/equipment.js`

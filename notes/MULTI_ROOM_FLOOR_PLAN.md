@@ -23,7 +23,7 @@ Floor plan uploads and the Recent Floor Plans picker are owned by
 | 10 | Undo/Redo + round-trip integrity | Partial (flag + per-room attrs round-trip; WD wall geometry waits on step 8) |
 | 11 | Docs | In progress (this file) |
 
-> Use the function names below with the ownership table in `notes/MODULE_MAP.md`. Room Part state and membership live in `js/state/roomParts.js`.
+> Use the function names below with the ownership table in `notes/MODULE_MAP.md`. Room Part state and membership live in `src/js/state/roomParts.ts`.
 
 ### What is built so far (anchors)
 - Flag default + reset: `roomObj.multiRoomFloorPlanMode = false`, reset in `resetRoomObj()`.

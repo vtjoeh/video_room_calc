@@ -52,6 +52,9 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     on(event: string, listener: () => void): this;
     show(): this;
     hide(): this;
+    fill(color: string): this;
+    zIndex(index: number): this;
+    moveToTop(): boolean;
     visible(): boolean;
     visible(value: boolean): this;
     isVisible(): boolean;
@@ -206,7 +209,6 @@ declare function showToast(message: string): void;
 declare function windowResizeEventName(): void;
 declare function updateRoomDetails(): void;
 declare function resetBackgroundImageFloorSettings(): void;
-declare function syncMultiRoomFloorPlanModeToggle(): void;
 declare function ensureTemplatesPopulated(): void;
 declare function resetRoomObj(): void;
 declare function redirectToCollabExpereince(): void;
@@ -217,12 +219,9 @@ declare function createEquipmentMenu(): void;
 declare function addEventUpdateItemsDropDown(): void;
 declare function makeButtonsVisible(): void;
 declare function updateRemoveDefaultWallsCheckBox(): void;
-declare function updateModeStatusBadge(): void;
 declare function applyRoomObjDelta(previous: RoomObject, next: RoomObject): void;
-declare function applyMultiRoomModeUi(): void;
 declare function closeAllDialogModals(): void;
 declare function showUndoRedoRoomOs(): void;
-declare function showEntireFloor(saveUndo: boolean): void;
 declare function enableBtnUndoRedo(): void;
 declare function canvasToJson(): void;
 
@@ -235,14 +234,11 @@ declare function disableRoomSettings(disable: boolean): void;
 declare function updateCustomItemBounds(customItemId: string): void;
 declare function applyAllLayerStates(): void;
 declare function renderLayersList(): void;
-declare function refreshRoomPartGhostState(): void;
 declare function overlayLabelsVisible(show: boolean): void;
 declare function gridLinesVisible(show: boolean): void;
 declare function speakerCoverageVisible(show: boolean): void;
-declare function applyRoomPartOutsideItemVisibility(): void;
 declare function getCustomItemMemberNodes(customItemId: string): LayerPanelNode[];
 declare function expandSelectionForGroups(): void;
-declare function activeRoomHeight(): number;
 declare function trNodesFromUuids(ids: string[], saveUndo?: boolean): void;
 declare function getNodeCenter(node: KonvaDrawNode): GeometryPoint;
 declare function getCustomItemById(customItemId: string): BundleEntityRecord | null;
@@ -267,11 +263,8 @@ declare const DOMPurify: {
 };
 declare function downloadWithFallback(content: string | Blob, fileName: string, mimeType: string): Promise<void>;
 declare function alertDialog(title: string, message: string): void;
-declare function roomPartItemMarginUnits(deviceId?: string): number;
 declare function getBoundingBoxInUnit(node: InventoryCanvasNode): { x: number; y: number; width: number; height: number; corners: GeometryPoint[] } | null;
 declare function findFourCorners(item: PlacedItemRecord): GeometryPoint[];
-declare function expandPolygonByMargin(points: GeometryPoint[], margin: number): GeometryPoint[];
-declare function isRoomPartEdgeDevice(deviceId: string): boolean;
 declare function isRoomPart(deviceId: string): boolean;
 declare function isTextItem(deviceId: string): boolean;
 declare function drpVideoDeviceChange(isQuickSetup: boolean): void;
@@ -325,7 +318,6 @@ declare function initEquipmentCategoryPills(): void;
 declare function initEquipmentScrollSpy(): void;
 declare function populateCustomItemsMenuContainer(): void;
 declare function addButtonListeners(): void;
-declare function loadRoomPartTolerance(): void;
 declare function repositionStage(): void;
 declare function tooltipTitleHover(): void;
 declare function tooltip2Hover(): void;
@@ -349,18 +341,15 @@ declare function getActiveCustomItemSelection(nodes?: KonvaDrawNode[]): { rectNo
 declare function setDefaultBlankElements(): void;
 
 
-declare function listItemsOffStage(): void;
-declare function isActiveRoomPartRotated(): boolean;
-declare function roomPartBoundsMarginM(): number;
-declare function activeDefaultWallsSurfaces(): CanvasSyncRoomState['roomSurfaces'];
-declare function activeDefaultWallsWorkspace(): CanvasRoomWorkspaceState;
-declare function activeSoftware(): string | undefined;
 declare function expandChairs(item: WorkspaceDesignerPrimitiveItem, unit?: RoomUnit): WorkspaceDesignerPrimitiveItem[];
 
 declare function openNewRoomDialog(): void;
-declare function roomPartBoundsMarginUnits(): number;
 declare function qrcode(version: number, errorCorrection: 'L' | 'M' | 'Q' | 'H'): {
     addData(data: string): void;
     make(): void;
     createImgTag(): string;
 };
+
+declare function vrcConfirm(title: string, message: string, button: string, confirm: () => void, cancel?: () => void): void;
+declare function blurRoom(): void;
+declare function closeTooltipTitleText2(): void;

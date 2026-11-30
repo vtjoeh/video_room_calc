@@ -1192,7 +1192,7 @@ const ROOM_PART_TOLERANCE_DEFAULTS = Object.freeze({
 
 const ROOM_PART_TOLERANCE_LIMIT = 50; /* meters, so a stray keystroke cannot swallow the whole floor plan */
 
-let roomPartTolerance = Object.assign({}, ROOM_PART_TOLERANCE_DEFAULTS);
+let roomPartTolerance: Record<RoomPartToleranceKey, number> = Object.assign({}, ROOM_PART_TOLERANCE_DEFAULTS);
 
 loadRoomPartTolerance();
 
@@ -1221,7 +1221,7 @@ const ROOM_PART_TOLERANCE_FIELDS = [
         label: 'The same, for an irregular room',
         help: 'An irregular Room Part uses this one value for both of its cuts, the bounding box and the outline itself, so this number alone decides what it keeps. Default 0.10 m / 0.328 ft, one wall thickness, the same as above.',
     },
-];
+] as const;
 
 /* Devices that are drawn ON the room outline rather than inside it, so membership has to reach outward
  * instead of inward: walls and columns of every flavour, plus doors, whose swing can put the whole
