@@ -127,7 +127,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | Module | Owns |
 | --- | --- |
 | [`js/io/dxfExport.js`](../js/io/dxfExport.js) | DXF document generation and download. |
-| [`js/io/floorPlanFiles.js`](../js/io/floorPlanFiles.js) | Import, validate, store and restore floor plan artwork. |
+| [`src/js/io/floorPlanFiles.ts`](../src/js/io/floorPlanFiles.ts) | Import, validate, store and restore floor plan artwork. Compiles to `build/js/io/floorPlanFiles.js`. |
 | [`src/js/io/imageExport.ts`](../src/js/io/imageExport.ts) | Typed PNG and transparent PNG exports from the canvas. Compiles to `build/js/io/imageExport.js`. |
 | [`src/js/io/inventory.ts`](../src/js/io/inventory.ts) | Strictly checked equipment inventory grouping and CSV export. Compiles to `build/js/io/inventory.js`. |
 | [`src/js/io/roomFile.ts`](../src/js/io/roomFile.ts) | Read untrusted uploads, route file formats, and build VRC save payloads. Compiles to `build/js/io/roomFile.js`. |
@@ -243,7 +243,7 @@ in sync when adding or moving an eager script.
 62. `js/input/snapping.js`
 63. `js/input/wallBuilder.js`
 64. `js/io/dxfExport.js`
-65. `js/io/floorPlanFiles.js`
+65. `src/js/io/floorPlanFiles.ts` → `build/js/io/floorPlanFiles.js`
 66. `src/js/io/imageExport.ts` → `build/js/io/imageExport.js`
 67. `src/js/io/inventory.ts` → `build/js/io/inventory.js`
 68. `src/js/io/roomFile.ts` → `build/js/io/roomFile.js`

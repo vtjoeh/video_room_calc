@@ -4367,7 +4367,7 @@ VRC sanitizes anyway, for two reasons that survive that guarantee:
    feature would silently void it; sanitizing at ingest makes the
    property structural.
 
-| Helper (`js/io/floorPlanFiles.js`, just above `processBackgroundImageFile()`) | Role |
+| Helper (`src/js/io/floorPlanFiles.ts`, just above `processBackgroundImageFile()`) | Role |
 |---|---|
 | `sanitizeSvgMarkup(svgText)` | The single policy point. `DOMPurify.sanitize` with `USE_PROFILES: { svg: true, svgFilters: true }` plus `ADD_TAGS: ['use']`. The SVG profile already forbids `<script>` and `<foreignObject>` and allows no `on*` attributes. Returns `''` (⇒ reject) when DOMPurify is missing or the result contains no `<svg` — **fails closed**. Logs a count to the console whenever anything was stripped. |
 | `svgSelfContainedUriHook(node, data)` | `uponSanitizeAttribute` hook, added and removed around each sanitize call. Drops `href` / `xlink:href` / `src` unless the value is a `#fragment` or a `data:image/…` URI, so an embedded raster survives but an external reference cannot become a tracking pixel / IP leak in any consumer that renders the file outside secure static mode. |

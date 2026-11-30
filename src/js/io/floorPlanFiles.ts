@@ -1,7 +1,22 @@
 /* Import, validate, store and restore floor plan artwork. */
 
+type FloorPlanUpload = Blob & { name?: string };
+type FloorPlanScaleChoice = 'fit' | 'saved';
+
+interface FloorPlanLoadOptions {
+    skipBgImagesAdd?: boolean;
+    existingBgImageId?: string;
+    scaledWidthMeters?: number;
+    scaledHeightMeters?: number;
+    svgSanitized?: boolean;
+}
+
+interface Window {
+    clipboardData?: DataTransfer;
+}
+
 /* SVG ingest hardening. Every VRC render path puts SVG through an <img> or a CSS background, i.e. the browser's secure static mode, so scripts cannot execute here today. The bytes are still persisted verbatim into .vrc.json, the IDB floor-plan library, and the WD export, which would make VRC a carrier for whatever opens those next, so active content is stripped at ingest. `use` is re-allowed on top of DOMPurify's SVG profile because CAD floor-plan exports rely on it for symbol reuse. Returns '' when the input is unusable, which every caller treats as "reject the image". */
-function sanitizeSvgMarkup(svgText) {
+function sanitizeSvgMarkup(svgText: unknown) {
     if (typeof svgText !== 'string' || !svgText) return '';
     if (typeof DOMPurify === 'undefined') {
         console.warn('[VRC] DOMPurify unavailable; rejecting SVG rather than trusting it.');
@@ -25,25 +40,25 @@ function sanitizeSvgMarkup(svgText) {
 }
 
 /* A floor plan must be self-contained: only same-document fragment refs and embedded data: images survive. Strips tracking-pixel / IP-leak references that would fire if the SVG were ever rendered outside secure static mode. */
-function svgSelfContainedUriHook(node, data) {
+function svgSelfContainedUriHook(node: Element, data: SvgSanitizeAttribute) {
     if (data.attrName !== 'href' && data.attrName !== 'xlink:href' && data.attrName !== 'src') return;
     const val = String(data.attrValue || '');
     if (val.startsWith('#') || /^data:image\//i.test(val)) return;
     data.keepAttr = false;
 }
 
-function isSvgUpload(file) {
+function isSvgUpload(file: FloorPlanUpload | null | undefined) {
     if (!file) return false;
     if (String(file.type || '').toLowerCase().indexOf('image/svg') === 0) return true;
     return /\.svg$/i.test(String(file.name || ''));
 }
 
 /* Promise<File|null>; null when unreadable or the SVG sanitizes to nothing. */
-function sanitizeSvgFile(file, displayName) {
-    return new Promise(function (resolve) {
+function sanitizeSvgFile(file: FloorPlanUpload, displayName?: string) {
+    return new Promise<File | null>(function (resolve) {
         const reader = new FileReader();
-        reader.onload = function (ev) {
-            const clean = sanitizeSvgMarkup(String(ev.target.result || ''));
+        reader.onload = function () {
+            const clean = sanitizeSvgMarkup(reader.result);
             if (!clean) { resolve(null); return; }
             resolve(new File([clean], file.name || displayName || 'floor-plan.svg', { type: 'image/svg+xml' }));
         };
@@ -53,7 +68,9 @@ function sanitizeSvgFile(file, displayName) {
 }
 
 /* Synchronous counterpart for the import paths, which carry the image as a data URL rather than a File. Non-SVG data URLs pass through untouched. */
-function sanitizeSvgDataUrl(dataUrl) {
+function sanitizeSvgDataUrl(dataUrl: string): string;
+function sanitizeSvgDataUrl(dataUrl: unknown): unknown;
+function sanitizeSvgDataUrl(dataUrl: unknown): unknown {
     if (typeof dataUrl !== 'string' || !/^data:image\/svg\+xml[;,]/i.test(dataUrl)) return dataUrl;
     try {
         const commaIdx = dataUrl.indexOf(',');
@@ -68,19 +85,19 @@ function sanitizeSvgDataUrl(dataUrl) {
         const bytes = new TextEncoder().encode(clean);
         let bin = '';
         for (let i = 0; i < bytes.length; i += 0x8000) {
-            bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+            bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         }
         return 'data:image/svg+xml;base64,' + btoa(bin);
     } catch (e) {
-        console.warn('[VRC] SVG data URL sanitize failed; dropping image:', e && e.message);
+        console.warn('[VRC] SVG data URL sanitize failed; dropping image:', e instanceof Error ? e.message : e);
         return '';
     }
 }
 
 /* Shared loader for the Room Floor Plan background image (File/Blob + optional displayName); used by the file picker and clipboard paste. options: skipBgImagesAdd, existingBgImageId, scaledWidthMeters, scaledHeightMeters. */
-function processBackgroundImageFile(file, displayName, options) {
+function processBackgroundImageFile(file: FloorPlanUpload | null | undefined, displayName?: string, options: FloorPlanLoadOptions | null = {}) {
     if (!file) return;
-    options = options || {};
+    options ??= {};
 
     /* Re-enter with sanitized bytes so the IDB blob, roomObj data URL, and every export downstream are all clean. */
     if (!options.svgSanitized && isSvgUpload(file)) {
@@ -98,7 +115,8 @@ function processBackgroundImageFile(file, displayName, options) {
 
     turnOnBackgroundImageButtons();
 
-    reader.onload = function (ev) {
+    reader.onload = function () {
+        if (typeof reader.result !== 'string') return;
 
         backgroundImageFloor.onload = function () {
 
@@ -111,8 +129,8 @@ function processBackgroundImageFile(file, displayName, options) {
 
             layerBackgroundImageFloor.add(konvaBackgroundImageFloor);
 
-            let roomPixelWidth = (scale * roomObj.room.roomWidth); // scale - pixels / roomwidth
-            let roomPixelLength = (scale * roomObj.room.roomLength);
+            let roomPixelWidth = (scale * Number(roomObj.room.roomWidth)); // scale - pixels / roomwidth
+            let roomPixelLength = (scale * Number(roomObj.room.roomLength));
 
             let ratioRoomToImageWidth = backgroundImageFloor.width / roomPixelWidth;
             let ratioRoomToImageLength = backgroundImageFloor.height / roomPixelLength;
@@ -137,7 +155,7 @@ function processBackgroundImageFile(file, displayName, options) {
             konvaBackgroundImageFloor.height(backgroundImageFloor.height / scaleImage);
 
             /* Saved-scale override (Recent Floor Plans "Use last saved scale"), applied after auto-fit. */
-            if (options.scaledWidthMeters > 0 && options.scaledHeightMeters > 0) {
+            if (hasSavedFloorPlanScale(options)) {
                 konvaBackgroundImageFloor.width(options.scaledWidthMeters * scale);
                 konvaBackgroundImageFloor.height(options.scaledHeightMeters * scale);
             }
@@ -180,7 +198,7 @@ function processBackgroundImageFile(file, displayName, options) {
 
 
         };
-        backgroundImageFloor.src = ev.target.result;
+        backgroundImageFloor.src = reader.result;
 
         roomObj.backgroundImageFile = backgroundImageFloor.src;
 
@@ -192,7 +210,7 @@ function processBackgroundImageFile(file, displayName, options) {
 
 /* Refresh button enabled/disabled state from library size. */
 function refreshRecentFloorPlansDropdown() {
-    const btn = document.getElementById('btnRecentFloorPlans');
+    const btn = document.querySelector<HTMLInputElement>('#btnRecentFloorPlans');
     if (!btn) return;
     btn.value = 'Recent Floor Plans';
     if (!window.idbStore || !window.idbStore.isAvailable()) {
@@ -216,8 +234,8 @@ function openRecentFloorPlansPicker() {
     });
 }
 
-function openRecentFloorPlansDialog(images) {
-    const dialog = document.getElementById('dialogRecentFloorPlans');
+function openRecentFloorPlansDialog(images: StoredFloorPlan[]) {
+    const dialog = document.querySelector<HTMLDialogElement>('#dialogRecentFloorPlans');
     const grid = document.getElementById('recentFloorPlansGrid');
     const empty = document.getElementById('recentFloorPlansEmpty');
     if (!dialog || !grid || !empty) return;
@@ -250,7 +268,7 @@ function openRecentFloorPlansDialog(images) {
     }
 }
 
-function buildRecentFloorPlanCard(img, currentBgImageId) {
+function buildRecentFloorPlanCard(img: StoredFloorPlan, currentBgImageId?: string) {
     const card = document.createElement('div');
     card.className = 'recentFloorPlanCard';
     if (img.id === currentBgImageId) card.classList.add('isCurrent');
@@ -296,14 +314,15 @@ function buildRecentFloorPlanCard(img, currentBgImageId) {
     delBtn.textContent = '\u2715';
     delBtn.addEventListener('click', function (ev) {
         ev.stopPropagation();
-        if (confirm('Delete "' + (img.name || 'this floor plan') + '" from your saved floor plans?')) {
-            window.idbStore.bgImagesDelete(img.id).then(function () {
+        const store = window.idbStore;
+        if (store && confirm('Delete "' + (img.name || 'this floor plan') + '" from your saved floor plans?')) {
+            store.bgImagesDelete(img.id).then(function () {
                 /* If the deleted image was applied to this room, clear the ref so reopening won't rehydrate a missing entry (the on-canvas image stays until removed). */
                 if (roomObj && roomObj.backgroundImage && roomObj.backgroundImage.bgImageId === img.id) {
                     delete roomObj.backgroundImage.bgImageId;
                 }
                 refreshRecentFloorPlansDropdown();
-                window.idbStore.bgImagesGetAll().then(function (imgs) { openRecentFloorPlansDialog(imgs); });
+                store.bgImagesGetAll().then(function (imgs) { openRecentFloorPlansDialog(imgs); });
             });
         }
     });
@@ -321,7 +340,7 @@ function buildRecentFloorPlanCard(img, currentBgImageId) {
     return card;
 }
 
-function formatRecentFloorPlanDate(ts) {
+function formatRecentFloorPlanDate(ts: number) {
     try {
         const d = new Date(ts);
         return d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -337,15 +356,22 @@ function revokeActiveRecentFloorPlanObjectUrls() {
     _recentFloorPlansActiveObjectUrls = [];
 }
 
-function applyFloorPlanFromLibrary(id) {
+function hasSavedFloorPlanScale(value: FloorPlanLoadOptions): value is FloorPlanLoadOptions & {
+    scaledWidthMeters: number;
+    scaledHeightMeters: number;
+} {
+    return typeof value.scaledWidthMeters === 'number' && value.scaledWidthMeters > 0
+        && typeof value.scaledHeightMeters === 'number' && value.scaledHeightMeters > 0;
+}
+
+function applyFloorPlanFromLibrary(id: string) {
     if (!id || !window.idbStore) return;
     window.idbStore.bgImagesGetById(id).then(function (rec) {
         if (!rec || !rec.blob) {
             console.warn('[recentFloorPlans] entry not found:', id);
             return;
         }
-        const hasSavedScale = (rec.scaledWidthMeters > 0 && rec.scaledHeightMeters > 0);
-        if (hasSavedScale) {
+        if (hasSavedFloorPlanScale(rec)) {
             _pendingFloorPlanPick = { rec: rec, id: id };
             openFloorPlanScaleChoiceDialog();
         } else {
@@ -357,11 +383,11 @@ function applyFloorPlanFromLibrary(id) {
 }
 
 function openFloorPlanScaleChoiceDialog() {
-    const dialog = document.getElementById('dialogFloorPlanScaleChoice');
+    const dialog = document.querySelector<HTMLDialogElement>('#dialogFloorPlanScaleChoice');
     if (!dialog) return;
     /* Close the picker first so the choice dialog is the only modal. */
     revokeActiveRecentFloorPlanObjectUrls();
-    const picker = document.getElementById('dialogRecentFloorPlans');
+    const picker = document.querySelector<HTMLDialogElement>('#dialogRecentFloorPlans');
     if (picker && typeof picker.close === 'function' && picker.open) picker.close();
     if (typeof dialog.showModal === 'function') {
         dialog.showModal();
@@ -370,7 +396,7 @@ function openFloorPlanScaleChoiceDialog() {
     }
 }
 
-function loadPickedFloorPlanWithScaleChoice(choice) {
+function loadPickedFloorPlanWithScaleChoice(choice: FloorPlanScaleChoice) {
     const pick = _pendingFloorPlanPick;
     _pendingFloorPlanPick = null;
     closeAllDialogModals();
@@ -379,7 +405,7 @@ function loadPickedFloorPlanWithScaleChoice(choice) {
 }
 
 /* Hand the stored Blob to processBackgroundImageFile() with skip-IDB-add, existing-id stamping, and optional saved-scale override. */
-function loadPickedFloorPlan(rec, id, choice) {
+function loadPickedFloorPlan(rec: StoredFloorPlan, id: string, choice: FloorPlanScaleChoice) {
     if (!rec || !rec.blob) return;
 
     const existingKonva = getKonvaBackgroundImageFloor();
@@ -389,11 +415,11 @@ function loadPickedFloorPlan(rec, id, choice) {
         delete roomObj.backgroundImageFile;
     }
 
-    const options = {
+    const options: FloorPlanLoadOptions = {
         skipBgImagesAdd: true,
         existingBgImageId: id
     };
-    if (choice === 'saved' && rec.scaledWidthMeters > 0 && rec.scaledHeightMeters > 0) {
+    if (choice === 'saved' && hasSavedFloorPlanScale(rec)) {
         options.scaledWidthMeters = rec.scaledWidthMeters;
         options.scaledHeightMeters = rec.scaledHeightMeters;
     }
@@ -402,7 +428,7 @@ function loadPickedFloorPlan(rec, id, choice) {
 }
 
 /* Convert a data URL to a Blob (null on parse error). Used to ingest legacy backgroundImageFile. */
-function dataUrlToBlob(dataUrl) {
+function dataUrlToBlob(dataUrl: unknown) {
     if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) return null;
     try {
         const commaIdx = dataUrl.indexOf(',');
@@ -422,13 +448,13 @@ function dataUrlToBlob(dataUrl) {
         }
         return new Blob([bytes], { type: mime });
     } catch (e) {
-        console.warn('[recentFloorPlans] dataUrlToBlob failed:', e && e.message);
+        console.warn('[recentFloorPlans] dataUrlToBlob failed:', e instanceof Error ? e.message : e);
         return null;
     }
 }
 
 /* True if a backgroundImageFile is a loadable data URL. Rejects blob: URLs (session-scoped), empty/missing, and other non-data values that would break the <img> and crash Konva. */
-function isValidBackgroundImageDataUrl(val) {
+function isValidBackgroundImageDataUrl(val: unknown): val is string {
     return typeof val === 'string' && val.startsWith('data:');
 }
 
@@ -449,10 +475,12 @@ function currentBackgroundImageDataUrl() {
         const canvas = document.createElement('canvas');
         canvas.width = w;
         canvas.height = h;
-        canvas.getContext('2d').drawImage(backgroundImageFloor, 0, 0);
+        const context = canvas.getContext('2d');
+        if (!context) return '';
+        context.drawImage(backgroundImageFloor, 0, 0);
         return canvas.toDataURL('image/png');
     } catch (e) {
-        console.warn('[VRC] Re-encoding the floor plan image failed:', e && e.message);
+        console.warn('[VRC] Re-encoding the floor plan image failed:', e instanceof Error ? e.message : e);
         return '';
     }
 }
@@ -460,12 +488,13 @@ function currentBackgroundImageDataUrl() {
 /* Persist a freshly-loaded background image into the IDB bgImages library if not already present (called from importJson()'s VRC branch so opening a saved file populates "Recent Floor Plans"). */
 function persistImportedBackgroundImageToIdb() {
     if (!roomObj || !roomObj.backgroundImageFile) return Promise.resolve(null);
-    if (!window.idbStore || !window.idbStore.isAvailable()) return Promise.resolve(null);
-    if (!roomObj.backgroundImage) roomObj.backgroundImage = {};
+    const store = window.idbStore;
+    if (!store?.isAvailable()) return Promise.resolve(null);
+    const background = roomObj.backgroundImage ??= {};
 
-    const existingId = roomObj.backgroundImage.bgImageId;
+    const existingId = background.bgImageId;
     const existingCheck = existingId
-        ? window.idbStore.bgImagesGetById(existingId)
+        ? store.bgImagesGetById(existingId)
         : Promise.resolve(null);
 
     return existingCheck.then(function (rec) {
@@ -476,19 +505,19 @@ function persistImportedBackgroundImageToIdb() {
         const blob = dataUrlToBlob(roomObj.backgroundImageFile);
         if (!blob) return null;
         const name = (roomObj.backgroundImage && roomObj.backgroundImage.name) || 'imported-floor-plan';
-        return window.idbStore.bgImagesAdd({
+        return store.bgImagesAdd({
             name: name,
             mimeType: blob.type,
             blob: blob
         }).then(function (newId) {
             if (newId) {
-                roomObj.backgroundImage.bgImageId = newId;
+                background.bgImageId = newId;
             }
             refreshRecentFloorPlansDropdown();
             return newId;
         });
     }).catch(function (e) {
-        console.warn('[recentFloorPlans] persistImportedBackgroundImageToIdb failed:', e && e.message);
+        console.warn('[recentFloorPlans] persistImportedBackgroundImageToIdb failed:', e instanceof Error ? e.message : e);
         return null;
     });
 }
@@ -496,7 +525,8 @@ function persistImportedBackgroundImageToIdb() {
 /* If roomObj references an IDB image but backgroundImageFloor isn't loaded yet (reload, undo, import w/o data URL), fetch the Blob and re-apply. Returns Promise<boolean>. */
 function rehydrateBackgroundImageFromIdb() {
     if (!roomObj || !roomObj.backgroundImage) return Promise.resolve(false);
-    const bgImageId = roomObj.backgroundImage.bgImageId;
+    const background = roomObj.backgroundImage;
+    const bgImageId = background.bgImageId;
     if (!bgImageId) return Promise.resolve(false);
     if (!window.idbStore || !window.idbStore.isAvailable()) return Promise.resolve(false);
 
@@ -506,12 +536,12 @@ function rehydrateBackgroundImageFromIdb() {
     return window.idbStore.bgImagesGetById(bgImageId).then(function (rec) {
         if (!rec || !rec.blob) {
             /* Entry evicted (FIFO). Drop stale reference. */
-            delete roomObj.backgroundImage.bgImageId;
+            delete background.bgImageId;
             return false;
         }
         const objUrl = URL.createObjectURL(rec.blob);
 
-        return new Promise(function (resolve) {
+        return new Promise<boolean>(function (resolve) {
             const onload = function () {
                 backgroundImageFloor.removeEventListener('load', onload);
                 insertKonvaBackgroundImageFloor();
@@ -519,8 +549,8 @@ function rehydrateBackgroundImageFromIdb() {
                 /* Stamp the data URL onto roomObj so JSON exports include the binary; resolve() waits for the FileReader so .then() callers always get a data: URL, never the temp blob:. */
                 try {
                     const fr = new FileReader();
-                    fr.onload = function (ev) {
-                        roomObj.backgroundImageFile = ev.target.result;
+                    fr.onload = function () {
+                        if (typeof fr.result === 'string') roomObj.backgroundImageFile = fr.result;
                         /* Konva.Image holds the <img>; revoke URL on next idle. */
                         setTimeout(function () { try { URL.revokeObjectURL(objUrl); } catch (e) { /* best-effort */ } }, 5000);
                         resolve(true);
@@ -541,15 +571,16 @@ function rehydrateBackgroundImageFromIdb() {
             backgroundImageFloor.src = objUrl;
         });
     }).catch(function (e) {
-        console.warn('[recentFloorPlans] rehydrate failed:', e && e.message);
+        console.warn('[recentFloorPlans] rehydrate failed:', e instanceof Error ? e.message : e);
         return false;
     });
 }
 
 function registerFloorPlanUpload() {
-    fileInputImage.addEventListener('change', function (e) {
-        if (e.target.files && e.target.files[0]) {
-            processBackgroundImageFile(e.target.files[0], fileInputImage.value);
+    fileInputImage.addEventListener('change', function () {
+        const file = fileInputImage.files?.[0];
+        if (file) {
+            processBackgroundImageFile(file, fileInputImage.value);
         }
     });
 }
@@ -559,8 +590,8 @@ function registerFloorPlanPaste() {
         if (!isMouseOverContainerInputs) return;
 
         const target = e.target;
-        const tag = target && target.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || (target && target.isContentEditable)) return;
+        if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+            || (target instanceof HTMLElement && target.isContentEditable)) return;
 
         const cd = e.clipboardData || window.clipboardData;
         if (!cd || !cd.items) return;
@@ -574,8 +605,8 @@ function registerFloorPlanPaste() {
                     const ext = (blob.type.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, '');
                     const pasteName = `pasted-image-${Date.now()}.${ext}`;
                     processBackgroundImageFile(blob, pasteName);
-                    document.getElementById("defaultOpenTab").click();
-                    document.getElementById("subTabRoomFloorPlan").click();
+                    document.getElementById("defaultOpenTab")?.click();
+                    document.getElementById("subTabRoomFloorPlan")?.click();
                     alertDialog('', 'Image pasted from clipboard as background image.');
                     return;
                 }

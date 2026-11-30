@@ -4,6 +4,9 @@ Note: This is a work in progress. Some code has been created, some removed.
 
 Add a sticky, design-level "Multi-Room Floor Plan Mode" with two sub-modes (MultiRoom / Room) layered on top of the existing roomPart (`boxRoomPart` / `polyRoom`) zoom infrastructure, including per-roomPart Default Walls, WD-export and shareable-link behavior changes, and a WD round-trip via `data.vrc`.
 
+Floor plan uploads and the Recent Floor Plans picker are owned by
+`src/js/io/floorPlanFiles.ts`.
+
 ## Progress snapshot (keep updated)
 
 | Step | Description | Status |

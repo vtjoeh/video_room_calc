@@ -61,9 +61,11 @@ interface FloorPlanLibraryPick {
     id: string;
 }
 
-function requiredRuntimeElement(id: string): HTMLElement {
+function requiredRuntimeElement(id: string): HTMLElement;
+function requiredRuntimeElement<T extends HTMLElement>(id: string, type: new() => T): T;
+function requiredRuntimeElement(id: string, type: new() => HTMLElement = HTMLElement): HTMLElement {
     const element = document.getElementById(id);
-    if (!element) throw new Error(`Missing #${id}`);
+    if (!(element instanceof type)) throw new Error(`Unexpected element #${id}`);
     return element;
 }
 
@@ -1295,7 +1297,7 @@ const _debug: DebugOverlayState = {
     refreshIntervalId: null,
 };
 
-const fileInputImage = document.getElementById('fileInputImage');
+const fileInputImage = requiredRuntimeElement('fileInputImage', HTMLInputElement);
 
 setupDragAndDropImport()
 
