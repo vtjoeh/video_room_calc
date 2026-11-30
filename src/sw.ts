@@ -86,7 +86,7 @@ const PRECACHE_ASSETS = [
   './build/js/dxfWriter.js',
   './build/js/dxfBlockLibrary.js',
   './build/js/ui/dropdownOverride.js',
-  './js/pathEditor/pathEditor.js',
+  './build/js/pathEditor/pathEditor.js',
   './js/pathEditor/pathEditor.css',
   './js/windowEditor/windowEditor.js',
   './js/windowEditor/windowEditor.css',

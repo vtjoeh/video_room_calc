@@ -13,6 +13,8 @@ interface KonvaContainerLike {
 
 interface KonvaStageLike extends KonvaDrawNode, KonvaContainerLike {
     container(): HTMLDivElement;
+    destroy(): void;
+    add(...layers: KonvaLayerLike[]): this;
     size(size: { width: number; height: number }): this;
     getPointerPosition(): GeometryPoint | null;
     toDataURL(options?: { pixelRatio?: number }): string;
@@ -44,6 +46,10 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     draw(): this;
     findAncestor(selector: string, includeSelf?: boolean, stopNode?: KonvaDrawNode): KonvaDrawNode | undefined;
     setAttrs(attrs: KonvaNodeOptions): this;
+    dragDistance(distance: number): this;
+    scale(point: GeometryPoint): this;
+    position(point: GeometryPoint): this;
+    getLayer(): KonvaLayerLike | null;
     scaleX(): number;
     scaleX(value: number): this;
     scaleY(): number;
@@ -104,7 +110,17 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     moveTo(layer: KonvaGroupLike): this;
 }
 
+interface KonvaPathLike extends KonvaDrawNode {
+    data(path: string): this;
+    getSelfRect(): { x: number; y: number; width: number; height: number };
+}
+
+interface KonvaCircleLike extends KonvaDrawNode {
+    radius(radius: number): this;
+}
+
 interface KonvaLineLike extends KonvaDrawNode {
+    points(points: number[]): this;
     points(): number[];
     getAbsoluteTransform(): { point(point: GeometryPoint): GeometryPoint };
 }
@@ -117,6 +133,8 @@ interface KonvaGroupLike extends KonvaDrawNode, KonvaContainerLike {
 }
 
 interface KonvaLayerLike extends KonvaGroupLike {
+    destroyChildren(): this;
+    batchDraw(): this;
     getIntersection(point: GeometryPoint): KonvaDrawNode | null;
     draw(): this;
     data_scale?: number;
@@ -172,16 +190,14 @@ interface KonvaGlobal {
     Util: {
         haveIntersection(left: { x: number; y: number; width: number; height: number }, right: { x: number; y: number; width: number; height: number }): boolean;
     };
-    Stage: new(options: KonvaNodeOptions & { container: HTMLElement | string }) => KonvaStageLike & {
-        add(layer: KonvaLayerLike): void;
-        destroy(): void;
-    };
+    Stage: new(options: KonvaNodeOptions & { container: HTMLElement | string }) => KonvaStageLike;
     Layer: new(options?: KonvaNodeOptions) => KonvaLayerLike;
     Group: new(options?: KonvaNodeOptions) => KonvaGroupLike;
     Label: new(options: KonvaNodeOptions) => KonvaGroupLike;
     Tag: new(options: KonvaNodeOptions) => KonvaDrawNode;
     Text: new(options: KonvaNodeOptions) => KonvaDrawNode;
-    Circle: new(options: KonvaNodeOptions) => KonvaDrawNode;
+    Circle: new(options: KonvaNodeOptions) => KonvaCircleLike;
+    Path: new(options: KonvaNodeOptions) => KonvaPathLike;
     Rect: new(options: KonvaNodeOptions) => KonvaDrawNode;
     Line: new(options: KonvaNodeOptions) => KonvaLineLike;
     Image: new(options: KonvaNodeOptions & { image: HTMLImageElement }) => KonvaDrawNode;

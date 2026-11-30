@@ -49,6 +49,69 @@
  * shorthand like "a1 1 0 011 0" is not tokenized).
  */
 
+type PathEditorStraight = GeometryPoint & ({ c: 'M' } | { c: 'L' });
+type PathEditorCubic = GeometryPoint & { c: 'C'; x1: number; y1: number; x2: number; y2: number };
+type PathEditorQuadratic = GeometryPoint & { c: 'Q'; x1: number; y1: number };
+type PathEditorArc = GeometryPoint & { c: 'A'; rx: number; ry: number; rot: number; laf: number; sf: number };
+type PathEditorAnchor = PathEditorStraight | PathEditorCubic | PathEditorQuadratic | PathEditorArc;
+type PathEditorSegment = PathEditorAnchor | { c: 'Z' };
+
+interface PathEditorBackground {
+    image: HTMLImageElement;
+    xM: number;
+    yM: number;
+    wM: number;
+    hM: number;
+    rotationDeg?: number;
+    opacity?: number | string;
+}
+
+interface PathEditorOptions {
+    path: string;
+    scaleX?: number;
+    scaleY?: number;
+    rotationDeg?: number;
+    startMode?: 'draw' | 'edit';
+    anchorXM: number;
+    anchorYM: number;
+    roomOffsetXM?: number;
+    roomOffsetYM?: number;
+    roomWM: number;
+    roomLM: number;
+    roomPolyM?: GeometryPoint[];
+    wallStyle?: 'walls' | 'line';
+    background?: PathEditorBackground | null;
+    onClose?: (result: { path: string; centerXM: number; centerYM: number } | null) => void;
+}
+
+interface PathEditorUi {
+    drawChoice: HTMLDialogElement;
+    drawAddShape: HTMLButtonElement;
+    drawAddHole: HTMLButtonElement;
+    drawEraseAll: HTMLButtonElement;
+    drawCancel: HTMLButtonElement;
+    holeInfo: HTMLDialogElement;
+    holeInfoStart: HTMLButtonElement;
+    holeInfoCancel: HTMLButtonElement;
+    holeFail: HTMLDialogElement;
+    holeFailOk: HTMLButtonElement;
+    drawModeBtn: HTMLButtonElement;
+    editModeBtn: HTMLButtonElement;
+    modeLine: HTMLButtonElement;
+    modeCurve: HTMLButtonElement;
+    toCurve: HTMLButtonElement;
+    toLine: HTMLButtonElement;
+    deletePt: HTMLButtonElement;
+    undo: HTMLButtonElement;
+    redo: HTMLButtonElement;
+    zoomIn: HTMLButtonElement;
+    zoomOut: HTMLButtonElement;
+    close: HTMLButtonElement;
+    canvas: HTMLDivElement;
+    pathText: HTMLTextAreaElement;
+    hint: HTMLSpanElement;
+}
+
 (function () {
     'use strict';
 
@@ -61,33 +124,33 @@
     const PATH_COLOR = '#0352a6';
     const HOVER_COLOR = '#89CFF0';    /* baby blue — edit-mode point hover */
 
-    let dlg = null;
-    let ui = {};
-    let konvaStage = null;
-    let gridLayer, bgLayer, pathLayer, handleLayer;
-    let previewPath = null;
-    let selectedOverlay = null;      /* purple Konva.Path over the selected segment */
-    let segs = [];
+    let dlg: HTMLDialogElement;
+    let ui: PathEditorUi;
+    let konvaStage: KonvaStageLike | null = null;
+    let gridLayer: KonvaLayerLike, bgLayer: KonvaLayerLike, pathLayer: KonvaLayerLike, handleLayer: KonvaLayerLike;
+    let previewPath: KonvaPathLike | null = null;
+    let selectedOverlay: KonvaPathLike | null = null;      /* purple Konva.Path over the selected segment */
+    let segs: PathEditorSegment[] = [];
     let selIndex = -1;
-    let drawMode = 'L';              /* 'L' or 'C' — segment type placed while drawing */
-    let editorMode = 'edit';         /* 'draw' or 'edit' */
+    let drawMode: 'L' | 'C' = 'L';              /* 'L' or 'C' — segment type placed while drawing */
+    let editorMode: 'draw' | 'edit' = 'edit';         /* 'draw' or 'edit' */
     let drawingHole = false;         /* Draw Mode → "Add a Hole": the subpath being drawn is a cut-out */
-    let rubberBand = null;           /* dashed preview line, draw mode only */
-    let anchorNodes = [];            /* [{ segIndex, node }] for in-place restyle (no rebuild on select — a rebuild mid-mousedown destroys the node being dragged) */
-    let activeOpts = null;
+    let rubberBand: KonvaLineLike | null = null;           /* dashed preview line, draw mode only */
+    let anchorNodes: { segIndex: number; node: KonvaCircleLike }[] = [];            /* [{ segIndex, node }] for in-place restyle (no rebuild on select — a rebuild mid-mousedown destroys the node being dragged) */
+    let activeOpts: PathEditorOptions | null = null;
     let rafPending = false;
-    let cssReady = null;
+    let cssReady: Promise<void> | undefined;
 
     /* ---------------- undo / redo (model snapshots) ---------------- */
 
     const UNDO_MAX = 100;
-    let undoStack = [];              /* JSON snapshots of segs, pre-mutation */
-    let redoStack = [];
+    let undoStack: string[] = [];              /* JSON snapshots of segs, pre-mutation */
+    let redoStack: string[] = [];
     let _lastTextUndoPush = 0;       /* coalesces per-keystroke textarea edits into one undo entry */
-    let _progSelRange = null;        /* textarea range set by highlightSelectedSegmentText — lets Delete still mean "delete point" */
+    let _progSelRange: { start: number; end: number } | null = null;        /* textarea range set by highlightSelectedSegmentText — lets Delete still mean "delete point" */
 
     function syncUndoButtons() {
-        if (!ui.undo) return;
+        if (!ui?.undo) return;
         ui.undo.disabled = !undoStack.length;
         ui.redo.disabled = !redoStack.length;
     }
@@ -105,7 +168,7 @@
     function doUndo() {
         if (!undoStack.length) return;
         redoStack.push(JSON.stringify(segs));
-        segs = JSON.parse(undoStack.pop());
+        segs = JSON.parse(undoStack.pop()!) as PathEditorSegment[];
         selIndex = -1;
         hideRubberBand();
         refreshAll();
@@ -115,7 +178,7 @@
     function doRedo() {
         if (!redoStack.length) return;
         undoStack.push(JSON.stringify(segs));
-        segs = JSON.parse(redoStack.pop());
+        segs = JSON.parse(redoStack.pop()!) as PathEditorSegment[];
         selIndex = -1;
         hideRubberBand();
         refreshAll();
@@ -123,7 +186,7 @@
     }
 
     /* Toolbar +/- zoom (mirrors the main VRC zoom buttons): step about the canvas center. */
-    function zoomBy(factor) {
+    function zoomBy(factor: number) {
         if (!konvaStage) return;
         const oldScale = konvaStage.scaleX();
         const newScale = Math.max(MIN_PX_PER_M, Math.min(MAX_PX_PER_M, oldScale * factor));
@@ -136,17 +199,17 @@
 
     /* ---------------- path parsing / serializing ---------------- */
 
-    function tokenizePathD(d) {
+    function tokenizePathD(d: string) {
         return String(d || '').match(/[MmLlHhVvCcSsQqTtAaZz]|-?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) || [];
     }
 
-    function parsePathD(d) {
+    function parsePathD(d: string) {
         const t = tokenizePathD(d);
         if (!t.length) throw new Error('empty path');
-        const out = [];
+        const out: PathEditorSegment[] = [];
         let i = 0, cx = 0, cy = 0, sx = 0, sy = 0;
-        let cmd = null;
-        let prevC = null, prevQ = null;
+        let cmd: string | null = null;
+        let prevC: GeometryPoint | null = null, prevQ: GeometryPoint | null = null;
 
         const num = () => {
             const v = parseFloat(t[i++]);
@@ -240,11 +303,11 @@
         return out;
     }
 
-    const fmt = (n) => String(Math.round(n * 1000) / 1000);
+    const fmt = (n: number) => String(Math.round(n * 1000) / 1000);
 
-    function serializeSegs(list, dx, dy) {
+    function serializeSegs(list: PathEditorSegment[], dx = 0, dy = 0) {
         dx = dx || 0; dy = dy || 0;
-        const parts = [];
+        const parts: string[] = [];
         list.forEach(s => {
             switch (s.c) {
                 case 'M': parts.push('M ' + fmt(s.x + dx) + ' ' + fmt(s.y + dy)); break;
@@ -259,10 +322,10 @@
     }
 
     /* Bake labelField scale + item rotation into the local coords (origin stays at the item anchor). */
-    function bakeScaleRotation(list, scaleX, scaleY, rotationDeg) {
+    function bakeScaleRotation(list: PathEditorSegment[], scaleX: number, scaleY: number, rotationDeg: number) {
         const rad = (rotationDeg || 0) * Math.PI / 180;
         const cos = Math.cos(rad), sin = Math.sin(rad);
-        const tp = (x, y) => {
+        const tp = (x: number, y: number) => {
             const px = x * scaleX, py = y * scaleY;
             return { x: px * cos - py * sin, y: px * sin + py * cos };
         };
@@ -296,11 +359,14 @@
         return m < 0 ? 0 : segs.length - m;
     }
 
-    function segStartPoint(index) {
+    function segStartPoint(index: number) {
         for (let i = index - 1; i >= 0; i--) {
             const s = segs[i];
             if (s.c === 'Z') {
-                for (let j = i - 1; j >= 0; j--) if (segs[j].c === 'M') return { x: segs[j].x, y: segs[j].y };
+                for (let j = i - 1; j >= 0; j--) {
+                    const prev = segs[j];
+                    if (prev.c === 'M') return { x: prev.x, y: prev.y };
+                }
                 return null;
             }
             if ('x' in s) return { x: s.x, y: s.y };
@@ -308,7 +374,7 @@
         return null;
     }
 
-    function pointOnSeg(s, p0, t) {
+    function pointOnSeg(s: PathEditorAnchor, p0: GeometryPoint, t: number) {
         const u = 1 - t;
         if (s.c === 'L' || s.c === 'A' || s.c === 'M') {
             return { x: p0.x + (s.x - p0.x) * t, y: p0.y + (s.y - p0.y) * t };
@@ -325,8 +391,8 @@
         };
     }
 
-    function nearestSegment(wp) {
-        let best = null;
+    function nearestSegment(wp: GeometryPoint): { d: number; i: number; t: number; p: GeometryPoint } | null {
+        let best: { d: number; i: number; t: number; p: GeometryPoint } | null = null;
         segs.forEach((s, i) => {
             if (s.c === 'Z' || s.c === 'M') return;
             const p0 = segStartPoint(i);
@@ -356,7 +422,10 @@
         const link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = './js/pathEditor/pathEditor.css';
-        cssReady = new Promise((resolve) => { link.onload = resolve; link.onerror = resolve; });
+        cssReady = new Promise(resolve => {
+            link.onload = () => resolve();
+            link.onerror = () => resolve();
+        });
         document.head.appendChild(link);
 
         dlg = document.createElement('dialog');
@@ -427,30 +496,30 @@
 
         ui = {
             drawChoice: drawChoice,
-            drawAddShape: drawChoice.querySelector('#vrcpeDrawAddShape'),
-            drawAddHole: drawChoice.querySelector('#vrcpeDrawAddHole'),
-            drawEraseAll: drawChoice.querySelector('#vrcpeDrawEraseAll'),
-            drawCancel: drawChoice.querySelector('#vrcpeDrawCancel'),
+            drawAddShape: drawChoice.querySelector<HTMLButtonElement>('#vrcpeDrawAddShape')!,
+            drawAddHole: drawChoice.querySelector<HTMLButtonElement>('#vrcpeDrawAddHole')!,
+            drawEraseAll: drawChoice.querySelector<HTMLButtonElement>('#vrcpeDrawEraseAll')!,
+            drawCancel: drawChoice.querySelector<HTMLButtonElement>('#vrcpeDrawCancel')!,
             holeInfo: holeInfo,
-            holeInfoStart: holeInfo.querySelector('#vrcpeHoleInfoStart'),
-            holeInfoCancel: holeInfo.querySelector('#vrcpeHoleInfoCancel'),
+            holeInfoStart: holeInfo.querySelector<HTMLButtonElement>('#vrcpeHoleInfoStart')!,
+            holeInfoCancel: holeInfo.querySelector<HTMLButtonElement>('#vrcpeHoleInfoCancel')!,
             holeFail: holeFail,
-            holeFailOk: holeFail.querySelector('#vrcpeHoleFailOk'),
-            drawModeBtn: dlg.querySelector('#vrcpeDrawMode'),
-            editModeBtn: dlg.querySelector('#vrcpeEditMode'),
-            modeLine: dlg.querySelector('#vrcpeModeLine'),
-            modeCurve: dlg.querySelector('#vrcpeModeCurve'),
-            toCurve: dlg.querySelector('#vrcpeToCurve'),
-            toLine: dlg.querySelector('#vrcpeToLine'),
-            deletePt: dlg.querySelector('#vrcpeDeletePt'),
-            undo: dlg.querySelector('#vrcpeUndo'),
-            redo: dlg.querySelector('#vrcpeRedo'),
-            zoomIn: dlg.querySelector('#vrcpeZoomIn'),
-            zoomOut: dlg.querySelector('#vrcpeZoomOut'),
-            close: dlg.querySelector('#vrcpeClose'),
-            canvas: dlg.querySelector('#vrcpeCanvas'),
-            pathText: dlg.querySelector('#vrcpePathText'),
-            hint: dlg.querySelector('#vrcpeHint'),
+            holeFailOk: holeFail.querySelector<HTMLButtonElement>('#vrcpeHoleFailOk')!,
+            drawModeBtn: dlg.querySelector<HTMLButtonElement>('#vrcpeDrawMode')!,
+            editModeBtn: dlg.querySelector<HTMLButtonElement>('#vrcpeEditMode')!,
+            modeLine: dlg.querySelector<HTMLButtonElement>('#vrcpeModeLine')!,
+            modeCurve: dlg.querySelector<HTMLButtonElement>('#vrcpeModeCurve')!,
+            toCurve: dlg.querySelector<HTMLButtonElement>('#vrcpeToCurve')!,
+            toLine: dlg.querySelector<HTMLButtonElement>('#vrcpeToLine')!,
+            deletePt: dlg.querySelector<HTMLButtonElement>('#vrcpeDeletePt')!,
+            undo: dlg.querySelector<HTMLButtonElement>('#vrcpeUndo')!,
+            redo: dlg.querySelector<HTMLButtonElement>('#vrcpeRedo')!,
+            zoomIn: dlg.querySelector<HTMLButtonElement>('#vrcpeZoomIn')!,
+            zoomOut: dlg.querySelector<HTMLButtonElement>('#vrcpeZoomOut')!,
+            close: dlg.querySelector<HTMLButtonElement>('#vrcpeClose')!,
+            canvas: dlg.querySelector<HTMLDivElement>('#vrcpeCanvas')!,
+            pathText: dlg.querySelector<HTMLTextAreaElement>('#vrcpePathText')!,
+            hint: dlg.querySelector<HTMLSpanElement>('#vrcpeHint')!,
         };
 
         ui.close.onclick = () => { finishAndApply(); dlg.close(); };
@@ -587,13 +656,13 @@
         new ResizeObserver(syncStageSize).observe(ui.canvas);
     }
 
-    function setDrawMode(mode) {
+    function setDrawMode(mode: 'L' | 'C') {
         drawMode = mode;
         ui.modeLine.classList.toggle('vrcpe-mode-active', mode === 'L');
         ui.modeCurve.classList.toggle('vrcpe-mode-active', mode === 'C');
     }
 
-    function setEditorMode(mode) {
+    function setEditorMode(mode: 'draw' | 'edit') {
         editorMode = mode;
         ui.drawModeBtn.classList.toggle('vrcpe-mode-active', mode === 'draw');
         ui.editModeBtn.classList.toggle('vrcpe-mode-active', mode === 'edit');
@@ -619,7 +688,7 @@
         const last = segs[segs.length - 1];
         if (!('x' in last)) { hideRubberBand(); return; }
         const wp = worldPointer();
-        if (!wp) return;
+        if (!wp || !konvaStage) return;
         const s = konvaStage.scaleX();
         if (!rubberBand || !rubberBand.getLayer()) {
             /* re-create when missing OR detached — rebuildPreview()'s destroyChildren()
@@ -655,12 +724,14 @@
         handleLayer = new Konva.Layer();
         konvaStage.add(gridLayer, bgLayer, pathLayer, handleLayer);
 
-        konvaStage.on('dragmove', scheduleRedraw);
+        konvaStage.on('dragmove', () => scheduleRedraw());
 
-        konvaStage.on('wheel', (e) => {
+        konvaStage.on<WheelEvent>('wheel', (e) => {
             e.evt.preventDefault();
+            if (!konvaStage) return;
             const oldScale = konvaStage.scaleX();
             const pointer = konvaStage.getPointerPosition();
+            if (!pointer) return;
             const factor = Math.pow(1.06, -e.evt.deltaY / 53);
             const newScale = Math.max(MIN_PX_PER_M, Math.min(MAX_PX_PER_M, oldScale * factor));
             const mousePointTo = {
@@ -686,7 +757,7 @@
                 if (lastSubpathOpen() && currentSubpathAnchorCount() >= 3) {
                     const m0 = segs[currentSubpathStart()];
                     const r = handleRadius() * 2.5;
-                    if (wp && m0 && (wp.x - m0.x) ** 2 + (wp.y - m0.y) ** 2 <= r * r) {
+                    if (wp && m0 && m0.c === 'M' && (wp.x - m0.x) ** 2 + (wp.y - m0.y) ** 2 <= r * r) {
                         closeDrawnPath();
                         return;
                     }
@@ -716,7 +787,7 @@
         if (drawMode === 'C') {
             const m0 = segs[currentSubpathStart()];
             const last = segs[segs.length - 1];
-            if (m0 && last && 'x' in last && (last.x !== m0.x || last.y !== m0.y)) {
+            if (m0?.c === 'M' && last && 'x' in last && (last.x !== m0.x || last.y !== m0.y)) {
                 segs.push({
                     c: 'C',
                     x1: last.x + (m0.x - last.x) / 3, y1: last.y + (m0.y - last.y) / 3,
@@ -766,13 +837,13 @@
         return null;
     }
 
-    function subpathAnchorPts(m, z) {
-        const pts = [];
+    function subpathAnchorPts(m: number, z: number) {
+        const pts: GeometryPoint[] = [];
         for (let i = m; i < z; i++) { const s = segs[i]; if ('x' in s) pts.push({ x: s.x, y: s.y }); }
         return pts;
     }
 
-    function polySignedArea(pts) {
+    function polySignedArea(pts: GeometryPoint[]) {
         let a = 0;
         for (let i = 0; i < pts.length; i++) {
             const p = pts[i], q = pts[(i + 1) % pts.length];
@@ -781,7 +852,7 @@
         return a / 2;
     }
 
-    function pointInPoly(pt, poly) {
+    function pointInPoly(pt: GeometryPoint, poly: GeometryPoint[]) {
         let inside = false;
         for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
             const a = poly[i], b = poly[j];
@@ -794,17 +865,18 @@
     /* Reverse the point order of the subpath segs[m..z] in place (winding flip). Each
      * reversed segment ends at its original START anchor; C controls swap, arcs flip
      * their sweep flag. The Z close edge is direction-agnostic and carries over. */
-    function reverseSubpathInPlace(m, z) {
-        const body = segs.slice(m + 1, z);
-        const anchors = [{ x: segs[m].x, y: segs[m].y }].concat(body.map(s => ({ x: s.x, y: s.y })));
-        const out = [];
+    function reverseSubpathInPlace(m: number, z: number) {
+        const start = segs[m];
+        if (!start || start.c !== 'M') return;
+        const body = segs.slice(m + 1, z).filter((s): s is PathEditorAnchor => s.c !== 'Z');
+        const anchors = [{ x: start.x, y: start.y }].concat(body.map(s => ({ x: s.x, y: s.y })));
+        const out: PathEditorSegment[] = [];
         for (let k = body.length - 1; k >= 0; k--) {
             const s = body[k];
-            const ns = { c: s.c, x: anchors[k].x, y: anchors[k].y };
-            if (s.c === 'C') { ns.x1 = s.x2; ns.y1 = s.y2; ns.x2 = s.x1; ns.y2 = s.y1; }
-            else if (s.c === 'Q') { ns.x1 = s.x1; ns.y1 = s.y1; }
-            else if (s.c === 'A') { ns.rx = s.rx; ns.ry = s.ry; ns.rot = s.rot; ns.laf = s.laf; ns.sf = s.sf ? 0 : 1; }
-            out.push(ns);
+            const anchor = anchors[k];
+            if (s.c === 'C') out.push({ ...s, ...anchor, x1: s.x2, y1: s.y2, x2: s.x1, y2: s.y1 });
+            else if (s.c === 'A') out.push({ ...s, ...anchor, sf: s.sf ? 0 : 1 });
+            else out.push({ ...s, ...anchor });
         }
         const last = anchors[anchors.length - 1];
         segs.splice(m, z - m, { c: 'M', x: last.x, y: last.y }, ...out);
@@ -818,7 +890,7 @@
         const range = lastClosedSubpathRange();
         if (!range) return false;
         const holePts = subpathAnchorPts(range.m, range.z);
-        let container = null;
+        let container: GeometryPoint[] | null = null;
         let mm = -1;
         for (let i = 0; i < range.m; i++) {
             if (segs[i].c === 'M') mm = i;
@@ -840,6 +912,7 @@
     }
 
     function worldPointer() {
+        if (!konvaStage) return null;
         const p = konvaStage.getPointerPosition();
         if (!p) return null;
         const s = konvaStage.scaleX();
@@ -849,22 +922,24 @@
     /* ---------------- grid + axes + walls ---------------- */
 
     function visibleWorldRect() {
-        const s = konvaStage.scaleX();
+        const stage = konvaStage!;
+        const s = stage.scaleX();
         return {
-            x: -konvaStage.x() / s,
-            y: -konvaStage.y() / s,
-            w: konvaStage.width() / s,
-            h: konvaStage.height() / s,
+            x: -stage.x() / s,
+            y: -stage.y() / s,
+            w: stage.width() / s,
+            h: stage.height() / s,
         };
     }
 
-    function gridStep(pxPerM) {
+    function gridStep(pxPerM: number) {
         const candidates = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50];
         for (const c of candidates) if (c * pxPerM >= 25) return c;
         return 100;
     }
 
     function drawGrid() {
+        if (!konvaStage) return;
         gridLayer.destroyChildren();
         const s = konvaStage.scaleX();
         const r = visibleWorldRect();
@@ -909,19 +984,20 @@
          * roomOffsetXM/YM anchor the rect at the Room Part's floor position (0,0 for
          * the whole-floor / single-room case). */
         const wt = 0.115;
-        if (activeOpts && Array.isArray(activeOpts.roomPolyM) && activeOpts.roomPolyM.length >= 3) {
-            const pts = [];
-            activeOpts.roomPolyM.forEach(p => pts.push(p.x - activeOpts.anchorXM, p.y - activeOpts.anchorYM));
+        const opts = activeOpts;
+        if (opts && Array.isArray(opts.roomPolyM) && opts.roomPolyM.length >= 3) {
+            const pts: number[] = [];
+            opts.roomPolyM.forEach(p => pts.push(p.x - opts.anchorXM, p.y - opts.anchorYM));
             gridLayer.add(new Konva.Line({
                 points: pts, closed: true,
                 stroke: '#ADD8E6', strokeWidth: wt, opacity: 0.9,
             }));
         }
-        else if (activeOpts && activeOpts.roomWM > 0 && activeOpts.roomLM > 0) {
-            const wx = (Number(activeOpts.roomOffsetXM) || 0) - activeOpts.anchorXM;
-            const wy = (Number(activeOpts.roomOffsetYM) || 0) - activeOpts.anchorYM;
-            const ww = activeOpts.roomWM, wh = activeOpts.roomLM;
-            if (activeOpts.wallStyle === 'line') {
+        else if (opts && opts.roomWM > 0 && opts.roomLM > 0) {
+            const wx = (Number(opts.roomOffsetXM) || 0) - opts.anchorXM;
+            const wy = (Number(opts.roomOffsetYM) || 0) - opts.anchorYM;
+            const ww = opts.roomWM, wh = opts.roomLM;
+            if (opts.wallStyle === 'line') {
                 gridLayer.add(new Konva.Rect({
                     x: wx, y: wy, width: ww, height: wh,
                     stroke: '#ADD8E6', strokeWidth: wt, opacity: 0.9,
@@ -955,7 +1031,7 @@
         }
     }
 
-    function scheduleRedraw(withHandles) {
+    function scheduleRedraw(withHandles = false) {
         if (rafPending) return;
         rafPending = true;
         requestAnimationFrame(() => {
@@ -968,8 +1044,8 @@
 
     /* ---------------- background image ---------------- */
 
-    function addBackground(bg) {
-        if (!bg || !bg.image) return;
+    function addBackground(bg: PathEditorBackground | null | undefined) {
+        if (!bg?.image || !activeOpts) return;
         bgLayer.add(new Konva.Image({
             image: bg.image,
             x: bg.xM - activeOpts.anchorXM,
@@ -1031,9 +1107,9 @@
 
     /* Constant 6px on screen, but capped in WORLD size so zoomed-out handles don't
      * dwarf the shape (the "wall of circles" screenshot bug). */
-    function handleRadius() { return Math.min(6 / konvaStage.scaleX(), MAX_HANDLE_WORLD_M); }
+    function handleRadius() { return Math.min(6 / konvaStage!.scaleX(), MAX_HANDLE_WORLD_M); }
 
-    function styleAnchor(entry) {
+    function styleAnchor(entry: { segIndex: number; node: KonvaCircleLike }) {
         const isSel = entry.segIndex === selIndex;
         const isFirstOpen = editorMode === 'draw' && lastSubpathOpen() && entry.segIndex === currentSubpathStart();
         entry.node.radius(handleRadius() * (isFirstOpen ? 1.5 : 1));
@@ -1041,11 +1117,12 @@
         entry.node.stroke(isSel ? SELECT_COLOR : PATH_COLOR);
     }
 
-    function makeAnchor(i, s) {
+    function makeAnchor(i: number, s: PathEditorAnchor) {
+        const stage = konvaStage!;
         const a = new Konva.Circle({
             x: s.x, y: s.y,
             radius: handleRadius(),
-            strokeWidth: 1.5 / konvaStage.scaleX(),
+            strokeWidth: 1.5 / stage.scaleX(),
             draggable: editorMode === 'edit',
             /* draw mode: only the closable first point may take clicks — other anchors
              * eating them left dead zones where clicking placed nothing */
@@ -1099,20 +1176,21 @@
         handleLayer.add(a);
     }
 
-    function makeControl(s, keyX, keyY, anchorPt) {
+    function makeControl<KX extends 'x1' | 'x2', KY extends 'y1' | 'y2'>(s: Record<KX | KY, number>, keyX: KX, keyY: KY, anchorPt: GeometryPoint) {
+        const stage = konvaStage!;
         const c = new Konva.Circle({
             x: s[keyX], y: s[keyY],
             radius: handleRadius() * 0.75,
             fill: '#f5a623',
             stroke: '#a06800',
-            strokeWidth: 1 / konvaStage.scaleX(),
+            strokeWidth: 1 / stage.scaleX(),
             draggable: editorMode === 'edit',
         });
         const tether = new Konva.Line({
             points: [anchorPt.x, anchorPt.y, s[keyX], s[keyY]],
             stroke: '#f5a623',
-            strokeWidth: 1 / konvaStage.scaleX(),
-            dash: [4 / konvaStage.scaleX(), 4 / konvaStage.scaleX()],
+            strokeWidth: 1 / stage.scaleX(),
+            dash: [4 / stage.scaleX(), 4 / stage.scaleX()],
             listening: false,
         });
         /* hover affordance to match the anchors: grow to near the anchor hover size */
@@ -1154,7 +1232,7 @@
     function refreshPathOnly() {
         const parts = segs.map(s => serializeSegs([s]));
         const str = parts.join(' ');
-        previewPath.data(str);
+        previewPath?.data(str);
         updateSelectedOverlay();
         ui.pathText.value = str;
         ui.pathText.classList.remove('vrcpe-invalid');
@@ -1169,7 +1247,7 @@
         }
     }
 
-    function refreshAll(skipText) {
+    function refreshAll(skipText = false) {
         rebuildPreview();
         rebuildHandles();
         if (!skipText) {
@@ -1180,7 +1258,7 @@
     }
 
     /* Character range of segs[index] inside the serialized textarea string (segments join with ' '). */
-    function segTextRange(index) {
+    function segTextRange(index: number) {
         let start = 0;
         for (let k = 0; k < index; k++) start += serializeSegs([segs[k]]).length + 1;
         return { start, end: start + serializeSegs([segs[index]]).length };
@@ -1241,7 +1319,7 @@
 
     /* ---------------- edit operations ---------------- */
 
-    function convertSelected(target) {
+    function convertSelected(target: 'C' | 'L') {
         const s = segs[selIndex];
         if (!s) return;
         const p0 = segStartPoint(selIndex);
@@ -1265,10 +1343,10 @@
         if (!s || s.c === 'Z') return;
         const anchorCount = segs.filter(g => g.c !== 'Z').length;
         if (anchorCount <= 3) return;
-        if (s.c === 'M' && (!segs[selIndex + 1] || segs[selIndex + 1].c === 'Z')) return;
+        const next = segs[selIndex + 1];
+        if (s.c === 'M' && (!next || next.c === 'Z')) return;
         pushUndo();
-        if (s.c === 'M') {
-            const next = segs[selIndex + 1];
+        if (s.c === 'M' && next && next.c !== 'Z') {
             segs[selIndex + 1] = { c: 'M', x: next.x, y: next.y };
         }
         segs.splice(selIndex, 1);
@@ -1276,7 +1354,7 @@
         refreshAll();
     }
 
-    function splitSegment(i, t) {
+    function splitSegment(i: number, t: number) {
         const s = segs[i];
         const p0 = segStartPoint(i);
         if (!s || !p0 || s.c === 'M' || s.c === 'Z') return;
@@ -1315,7 +1393,7 @@
         }
         const last = segs[segs.length - 1];
         const lastPt = ('x' in last) ? { x: last.x, y: last.y } : { x: 0, y: 0 };
-        let np;
+        let np: PathEditorAnchor;
         if (drawMode === 'C') {
             np = {
                 c: 'C',
@@ -1333,21 +1411,23 @@
     /* ---------------- view fit ---------------- */
 
     function fitView() {
+        const opts = activeOpts;
+        if (!konvaStage || !opts) return;
         const cw = konvaStage.width(), ch = konvaStage.height();
         /* fit the union of the path bbox and the room wall outline so the room context is
          * visible on open — for a Room Part that outline IS the part, so the view opens
          * zoomed into it */
         let walls;
-        if (Array.isArray(activeOpts.roomPolyM) && activeOpts.roomPolyM.length >= 3) {
-            const xs = activeOpts.roomPolyM.map(p => p.x - activeOpts.anchorXM);
-            const ys = activeOpts.roomPolyM.map(p => p.y - activeOpts.anchorYM);
+        if (Array.isArray(opts.roomPolyM) && opts.roomPolyM.length >= 3) {
+            const xs = opts.roomPolyM.map(p => p.x - opts.anchorXM);
+            const ys = opts.roomPolyM.map(p => p.y - opts.anchorYM);
             const minX = Math.min(...xs), minY = Math.min(...ys);
             walls = { x: minX, y: minY, width: Math.max(...xs) - minX, height: Math.max(...ys) - minY };
         } else {
             walls = {
-                x: (Number(activeOpts.roomOffsetXM) || 0) - activeOpts.anchorXM,
-                y: (Number(activeOpts.roomOffsetYM) || 0) - activeOpts.anchorYM,
-                width: activeOpts.roomWM || 8, height: activeOpts.roomLM || 6,
+                x: (Number(opts.roomOffsetXM) || 0) - opts.anchorXM,
+                y: (Number(opts.roomOffsetYM) || 0) - opts.anchorYM,
+                width: opts.roomWM || 8, height: opts.roomLM || 6,
             };
         }
         let b = modelBBox();
@@ -1398,7 +1478,7 @@
         });
     }
 
-    async function open(opts) {
+    async function open(opts: PathEditorOptions) {
         buildDialog();
         await cssReady; /* stage sizing reads the flex layout, which needs the stylesheet */
         activeOpts = opts;
@@ -1406,7 +1486,7 @@
         try {
             segs = parsePathD(opts.path);
         } catch (err) {
-            console.warn('[VRC pathEditor] could not parse path, starting from a default square:', err && err.message);
+            console.warn('[VRC pathEditor] could not parse path, starting from a default square:', err instanceof Error ? err.message : String(err));
             segs = parsePathD('M -0.5 -0.5 L 0.5 -0.5 L 0.5 0.5 L -0.5 0.5 Z');
         }
         bakeScaleRotation(segs,
@@ -1424,7 +1504,7 @@
          * ignored; closing without drawing keeps the item unchanged since finishAndApply
          * returns null for an empty path). Reopening an existing shape opens in Edit. */
         setEditorMode(opts.startMode === 'draw' ? 'draw' : 'edit');
-        if (editorMode === 'draw') segs = [];
+        if (opts.startMode === 'draw') segs = [];
 
         dlg.showModal();
         buildStage();

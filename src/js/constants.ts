@@ -25,7 +25,7 @@ window.VRC.constants = Object.freeze({
     SCRIPT_DXF_BLOCK_LIB:          './build/js/dxfBlockLibrary.js',
     SCRIPT_MIGRATE_LEGACY_ITEMS:   './build/js/migrations/legacyItemsShape.js',
     SCRIPT_COLOR_PICKER:           './build/js/colorPicker.js',
-    SCRIPT_PATH_EDITOR:            './js/pathEditor/pathEditor.js',
+    SCRIPT_PATH_EDITOR:            './build/js/pathEditor/pathEditor.js',
     SCRIPT_WINDOW_EDITOR:          './js/windowEditor/windowEditor.js',
 
     /* Debug overlay (?debug=1). Refresh interval for the item / node

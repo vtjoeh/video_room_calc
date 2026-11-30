@@ -2,7 +2,7 @@
  * data_customWindows array. Attaches window.VRC.windowEditor = { open(opts) }.
  * Everything the editor needs comes in through opts; nothing in this file reads
  * VRC globals (roomObj, stage, scale, ...) so the module stays separable, mirroring
- * js/pathEditor/pathEditor.js. Konva is the only external dependency (the shared
+ * src/js/pathEditor/pathEditor.ts. Konva is the only external dependency (the shared
  * compiled build/js/colorPicker.js is lazy-loaded on demand for the color swatch — see below).
  *
  * Coordinate model: an ELEVATION view of the wall, internally always in METERS

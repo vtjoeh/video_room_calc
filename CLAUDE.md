@@ -2744,16 +2744,18 @@ Full table, rationale and the bug this fixed:
 
 ---
 
-## SVG Path Editor (`js/pathEditor/`)
+## SVG Path Editor
 
 User-facing name is **"Path Editor"** (the underlying format is still
 SVG paths, and the folder/internal function names keep the `svg`/`Svg`
 spelling — only display strings say "Path Editor").
 
 A lazy-loaded, self-contained visual editor for `pathShape` items —
-the native replacement for pointing users at external SVG tools. All
-editor code lives in `js/pathEditor/` (`pathEditor.js` +
-`pathEditor.css`) so it stays separable from core VRC;
+the native replacement for pointing users at external SVG tools. The
+source is `src/js/pathEditor/pathEditor.ts`, compiled to
+`build/js/pathEditor/pathEditor.js`, with `js/pathEditor/pathEditor.css`
+for the dialog styling.
+
 `window.VRC.pathEditor.open(opts)` is the only surface, Konva (already
 global) the only dependency, and nothing in the module reads VRC
 globals. `openSvgPathEditor()` in `js/input/shapeTools.js` supplies `opts`.

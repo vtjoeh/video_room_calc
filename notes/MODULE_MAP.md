@@ -115,6 +115,7 @@ is served; the browser still runs classic scripts without a server runtime.
 
 | Module | Owns |
 | --- | --- |
+| [`src/js/pathEditor/pathEditor.ts`](../src/js/pathEditor/pathEditor.ts) | Lazy SVG Path Editor, loaded from `build/js/pathEditor/pathEditor.js`. |
 | [`src/js/input/canvasPointer.ts`](../src/js/input/canvasPointer.ts) | Canvas pointer, pan, scroll and zoom interactions. |
 | [`src/js/input/equipmentDrag.ts`](../src/js/input/equipmentDrag.ts) | Insert equipment from clicks, drags and touch gestures. |
 | [`src/js/input/keyboard.ts`](../src/js/input/keyboard.ts) | Strict keyboard shortcut dispatch with typed browser events and editor action contracts. Compiles to `build/js/input/keyboard.js`. |
