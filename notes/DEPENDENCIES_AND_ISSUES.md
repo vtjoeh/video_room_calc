@@ -39,6 +39,13 @@ The browser loads the vendored libraries and editor scripts directly.
 including QR codes, RoomOS dropdown overrides, DXF support, and the legacy
 item migration.
 
+## Local persistence
+
+`src/js/idbStorage.ts` exposes the IndexedDB store on `window.idbStore`.
+The page loads the compiled script eagerly so the database can open
+before `src/main.ts` hydrates undo and redo. The same store keeps floor
+plan images and Custom Item library entries.
+
 ## PWA / Service Worker caching
 
 `src/sw.ts` owns the **cache-first** service worker (checks `caches.match()`

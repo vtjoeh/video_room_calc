@@ -76,7 +76,7 @@ const PRECACHE_ASSETS = [
   './js/app/runtime.js',
   './build/main.js',
   './build/js/templates.js',
-  './js/idbStorage.js',
+  './build/js/idbStorage.js',
   './build/js/state/undoApply.js',
   './build/js/colorPicker.js',
   './js/qrcode.js',

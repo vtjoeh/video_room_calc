@@ -67,6 +67,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/state/bundles.js`](../js/state/bundles.js) | Group and Custom Item membership, selection and transforms. |
 | [`src/js/state/canvasSync.ts`](../src/js/state/canvasSync.ts) | Reconcile flat room items, VRC bundle records, overlay state, and Konva nodes for save, redraw and history. Compiles to `build/js/state/canvasSync.js`. |
 | [`src/js/state/clipboard.ts`](../src/js/state/clipboard.ts) | Keep distinct clipboard records for placed items and complete Groups or Custom Items, then remap their IDs during paste. Compiles to `build/js/state/clipboard.js`. |
+| [`src/js/idbStorage.ts`](../src/js/idbStorage.ts) | IndexedDB transactions, undo and redo hydration, and persisted floor plan and Custom Item records. Compiles to `build/js/idbStorage.js`. |
 | [`src/js/state/customItemLibrary.ts`](../src/js/state/customItemLibrary.ts) | Own typed saved Custom Item records, meter conversion, and the library membership cache. Compiles to `build/js/state/customItemLibrary.js`. |
 | [`src/js/state/customWindowWalls.ts`](../src/js/state/customWindowWalls.ts) | Derive window and wall spans from unknown records and prune out of range records on export. Compiles to `build/js/state/customWindowWalls.js`. |
 | [`js/state/itemCommands.js`](../js/state/itemCommands.js) | Insert, edit, delete, select and rotate placed items. |
@@ -231,7 +232,7 @@ in sync when adding or moving an eager script.
 52. `src/js/util/units.ts` → `build/js/util/units.js`
 53. `src/js/migrations/ceilingKitMounts.ts` → `build/js/migrations/ceilingKitMounts.js`
 54. `src/js/state/undoApply.ts` → `build/js/state/undoApply.js`
-55. `js/idbStorage.js`
+55. `src/js/idbStorage.ts` → `build/js/idbStorage.js`
 56. `src/js/templates.ts` → `build/js/templates.js`
 57. `src/js/app/diagnostics.ts` → `build/js/app/diagnostics.js`
 58. `js/input/canvasPointer.js`

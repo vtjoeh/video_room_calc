@@ -1,9 +1,3 @@
-interface UndoRedoHydrationState {
-    undo: unknown;
-    redo: unknown;
-    priorHadData: unknown;
-}
-
 interface RoomTemplate {
     id: string;
     name: string;
@@ -111,35 +105,6 @@ interface KeyboardTransformer {
     x(): number;
     y(): number;
     rotationSnaps(angles: number[]): void;
-}
-
-interface StartupIdbStore {
-    isAvailable?: () => boolean;
-    undoCount?: () => Promise<number | null>;
-    redoCount?: () => Promise<number | null>;
-    customItemCount?: () => Promise<number | null>;
-    customItemGetAllIds?: () => Promise<string[]>;
-    bgImagesCount?: () => Promise<number | null>;
-    bgImagesUpdate?: (id: string, values: { scaledWidthMeters: number; scaledHeightMeters: number }) => Promise<unknown>;
-    clearAllUndoRedo?: () => Promise<void>;
-    clearAllStores?: () => Promise<void>;
-    _constants?: {
-        MAX_UNDO_ENTRIES?: number;
-        MAX_REDO_ENTRIES?: number;
-        MAX_CUSTOM_ITEMS?: number;
-        MAX_BG_IMAGES?: number;
-    };
-    hydrateUndoRedoFromIdb(): Promise<UndoRedoHydrationState>;
-    undoPopLast(): Promise<void>;
-    undoAdd(snapshot: unknown): Promise<void>;
-    redoPopLast(): Promise<void>;
-    redoAdd(snapshot: unknown): Promise<void>;
-    redoClearAll(): Promise<void>;
-    customItemGetAll(): Promise<unknown[]>;
-}
-
-interface Window {
-    idbStore?: StartupIdbStore;
 }
 
 interface VrcNamespace {

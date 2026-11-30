@@ -1,5 +1,5 @@
 /* ============================================================================
- * idbStorage.js — IndexedDB persistence layer for the Video Room Calculator.
+ * idbStorage.ts — IndexedDB persistence layer for the Video Room Calculator.
  *
  * Provides a tiny promise-based wrapper around IndexedDB and exposes a flat
  * API on `window.idbStore`. Persists three things across page reloads:
@@ -27,6 +27,74 @@
  *
  * Schema versioning: bumping DB_VERSION re-runs onupgradeneeded; add new
  * stores there. Never re-key existing stores in place — write a migration. */
+
+interface StoredFloorPlan {
+    id: string;
+    name: string;
+    mimeType: string;
+    blob: Blob;
+    sizeBytes: number;
+    hash?: string | null;
+    addedAt: number;
+    scaledWidthMeters?: number;
+    scaledHeightMeters?: number;
+}
+
+type FloorPlanUpdate = Partial<Pick<StoredFloorPlan, 'scaledWidthMeters' | 'scaledHeightMeters' | 'name'>>;
+type NewFloorPlan = Pick<StoredFloorPlan, 'blob'> & Partial<Pick<StoredFloorPlan, 'id' | 'name' | 'mimeType'>>;
+
+interface UndoRedoHydrationState {
+    undo: unknown[];
+    redo: unknown[];
+    priorHadData: boolean;
+}
+
+interface StartupIdbStore {
+    isAvailable(): boolean;
+    ready(): Promise<boolean>;
+    hydrateUndoRedoFromIdb(): Promise<UndoRedoHydrationState>;
+    undoAdd(snapshot: unknown): Promise<{ deleted: number } | number>;
+    undoPopLast(): Promise<{ deleted: boolean } | boolean>;
+    undoClearAll(): Promise<void>;
+    undoCount(): Promise<number>;
+    redoAdd(snapshot: unknown): Promise<{ deleted: number } | number>;
+    redoPopLast(): Promise<{ deleted: boolean } | boolean>;
+    redoClearAll(): Promise<void>;
+    redoCount(): Promise<number>;
+    clearAllUndoRedo(): Promise<[void, void]>;
+    clearAllStores(): Promise<[void, void, void, void]>;
+    bgImagesAdd(record: NewFloorPlan): Promise<string | null>;
+    bgImagesGetAll(): Promise<StoredFloorPlan[]>;
+    bgImagesGetById(id: string): Promise<StoredFloorPlan | null>;
+    bgImagesDelete(id: string): Promise<boolean>;
+    bgImagesUpdate(id: string, values: FloorPlanUpdate): Promise<boolean>;
+    bgImagesCount(): Promise<number>;
+    bgImagesMax(): number;
+    customItemPut(record: unknown): Promise<string | null>;
+    customItemGet(baseId: string): Promise<Record<string, unknown> | null>;
+    customItemGetAll(): Promise<Record<string, unknown>[]>;
+    customItemGetAllIds(): Promise<string[]>;
+    customItemDelete(baseId: string): Promise<boolean>;
+    customItemHas(baseId: string): Promise<boolean>;
+    customItemCount(): Promise<number>;
+    customItemMax(): number;
+    _constants: {
+        DB_NAME: string;
+        DB_VERSION: number;
+        STORE_UNDO: string;
+        STORE_REDO: string;
+        STORE_BG: string;
+        STORE_CUSTOMITEMS: string;
+        MAX_UNDO_ENTRIES: number;
+        MAX_REDO_ENTRIES: number;
+        MAX_BG_IMAGES: number;
+        MAX_CUSTOM_ITEMS: number;
+    };
+}
+
+interface Window {
+    idbStore?: StartupIdbStore;
+}
 
 (function (window) {
     'use strict';
@@ -60,7 +128,7 @@
     /* Legacy localStorage key we migrate from on first run with IDB enabled. */
     const LEGACY_LS_UNDO_KEY = 'undoArray';
 
-    let dbPromise = null;
+    let dbPromise: Promise<IDBDatabase> | null = null;
     let idbAvailable = (typeof indexedDB !== 'undefined' && indexedDB !== null);
 
     function openDb() {
@@ -68,7 +136,7 @@
         if (dbPromise) return dbPromise;
 
         dbPromise = new Promise(function (resolve, reject) {
-            let req;
+            let req: IDBOpenDBRequest;
             try {
                 req = indexedDB.open(DB_NAME, DB_VERSION);
             } catch (e) {
@@ -77,8 +145,8 @@
                 return;
             }
 
-            req.onupgradeneeded = function (ev) {
-                const db = ev.target.result;
+            req.onupgradeneeded = function () {
+                const db = req.result;
                 if (!db.objectStoreNames.contains(STORE_UNDO)) {
                     db.createObjectStore(STORE_UNDO, { keyPath: 'seq', autoIncrement: true });
                 }
@@ -102,10 +170,10 @@
                 }
             };
 
-            req.onsuccess = function (ev) { resolve(ev.target.result); };
-            req.onerror = function (ev) {
+            req.onsuccess = function () { resolve(req.result); };
+            req.onerror = function () {
                 idbAvailable = false;
-                reject(ev.target.error || new Error('Failed to open IndexedDB'));
+                reject(req.error || new Error('Failed to open IndexedDB'));
             };
             req.onblocked = function () {
                 /* Another tab is holding an old version open. Resolve eventually. */
@@ -120,12 +188,12 @@
      * with the request result if the executor returns nothing. The transaction
      * is committed when no more requests are pending — we resolve on its
      * `oncomplete` so the caller's await guarantees durability. */
-    function tx(storeName, mode, executor) {
+    function tx<T>(storeName: string, mode: IDBTransactionMode, executor: (store: IDBObjectStore, transaction: IDBTransaction) => T): Promise<T> {
         return openDb().then(function (db) {
             return new Promise(function (resolve, reject) {
                 const transaction = db.transaction(storeName, mode);
                 const store = transaction.objectStore(storeName);
-                let userResult;
+                let userResult: T;
                 try {
                     userResult = executor(store, transaction);
                 } catch (e) {
@@ -133,30 +201,27 @@
                     return;
                 }
                 transaction.oncomplete = function () { resolve(userResult); };
-                transaction.onerror = function (ev) { reject(ev.target.error || new Error('IDB tx error')); };
-                transaction.onabort = function (ev) { reject(ev.target.error || new Error('IDB tx aborted')); };
+                transaction.onerror = function () { reject(transaction.error || new Error('IDB tx error')); };
+                transaction.onabort = function () { reject(transaction.error || new Error('IDB tx aborted')); };
             });
         });
     }
 
-    function reqToPromise(request) {
-        return new Promise(function (resolve, reject) {
-            request.onsuccess = function () { resolve(request.result); };
-            request.onerror = function () { reject(request.error); };
-        });
+    function isRecord(value: unknown): value is Record<string, unknown> {
+        return typeof value === 'object' && value !== null && !Array.isArray(value);
     }
 
     /* ----- Generic helpers used by both undo and redo stores ---------------- */
 
-    function storeAddPayload(storeName, payload) {
+    function storeAddPayload(storeName: string, payload: unknown) {
         if (!idbAvailable) return Promise.resolve(null);
         return tx(storeName, 'readwrite', function (store) {
-            const result = {};
+            const result: { seq?: IDBValidKey } = {};
             const addReq = store.add({ payload: payload, addedAt: Date.now() });
             addReq.onsuccess = function () { result.seq = addReq.result; };
             return result;
         }).catch(function (e) {
-            console.warn('[idbStorage] add to', storeName, 'failed:', e && e.message);
+            console.warn('[idbStorage] add to', storeName, 'failed:', e instanceof Error ? e.message : e);
             return null;
         });
     }
@@ -164,7 +229,7 @@
     /* Trim a store down to `cap` entries by deleting the lowest-keyed records.
      * Cheap because object stores are key-ordered. Returns the number of
      * entries deleted. */
-    function storeTrim(storeName, cap) {
+    function storeTrim(storeName: string, cap: number) {
         if (!idbAvailable) return Promise.resolve(0);
         return tx(storeName, 'readwrite', function (store) {
             const out = { deleted: 0 };
@@ -174,8 +239,9 @@
                 if (excess <= 0) return;
                 let removed = 0;
                 /* Walk forward (lowest seq first); delete until we've trimmed `excess`. */
-                store.openCursor().onsuccess = function (ev) {
-                    const cursor = ev.target.result;
+                const cursorRequest = store.openCursor();
+                cursorRequest.onsuccess = function () {
+                    const cursor = cursorRequest.result;
                     if (!cursor || removed >= excess) return;
                     cursor.delete();
                     removed++;
@@ -185,17 +251,18 @@
             };
             return out;
         }).catch(function (e) {
-            console.warn('[idbStorage] trim', storeName, 'failed:', e && e.message);
+            console.warn('[idbStorage] trim', storeName, 'failed:', e instanceof Error ? e.message : e);
             return 0;
         });
     }
 
-    function storeDeleteHighest(storeName) {
+    function storeDeleteHighest(storeName: string) {
         if (!idbAvailable) return Promise.resolve(false);
         return tx(storeName, 'readwrite', function (store) {
             const out = { deleted: false };
-            store.openCursor(null, 'prev').onsuccess = function (ev) {
-                const cursor = ev.target.result;
+            const cursorRequest = store.openCursor(null, 'prev');
+            cursorRequest.onsuccess = function () {
+                const cursor = cursorRequest.result;
                 if (cursor) {
                     cursor.delete();
                     out.deleted = true;
@@ -203,17 +270,17 @@
             };
             return out;
         }).catch(function (e) {
-            console.warn('[idbStorage] delete highest in', storeName, 'failed:', e && e.message);
+            console.warn('[idbStorage] delete highest in', storeName, 'failed:', e instanceof Error ? e.message : e);
             return { deleted: false };
         });
     }
 
-    function storeClear(storeName) {
+    function storeClear(storeName: string) {
         if (!idbAvailable) return Promise.resolve();
         return tx(storeName, 'readwrite', function (store) {
             store.clear();
         }).catch(function (e) {
-            console.warn('[idbStorage] clear', storeName, 'failed:', e && e.message);
+            console.warn('[idbStorage] clear', storeName, 'failed:', e instanceof Error ? e.message : e);
         });
     }
 
@@ -221,10 +288,10 @@
      * dialog to render per-bucket usage without paying the cost of
      * deserializing every record. Resolves to 0 when IDB is unavailable
      * so callers don't need to gate on isAvailable() before rendering. */
-    function storeCount(storeName) {
+    function storeCount(storeName: string) {
         if (!idbAvailable) return Promise.resolve(0);
         return openDb().then(function (db) {
-            return new Promise(function (resolve, reject) {
+            return new Promise<number>(function (resolve, reject) {
                 const transaction = db.transaction(storeName, 'readonly');
                 const store = transaction.objectStore(storeName);
                 const req = store.count();
@@ -232,32 +299,34 @@
                 req.onerror = function () { reject(req.error); };
             });
         }).catch(function (e) {
-            console.warn('[idbStorage] count', storeName, 'failed:', e && e.message);
+            console.warn('[idbStorage] count', storeName, 'failed:', e instanceof Error ? e.message : e);
             return 0;
         });
     }
 
-    function storeGetAllPayloads(storeName) {
+    function storeGetAllPayloads(storeName: string) {
         if (!idbAvailable) return Promise.resolve([]);
         return openDb().then(function (db) {
-            return new Promise(function (resolve, reject) {
+            return new Promise<unknown[]>(function (resolve, reject) {
                 const transaction = db.transaction(storeName, 'readonly');
                 const store = transaction.objectStore(storeName);
-                const out = [];
-                store.openCursor().onsuccess = function (ev) {
-                    const cursor = ev.target.result;
+                const out: unknown[] = [];
+                const cursorRequest = store.openCursor();
+                cursorRequest.onsuccess = function () {
+                    const cursor = cursorRequest.result;
                     if (cursor) {
-                        if (cursor.value && 'payload' in cursor.value) {
-                            out.push(cursor.value.payload);
+                        const record: unknown = cursor.value;
+                        if (isRecord(record) && 'payload' in record) {
+                            out.push(record.payload);
                         }
                         cursor.continue();
                     }
                 };
                 transaction.oncomplete = function () { resolve(out); };
-                transaction.onerror = function (ev) { reject(ev.target.error || new Error('IDB read error')); };
+                transaction.onerror = function () { reject(transaction.error || new Error('IDB read error')); };
             });
         }).catch(function (e) {
-            console.warn('[idbStorage] read', storeName, 'failed:', e && e.message);
+            console.warn('[idbStorage] read', storeName, 'failed:', e instanceof Error ? e.message : e);
             return [];
         });
     }
@@ -274,7 +343,7 @@
         }
         if (!raw) return Promise.resolve(0);
 
-        let parsed;
+        let parsed: unknown;
         try {
             parsed = JSON.parse(raw);
         } catch (e) {
@@ -306,7 +375,7 @@
             if (n > 0) console.info('[idbStorage] migrated', n, 'undo entries from localStorage');
             return n;
         }).catch(function (e) {
-            console.warn('[idbStorage] migration failed:', e && e.message);
+            console.warn('[idbStorage] migration failed:', e instanceof Error ? e.message : e);
             return 0;
         });
     }
@@ -323,13 +392,16 @@
      * SubtleCrypto needs a secure context, which https and file:// both are but
      * plain http on a LAN address is not, so a null hash has to be an ordinary
      * outcome: it simply turns the dedup below back into the old behaviour. */
-    function hashBlob(blob) {
+    function hashBlob(blob: Blob) {
         if (!blob || typeof crypto === 'undefined' || !crypto.subtle) return Promise.resolve(null);
         const bytes = (typeof blob.arrayBuffer === 'function')
             ? blob.arrayBuffer()
-            : new Promise(function (resolve, reject) {
+            : new Promise<ArrayBuffer>(function (resolve, reject) {
                 const fr = new FileReader();
-                fr.onload = function () { resolve(fr.result); };
+                fr.onload = function () {
+                    if (fr.result instanceof ArrayBuffer) resolve(fr.result);
+                    else reject(new Error('Could not read floor plan bytes'));
+                };
                 fr.onerror = function () { reject(fr.error); };
                 fr.readAsArrayBuffer(blob);
             });
@@ -341,7 +413,7 @@
             for (let i = 0; i < view.length; i++) hex += view[i].toString(16).padStart(2, '0');
             return hex;
         }).catch(function (e) {
-            console.warn('[idbStorage] hashBlob failed:', e && e.message);
+            console.warn('[idbStorage] hashBlob failed:', e instanceof Error ? e.message : e);
             return null;
         });
     }
@@ -352,17 +424,18 @@
      * collide. Records written before this existed carry no hash, so they are
      * hashed on the spot and written back, which is what makes the dedup clear
      * duplicates ALREADY in the library rather than only preventing new ones. */
-    function bgImagesFindDuplicate(hash) {
+    function bgImagesFindDuplicate(hash: string) {
         return bgImagesGetAll().then(function (records) {
             return Promise.all(records.map(function (rec) {
                 return rec.hash || hashBlob(rec.blob);
             })).then(function (hashes) {
-                const backfill = [];
-                let matchId = null;
+                const backfill: StoredFloorPlan[] = [];
+                let matchId: string | null = null;
                 records.forEach(function (rec, i) {
-                    if (!hashes[i]) return;
+                    const hashAtIndex = hashes[i];
+                    if (!hashAtIndex) return;
                     if (!rec.hash) {
-                        rec.hash = hashes[i];
+                        rec.hash = hashAtIndex;
                         backfill.push(rec);
                     }
                     if (!matchId && rec.hash === hash) matchId = rec.id;
@@ -373,7 +446,7 @@
                 }).then(function () { return matchId; }, function () { return matchId; });
             });
         }).catch(function (e) {
-            console.warn('[idbStorage] bgImagesFindDuplicate failed:', e && e.message);
+            console.warn('[idbStorage] bgImagesFindDuplicate failed:', e instanceof Error ? e.message : e);
             return null;
         });
     }
@@ -383,11 +456,11 @@
      * deliberately left alone on a hit: the entry is the same picture with the
      * same history, and bumping it would reshuffle the picker and change what
      * the FIFO evicts. */
-    function bgImagesAdd(record) {
+    function bgImagesAdd(record: NewFloorPlan) {
         if (!idbAvailable) return Promise.resolve(null);
         if (!record || !record.blob) return Promise.resolve(null);
 
-        return hashBlob(record.blob).then(function (hash) {
+        return hashBlob(record.blob).then<{ hash: string | null; existingId: string | null }>(function (hash) {
             if (!hash) return { hash: null, existingId: null };
             return bgImagesFindDuplicate(hash).then(function (existingId) {
                 return { hash: hash, existingId: existingId };
@@ -412,7 +485,7 @@
                 return id;
             });
         }).catch(function (e) {
-            console.warn('[idbStorage] bgImagesAdd failed:', e && e.message);
+            console.warn('[idbStorage] bgImagesAdd failed:', e instanceof Error ? e.message : e);
             return null;
         });
     }
@@ -429,8 +502,9 @@
                 if (excess <= 0) return;
                 let removed = 0;
                 const idx = store.index('addedAt');
-                idx.openCursor().onsuccess = function (ev) {
-                    const cursor = ev.target.result;
+                const cursorRequest = idx.openCursor();
+                cursorRequest.onsuccess = function () {
+                    const cursor = cursorRequest.result;
                     if (!cursor || removed >= excess) return;
                     cursor.delete();
                     removed++;
@@ -440,7 +514,7 @@
             };
             return out;
         }).catch(function (e) {
-            console.warn('[idbStorage] bgImagesEvictExcess failed:', e && e.message);
+            console.warn('[idbStorage] bgImagesEvictExcess failed:', e instanceof Error ? e.message : e);
             return 0;
         });
     }
@@ -448,51 +522,52 @@
     function bgImagesGetAll() {
         if (!idbAvailable) return Promise.resolve([]);
         return openDb().then(function (db) {
-            return new Promise(function (resolve, reject) {
+            return new Promise<StoredFloorPlan[]>(function (resolve, reject) {
                 const transaction = db.transaction(STORE_BG, 'readonly');
                 const store = transaction.objectStore(STORE_BG);
-                const out = [];
+                const out: StoredFloorPlan[] = [];
                 /* Walk the addedAt index newest-first so the dropdown UI can
                  * show them in most-recent order without a client-side sort. */
-                store.index('addedAt').openCursor(null, 'prev').onsuccess = function (ev) {
-                    const cursor = ev.target.result;
+                const cursorRequest = store.index('addedAt').openCursor(null, 'prev');
+                cursorRequest.onsuccess = function () {
+                    const cursor = cursorRequest.result;
                     if (cursor) {
-                        out.push(cursor.value);
+                        out.push(cursor.value as StoredFloorPlan);
                         cursor.continue();
                     }
                 };
                 transaction.oncomplete = function () { resolve(out); };
-                transaction.onerror = function (ev) { reject(ev.target.error); };
+                transaction.onerror = function () { reject(transaction.error); };
             });
         }).catch(function (e) {
-            console.warn('[idbStorage] bgImagesGetAll failed:', e && e.message);
+            console.warn('[idbStorage] bgImagesGetAll failed:', e instanceof Error ? e.message : e);
             return [];
         });
     }
 
-    function bgImagesGetById(id) {
+    function bgImagesGetById(id: string) {
         if (!idbAvailable || !id) return Promise.resolve(null);
         return openDb().then(function (db) {
-            return new Promise(function (resolve, reject) {
+            return new Promise<StoredFloorPlan | null>(function (resolve, reject) {
                 const transaction = db.transaction(STORE_BG, 'readonly');
                 const store = transaction.objectStore(STORE_BG);
                 const req = store.get(id);
-                req.onsuccess = function () { resolve(req.result || null); };
+                req.onsuccess = function () { resolve(req.result as StoredFloorPlan | undefined || null); };
                 req.onerror = function () { reject(req.error); };
             });
         }).catch(function (e) {
-            console.warn('[idbStorage] bgImagesGetById failed:', e && e.message);
+            console.warn('[idbStorage] bgImagesGetById failed:', e instanceof Error ? e.message : e);
             return null;
         });
     }
 
-    function bgImagesDelete(id) {
+    function bgImagesDelete(id: string) {
         if (!idbAvailable || !id) return Promise.resolve(false);
         return tx(STORE_BG, 'readwrite', function (store) {
             store.delete(id);
         }).then(function () { return true; })
             .catch(function (e) {
-                console.warn('[idbStorage] bgImagesDelete failed:', e && e.message);
+                console.warn('[idbStorage] bgImagesDelete failed:', e instanceof Error ? e.message : e);
                 return false;
             });
     }
@@ -504,18 +579,18 @@
      * auto-fitting to the current room. Allowed update fields are limited
      * to a known allow-list so callers can't accidentally clobber the blob
      * or the addedAt FIFO key. */
-    function bgImagesUpdate(id, partial) {
+    function bgImagesUpdate(id: string, partial: FloorPlanUpdate) {
         if (!idbAvailable || !id || !partial) return Promise.resolve(false);
-        const ALLOWED_FIELDS = ['scaledWidthMeters', 'scaledHeightMeters', 'name'];
+        const ALLOWED_FIELDS = ['scaledWidthMeters', 'scaledHeightMeters', 'name'] as const;
         return tx(STORE_BG, 'readwrite', function (store) {
             const out = { updated: false };
             const getReq = store.get(id);
             getReq.onsuccess = function () {
-                const rec = getReq.result;
+                const rec = getReq.result as StoredFloorPlan | undefined;
                 if (!rec) return;
                 ALLOWED_FIELDS.forEach(function (k) {
                     if (Object.prototype.hasOwnProperty.call(partial, k)) {
-                        rec[k] = partial[k];
+                        Object.assign(rec, { [k]: partial[k] });
                     }
                 });
                 store.put(rec);
@@ -524,7 +599,7 @@
             return out;
         }).then(function (r) { return !!(r && r.updated); })
             .catch(function (e) {
-                console.warn('[idbStorage] bgImagesUpdate failed:', e && e.message);
+                console.warn('[idbStorage] bgImagesUpdate failed:', e instanceof Error ? e.message : e);
                 return false;
             });
     }
@@ -570,9 +645,9 @@
      * pushes the count past MAX_CUSTOM_ITEMS, so existing entries can't be
      * evicted by re-saving them. */
 
-    function customItemPut(record) {
+    function customItemPut(record: unknown) {
         if (!idbAvailable) return Promise.resolve(null);
-        if (!record || !record.customItemBaseId) {
+        if (!isRecord(record) || !record.customItemBaseId) {
             console.warn('[idbStorage] customItemPut: missing customItemBaseId');
             return Promise.resolve(null);
         }
@@ -582,11 +657,11 @@
             const out = { baseId: baseId, isNew: false };
             const getReq = store.get(baseId);
             getReq.onsuccess = function () {
-                const existing = getReq.result;
+                const existing: unknown = getReq.result;
                 /* Preserve original addedAt across upserts so FIFO order
                  * reflects when the user first added the template, not the
                  * most recent edit. */
-                const addedAt = (existing && existing.addedAt) || nowIso;
+                const addedAt = isRecord(existing) && existing.addedAt || nowIso;
                 out.isNew = !existing;
                 const entry = {
                     customItemBaseId: baseId,
@@ -621,7 +696,7 @@
             if (result && result.isNew) return customItemsEvictExcess().then(function () { return result.baseId; });
             return (result && result.baseId) || null;
         }).catch(function (e) {
-            console.warn('[idbStorage] customItemPut failed:', e && e.message);
+            console.warn('[idbStorage] customItemPut failed:', e instanceof Error ? e.message : e);
             return null;
         });
     }
@@ -636,8 +711,9 @@
                 if (excess <= 0) return;
                 let removed = 0;
                 const idx = store.index('addedAt');
-                idx.openCursor().onsuccess = function (ev) {
-                    const cursor = ev.target.result;
+                const cursorRequest = idx.openCursor();
+                cursorRequest.onsuccess = function () {
+                    const cursor = cursorRequest.result;
                     if (!cursor || removed >= excess) return;
                     cursor.delete();
                     removed++;
@@ -647,23 +723,24 @@
             };
             return out;
         }).catch(function (e) {
-            console.warn('[idbStorage] customItemsEvictExcess failed:', e && e.message);
+            console.warn('[idbStorage] customItemsEvictExcess failed:', e instanceof Error ? e.message : e);
             return 0;
         });
     }
 
-    function customItemGet(baseId) {
+    function customItemGet(baseId: string) {
         if (!idbAvailable || !baseId) return Promise.resolve(null);
         return openDb().then(function (db) {
-            return new Promise(function (resolve, reject) {
+            return new Promise<Record<string, unknown> | null>(function (resolve, reject) {
                 const transaction = db.transaction(STORE_CUSTOMITEMS, 'readonly');
                 const store = transaction.objectStore(STORE_CUSTOMITEMS);
                 const req = store.get(String(baseId));
-                req.onsuccess = function () { resolve(req.result || null); };
+                req.onsuccess = function () { const record: unknown = req.result;
+                    resolve(isRecord(record) ? record : null); };
                 req.onerror = function () { reject(req.error); };
             });
         }).catch(function (e) {
-            console.warn('[idbStorage] customItemGet failed:', e && e.message);
+            console.warn('[idbStorage] customItemGet failed:', e instanceof Error ? e.message : e);
             return null;
         });
     }
@@ -675,14 +752,16 @@
     function customItemGetAll() {
         if (!idbAvailable) return Promise.resolve([]);
         return openDb().then(function (db) {
-            return new Promise(function (resolve, reject) {
+            return new Promise<Record<string, unknown>[]>(function (resolve, reject) {
                 const transaction = db.transaction(STORE_CUSTOMITEMS, 'readonly');
                 const store = transaction.objectStore(STORE_CUSTOMITEMS);
-                const out = [];
-                store.openCursor().onsuccess = function (ev) {
-                    const cursor = ev.target.result;
+                const out: Record<string, unknown>[] = [];
+                const cursorRequest = store.openCursor();
+                cursorRequest.onsuccess = function () {
+                    const cursor = cursorRequest.result;
                     if (cursor) {
-                        out.push(cursor.value);
+                        const record: unknown = cursor.value;
+                        if (isRecord(record)) out.push(record);
                         cursor.continue();
                     }
                 };
@@ -702,10 +781,10 @@
                     });
                     resolve(out);
                 };
-                transaction.onerror = function (ev) { reject(ev.target.error); };
+                transaction.onerror = function () { reject(transaction.error); };
             });
         }).catch(function (e) {
-            console.warn('[idbStorage] customItemGetAll failed:', e && e.message);
+            console.warn('[idbStorage] customItemGetAll failed:', e instanceof Error ? e.message : e);
             return [];
         });
     }
@@ -716,10 +795,10 @@
     function customItemGetAllIds() {
         if (!idbAvailable) return Promise.resolve([]);
         return openDb().then(function (db) {
-            return new Promise(function (resolve, reject) {
+            return new Promise<string[]>(function (resolve, reject) {
                 const transaction = db.transaction(STORE_CUSTOMITEMS, 'readonly');
                 const store = transaction.objectStore(STORE_CUSTOMITEMS);
-                const out = [];
+                const out: string[] = [];
                 /* getAllKeys is the cheap path — pulls just the primary keys
                  * (the customItemBaseId strings) without deserializing record
                  * values. Falls back to a cursor on older browsers. */
@@ -729,8 +808,9 @@
                         (req.result || []).forEach(function (k) { out.push(String(k)); });
                     };
                 } else {
-                    store.openKeyCursor().onsuccess = function (ev) {
-                        const cursor = ev.target.result;
+                    const cursorRequest = store.openKeyCursor();
+                    cursorRequest.onsuccess = function () {
+                        const cursor = cursorRequest.result;
                         if (cursor) {
                             out.push(String(cursor.primaryKey));
                             cursor.continue();
@@ -738,29 +818,29 @@
                     };
                 }
                 transaction.oncomplete = function () { resolve(out); };
-                transaction.onerror = function (ev) { reject(ev.target.error); };
+                transaction.onerror = function () { reject(transaction.error); };
             });
         }).catch(function (e) {
-            console.warn('[idbStorage] customItemGetAllIds failed:', e && e.message);
+            console.warn('[idbStorage] customItemGetAllIds failed:', e instanceof Error ? e.message : e);
             return [];
         });
     }
 
-    function customItemDelete(baseId) {
+    function customItemDelete(baseId: string) {
         if (!idbAvailable || !baseId) return Promise.resolve(false);
         return tx(STORE_CUSTOMITEMS, 'readwrite', function (store) {
             store.delete(String(baseId));
         }).then(function () { return true; })
             .catch(function (e) {
-                console.warn('[idbStorage] customItemDelete failed:', e && e.message);
+                console.warn('[idbStorage] customItemDelete failed:', e instanceof Error ? e.message : e);
                 return false;
             });
     }
 
-    function customItemHas(baseId) {
+    function customItemHas(baseId: string) {
         if (!idbAvailable || !baseId) return Promise.resolve(false);
         return openDb().then(function (db) {
-            return new Promise(function (resolve, reject) {
+            return new Promise<boolean>(function (resolve, reject) {
                 const transaction = db.transaction(STORE_CUSTOMITEMS, 'readonly');
                 const store = transaction.objectStore(STORE_CUSTOMITEMS);
                 /* count() with a key range of exactly one key returns 0 or 1
@@ -772,7 +852,7 @@
                 req.onerror = function () { reject(req.error); };
             });
         }).catch(function (e) {
-            console.warn('[idbStorage] customItemHas failed:', e && e.message);
+            console.warn('[idbStorage] customItemHas failed:', e instanceof Error ? e.message : e);
             return false;
         });
     }
@@ -782,7 +862,7 @@
     /* Hydrate the undo and redo arrays from IDB. Performs the one-time
      * legacy-localStorage migration first so the very first run that has IDB
      * available adopts whatever was in localStorage. */
-    function hydrateUndoRedoFromIdb() {
+    function hydrateUndoRedoFromIdb(): Promise<UndoRedoHydrationState> {
         if (!idbAvailable) {
             return Promise.resolve({ undo: [], redo: [], priorHadData: false });
         }
@@ -799,7 +879,7 @@
                 return { undo: undo, redo: redo, priorHadData: undo.length > 0 };
             })
             .catch(function (e) {
-                console.warn('[idbStorage] hydrate failed, starting empty:', e && e.message);
+                console.warn('[idbStorage] hydrate failed, starting empty:', e instanceof Error ? e.message : e);
                 return { undo: [], redo: [], priorHadData: false };
             });
     }
@@ -883,10 +963,10 @@
      * already gracefully degrades when IDB is unavailable. */
     if (idbAvailable) {
         openDb().catch(function (e) {
-            console.warn('[idbStorage] eager open failed; persistence disabled:', e && e.message);
+            console.warn('[idbStorage] eager open failed; persistence disabled:', e instanceof Error ? e.message : e);
         });
     } else {
         console.info('[idbStorage] IndexedDB unavailable; persistence disabled');
     }
 
-})(typeof window !== 'undefined' ? window : this);
+})(window);

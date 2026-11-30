@@ -3882,7 +3882,7 @@ Thumbnail rendering lives in
 unnamed-record filtering and newest-first ordering, lives in
 `js/render/customItemMenu.js`. Tile construction, drag and insert behavior,
 the dialog, IndexedDB writes, and room editing workflow remain in
-`js/ui/customItems.js` and `js/idbStorage.js`. See
+`js/ui/customItems.js` and `src/js/idbStorage.ts`. See
 `notes/MODULE_MAP.md` for the current split.
 
 ### Strict-family model: one template, many instances
@@ -3990,7 +3990,7 @@ Implementation cross-reference:
 |------|-------|-----------|
 | Helper | `VRC.state.customItemLibrary.getRecordName(rec)` | `String(rec.customItemName \|\| rec.data_labelField \|\| '')` — single source of truth for the read path |
 | Write — file export | `VRC.state.customItemLibrary.buildExportRecord()` | Emits `customItemName` only |
-| Write — IDB | `customItemPut` in `js/idbStorage.js` | Reads either key, persists `customItemName` only (no `data_labelField` in the stored entry) |
+| Write — IDB | `customItemPut` in `src/js/idbStorage.ts` | Reads either key, persists `customItemName` only (no `data_labelField` in the stored entry) |
 | Write — Edit dialog | `confirmEditCustomItemFromDialog` in `js/ui/customItems.js` | Sets `rec.customItemName` and `delete rec.data_labelField` before `customItemPut`; the Quick Add cache merge mirrors the same drop |
 | Write — Export-from-Library | `exportCustomItemRecordFromLibrary` in `js/ui/customItems.js` | Normalises the fetched copy before `JSON.stringify` so never-edited legacy rows still produce a clean output file |
 
@@ -4312,7 +4312,7 @@ but opens with no floor plan is what happens when they do not.
 
 ### One picture, one Recent Floor Plans entry
 
-`bgImagesAdd()` (`js/idbStorage.js`) is the only writer of the library and
+`bgImagesAdd()` (`src/js/idbStorage.ts`) is the only writer of the library and
 it deduplicates on a **SHA-256 of the blob's bytes**, resolving to the id of
 the entry already holding them instead of storing a second copy. Both
 callers stamp whatever it returns onto `roomObj.backgroundImage.bgImageId`,
