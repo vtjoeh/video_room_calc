@@ -16,6 +16,11 @@ WebWorker configuration, emits `dist/build/sw.js`, and runs through the root
 complete static site under `dist/`, including its HTML pages, assets, runtime
 libraries, and compiled scripts. Deploy the contents of `dist/`. The browser
 paths remain relative to that site root, so scripts still load from `./build/`.
+The root page and static directory inputs are explicitly listed in
+`scripts/prepare-site.py`. Keep those lists aligned when host-served files are
+added, moved, or removed; the build fails if a root HTML page is missing from
+the list or a listed page no longer exists. Files added under the copied
+`assets/` and `js/` directories are included recursively.
 Generated files are ignored in the source checkout. Do not add imports or
 exports to a script until its browser loading contract has been migrated with it.
 

@@ -22,6 +22,7 @@ See `notes/MODULE_MAP.md` for the compile and startup rules.
 | `src/js/` | Editable TypeScript sources |
 | `dist/` | Generated static site. Deploy this folder's contents |
 | `dist/build/` | Generated browser scripts and service worker, ignored in source control |
+| `scripts/prepare-site.py` | Explicit list of root site pages and runtime directories copied into `dist/` |
 | `src/js/items/objects/` | One TypeScript definition file per design object type, compiled under `dist/build/js/items/objects/` |
 | `src/js/items/` | Catalog registration, item classification, Equipment rules, replacement choices, and Workspace Designer mappings. Artwork remains under `js/items/images/` |
 | `src/js/util/` | Shared helpers |
@@ -99,12 +100,20 @@ a doc.
    `YYYYMMDD-HHMM` (`date -u +%Y%m%d-%H%M`). The service worker serves from its
    cache until that string changes, so a missed bump means nobody sees the
    change. A timestamp means two people never pick the same value.
-2. **Comments to a minimum.** Only for intent the code cannot show: a trade
+2. **Keep the static build scope current.** `scripts/prepare-site.py` lists
+   root HTML pages and files in `ROOT_FILES`, plus runtime directories in
+   `ROOT_DIRS`. When adding, moving, or removing a host-served file outside
+   those copied directories, update the lists. When a new runtime directory is
+   added or retired, update `ROOT_DIRS`. Keep local asset references,
+   `src/sw.ts` precache entries, and the build notes aligned. The build checks
+   that every root HTML page is listed, and fails if the list is stale. Edit
+   source files, never the generated `dist/` copy.
+3. **Comments to a minimum.** Only for intent the code cannot show: a trade
    off, a workaround, a trap. Never narrate the code or the edit. Reasoning
    belongs in the docs.
-3. **No em dashes or hyphens to break up sentences**, in user facing strings,
+4. **No em dashes or hyphens to break up sentences**, in user facing strings,
    comments or docs. Use a full stop or a comma.
-4. **Check it in the browser**, with the service worker and its caches
+5. **Check it in the browser**, with the service worker and its caches
    cleared, not only by reading the code.
 
 ### Local browser server

@@ -28,6 +28,18 @@ def ignore_non_runtime_files(_directory: str, names: list[str]) -> set[str]:
 
 
 def main() -> None:
+    declared_pages = {name for name in ROOT_FILES if name.endswith(".html")}
+    root_pages = {path.name for path in ROOT.glob("*.html")}
+    if root_pages != declared_pages:
+        missing = sorted(root_pages - declared_pages)
+        stale = sorted(declared_pages - root_pages)
+        details = []
+        if missing:
+            details.append(f"add to ROOT_FILES: {', '.join(missing)}")
+        if stale:
+            details.append(f"remove from ROOT_FILES: {', '.join(stale)}")
+        raise SystemExit("Static page list is stale. Update scripts/prepare-site.py, " + "; ".join(details) + ".")
+
     if DIST.is_symlink():
         raise SystemExit("Refusing to replace dist because it is a symbolic link.")
     if LEGACY_BUILD.is_symlink():
