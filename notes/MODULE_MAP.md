@@ -98,7 +98,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | --- | --- |
 | [`js/ui/customItems.js`](../js/ui/customItems.js) | Custom Item editing, library persistence and insertion. |
 | [`js/ui/dialogs.js`](../js/ui/dialogs.js) | Common dialogs, action menus and status messages. |
-| [`js/ui/equipment.js`](../js/ui/equipment.js) | Equipment sidebar and Quick Add picker. |
+| [`src/js/ui/equipment.ts`](../src/js/ui/equipment.ts) | Equipment sidebar and Quick Add picker. |
 | [`js/ui/itemDetails.js`](../js/ui/itemDetails.js) | Item Details fields, type changes and formatting controls. |
 | [`src/js/colorPicker.ts`](../src/js/colorPicker.ts) | Lazily render and apply shared color and opacity controls. Compiles to `build/js/colorPicker.js`. |
 | [`src/js/ui/layerPanel.ts`](../src/js/ui/layerPanel.ts) | Manage VRC layer records and apply visibility and lock state to Konva nodes. Compiles to `build/js/ui/layerPanel.js`. |
@@ -270,7 +270,7 @@ in sync when adding or moving an eager script.
 87. `src/js/state/roomParts.ts` → `build/js/state/roomParts.js`
 88. `js/ui/customItems.js`
 89. `js/ui/dialogs.js`
-90. `js/ui/equipment.js`
+90. `build/js/ui/equipment.js`
 91. `js/ui/itemDetails.js`
 92. `src/js/ui/layerPanel.ts` → `build/js/ui/layerPanel.js`
 93. `src/js/ui/quickSetup.ts` → `build/js/ui/quickSetup.js`

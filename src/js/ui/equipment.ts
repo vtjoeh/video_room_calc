@@ -1,7 +1,7 @@
 /* Equipment sidebar and Quick Add picker. */
 
 /* Scroll to category panel; re-populate Custom Items on each visit. */
-function selectEquipmentCategory(tabName) {
+function selectEquipmentCategory(tabName: string) {
     const panel = document.getElementById(tabName);
     const scrollArea = document.getElementById('equipmentScrollArea');
 
@@ -26,7 +26,7 @@ function selectEquipmentCategory(tabName) {
     }
 }
 
-function _setActivePillSilent(tabName) {
+function _setActivePillSilent(tabName: string) {
     if (_activeEquipmentCategory === tabName) return;
 
     const pills = document.getElementsByClassName('equipmentCategoryPill');
@@ -51,8 +51,9 @@ function _setActivePillSilent(tabName) {
 
 /* Scroll-spy: active pill = last panel with top ≤ 80px; at scroll max → last panel. */
 function initEquipmentScrollSpy() {
-    const scrollArea = document.getElementById('equipmentScrollArea');
-    if (!scrollArea) return;
+    const equipmentScrollArea = document.getElementById('equipmentScrollArea');
+    if (!equipmentScrollArea) return;
+    const scrollArea = equipmentScrollArea;
     /* Skip searchOnlyPanel (no matching pill). */
     const panels = Array.from(scrollArea.querySelectorAll(
         ':scope > .subtabcontent:not(.searchOnlyPanel)'));
@@ -69,7 +70,7 @@ function initEquipmentScrollSpy() {
 
             const scrollerRect = scrollArea.getBoundingClientRect();
             const threshold = 80;
-            let active = null;
+            let active: Element | undefined;
             for (let i = 0; i < panels.length; i++) {
                 const p = panels[i];
                 if (p.classList.contains('searchHidden')) continue;
@@ -116,7 +117,7 @@ function initEquipmentScrollSpy() {
 }
 
 /* Legacy openSubTab shim → selectEquipmentCategory. */
-function openSubTab(evt, tabName) {
+function openSubTab(evt: Event, tabName: string) {
     selectEquipmentCategory(tabName);
 }
 
@@ -128,7 +129,7 @@ function initEquipmentCategoryPills() {
     const chevLeft = wrap.querySelector('.pillScrollChevronLeft');
     const chevRight = wrap.querySelector('.pillScrollChevronRight');
 
-    pillRow.querySelectorAll('.equipmentCategoryPill').forEach((pill) => {
+    pillRow.querySelectorAll<HTMLButtonElement>('.equipmentCategoryPill').forEach((pill) => {
         pill.addEventListener('click', () => {
             const target = pill.dataset.target;
             if (target) selectEquipmentCategory(target);
@@ -136,13 +137,13 @@ function initEquipmentCategoryPills() {
     });
 
     /* Chevron visibility: shown only when scrollable in that direction; 4px slop avoids sub-pixel flicker at the extremes. */
-    function updateChevrons() {
+    const updateChevrons = () => {
         if (!chevLeft || !chevRight) return;
         const canLeft = pillRow.scrollLeft > 4;
         const canRight = pillRow.scrollLeft < pillRow.scrollWidth - pillRow.clientWidth - 4;
         chevLeft.classList.toggle('visible', canLeft);
         chevRight.classList.toggle('visible', canRight);
-    }
+    };
     pillRow.addEventListener('scroll', updateChevrons, { passive: true });
     window.addEventListener('resize', updateChevrons);
 
@@ -161,11 +162,12 @@ function initEquipmentCategoryPills() {
 }
 
 /* Equipment search: filter tiles/panels; extras go to Other panel. */
-function onEquipmentSearchChange(e) {
+function onEquipmentSearchChange(e: { target: EventTarget | { value: string } | null }) {
     const bar = document.getElementById('equipmentSearchBar');
     const insertTab = document.getElementById('Insert');
     const scrollArea = document.getElementById('equipmentScrollArea');
-    const query = (e && e.target && e.target.value || '').trim();
+    const target = e?.target;
+    const query = (target && 'value' in target && typeof target.value === 'string' ? target.value : '').trim();
     if (bar) bar.classList.toggle('hasValue', query.length > 0);
 
     /* Curated panels only; Other panel uses `.hasMatches` (excludes `.searchOnlyPanel`). */
@@ -179,13 +181,13 @@ function onEquipmentSearchChange(e) {
 
     if (query.length < 2) {
         if (insertTab) insertTab.classList.remove('searching');
-        document.querySelectorAll('#Insert .equipmentItemOnMenu')
+        document.querySelectorAll<HTMLElement>('#Insert .equipmentItemOnMenu')
             .forEach(t => { t.style.display = ''; });
         document.querySelectorAll('#Insert .menuDivider.searchHidden, '
             + '#Insert .containerItems.searchHidden, '
             + '#Insert .subtabcontent.searchHidden')
             .forEach(el => el.classList.remove('searchHidden'));
-        document.querySelectorAll('.equipmentCategoryPill:disabled')
+        document.querySelectorAll<HTMLButtonElement>('.equipmentCategoryPill:disabled')
             .forEach(pill => { pill.disabled = false; });
         /* Other panel tiles exist only during search. */
         if (otherContainer) otherContainer.innerHTML = '';
@@ -205,8 +207,7 @@ function onEquipmentSearchChange(e) {
 
     if (otherContainer) {
         otherContainer.innerHTML = '';
-        const fullDeviceList = [].concat(
-            tables, videoDevices, microphones, chairs, displays, boxes, stageFloors, rooms);
+        const fullDeviceList = tables.concat(videoDevices, microphones, chairs, displays, boxes, stageFloors, rooms);
         const matchedDevices = fullDeviceList.filter(function (d) {
             if (!d || !d.name || !d.id) return false;
             if (regex.test(d.name)) return false;
@@ -214,7 +215,7 @@ function onEquipmentSearchChange(e) {
             return hay.length > 0 && hay.includes(needle);
         });
         /* Devices matching search but not already in a curated panel tile. */
-        const extraIds = [];
+        const extraIds: string[] = [];
         const seen = new Set();
         matchedDevices.forEach(function (d) {
             if (seen.has(d.id)) return;
@@ -229,12 +230,12 @@ function onEquipmentSearchChange(e) {
         if (otherPanel) otherPanel.classList.toggle('hasMatches', extraIds.length > 0);
     }
 
-    const panelMatchCounts = {};
+    const panelMatchCounts: Record<string, number> = {};
 
     /* Tile-level: show only label substring matches. */
-    document.querySelectorAll('#Insert .equipmentItemOnMenu').forEach((tile) => {
+    document.querySelectorAll<HTMLElement>('#Insert .equipmentItemOnMenu').forEach((tile) => {
         const labelEl = tile.querySelector('.flexSubItemLabel') || tile.querySelector('label');
-        const labelText = (labelEl ? labelEl.textContent : '').toLowerCase().replace(/\s/g, '');
+        const labelText = (labelEl?.textContent ?? '').toLowerCase().replace(/\s/g, '');
         const match = labelText.length > 0 && labelText.includes(needle);
         tile.style.display = match ? '' : 'none';
         if (match) {
@@ -254,7 +255,7 @@ function onEquipmentSearchChange(e) {
             sib = sib.nextElementSibling;
         }
         const visibleCount = containers.reduce(function (acc, c) {
-            const tiles = c.querySelectorAll('.equipmentItemOnMenu');
+            const tiles = c.querySelectorAll<HTMLElement>('.equipmentItemOnMenu');
             let n = 0;
             for (let i = 0; i < tiles.length; i++) {
                 if (tiles[i].style.display !== 'none') n++;
@@ -270,7 +271,7 @@ function onEquipmentSearchChange(e) {
     allPanels.forEach((panel) => {
         const matched = panelMatchCounts[panel.id] > 0;
         panel.classList.toggle('searchHidden', !matched);
-        const pill = document.querySelector(
+        const pill = document.querySelector<HTMLButtonElement>(
             '.equipmentCategoryPill[data-target="' + panel.id + '"]');
         if (pill) pill.disabled = !matched;
     });
@@ -292,13 +293,13 @@ function onEquipmentSearchChange(e) {
 
 function clearEquipmentSearch() {
     const input = document.getElementById('equipmentSearch');
-    if (input) input.value = '';
+    if (input instanceof HTMLInputElement) input.value = '';
     onEquipmentSearchChange({ target: { value: '' } });
     if (input) input.focus();
 }
 
 /* Empty-state banner when equipment search has no matches. */
-function setEquipmentSearchNoResults(show) {
+function setEquipmentSearchNoResults(show: boolean) {
     let el = document.getElementById('equipmentSearchNoResults');
     if (!show) {
         if (el) el.style.display = 'none';
@@ -316,8 +317,8 @@ function setEquipmentSearchNoResults(show) {
     el.style.display = 'block';
 }
 
-function showNonWorkspaceItems(e) {
-    if (e.srcElement.checked) {
+function showNonWorkspaceItems(e: Event) {
+    if (e.target instanceof HTMLInputElement && e.target.checked) {
         setItemForLocalStorage('useNonWorkspaceItems', 'true');
     } else {
         setItemForLocalStorage('useNonWorkspaceItems', 'false');
@@ -325,9 +326,10 @@ function showNonWorkspaceItems(e) {
     createEquipmentMenu();
 }
 
-function createItemsOnMenu(divMenuContainerId, menuItems) {
+function createItemsOnMenu(divMenuContainerId: string, menuItems: string[]) {
 
-    let divMenuContainer = document.getElementById(divMenuContainerId);
+    const divMenuContainer = document.getElementById(divMenuContainerId);
+    if (!divMenuContainer) return;
 
     /* Room sub-mode: can't insert a Room Part inside a room. */
     if (isRoomSubMode()) {
@@ -338,7 +340,7 @@ function createItemsOnMenu(divMenuContainerId, menuItems) {
 
         let item = allDeviceTypes[menuItem];
 
-        const frontImage = item.frontImage ? VRC.items.imageUrl(item.frontImage) : './assets/images/wd.svg';
+        const frontImage = typeof item.frontImage === 'string' && item.frontImage ? VRC.items.imageUrl(item.frontImage) : './assets/images/wd.svg';
 
         let name = item.name || 'No Name';
 
@@ -348,13 +350,13 @@ function createItemsOnMenu(divMenuContainerId, menuItems) {
         flexItemDiv.classList.add('flexItems');
         flexItemDiv.classList.add('equipmentItemOnMenu');
         flexItemDiv.id = `${parentGroup}-${menuItem}-div`;
-        flexItemDiv.draggable = 'true';
+        flexItemDiv.draggable = true;
         divMenuContainer.appendChild(flexItemDiv);
 
         let flexItemImage = document.createElement("img");
         flexItemImage.classList.add('flexSubItemImage');
         flexItemImage.id = `${parentGroup}-${menuItem}-img`;
-        flexItemImage.draggable = 'true';
+        flexItemImage.draggable = true;
         flexItemImage.src = frontImage;
         flexItemDiv.appendChild(flexItemImage);
 
@@ -399,15 +401,16 @@ function createItemsOnMenu(divMenuContainerId, menuItems) {
 
 function createEquipmentMenu() {
     removeElementsByClass('equipmentItemOnMenu');
-    const includeLegacy = document.getElementById('useNonWorkspaceItemsCheckBox').checked;
-    document.getElementById('legacyVideoDevicesMenuDivider').style.display = includeLegacy ? '' : 'none';
-    window.VRC.items.equipmentSections(includeLegacy, allDeviceTypes).forEach(({ container, ids }) => {
+    const includeLegacy = document.querySelector<HTMLInputElement>('#useNonWorkspaceItemsCheckBox')!.checked;
+    document.getElementById('legacyVideoDevicesMenuDivider')!.style.display = includeLegacy ? '' : 'none';
+    window.VRC.items.equipmentSections!(includeLegacy, allDeviceTypes).forEach(({ container, ids }) => {
         createItemsOnMenu(container, ids);
     });
 }
 
-function toggleQuickAdd(show) {
-    const dialog = document.querySelector('.quick-dialog');
+function toggleQuickAdd(show: boolean) {
+    const dialog = document.querySelector<HTMLElement>('.quick-dialog');
+    if (!dialog) return;
 
     tr.nodes([]);
 
@@ -453,10 +456,10 @@ function toggleQuickAdd(show) {
  *   WD-partial on  → exclude `_name` AND `name**` only (`name*` allowed; the toggle is an explicit opt-in to non-WD items).
  *   Query starts ** → exclude `_name` ONLY (both `name*` and `name**` pass; `**` stripped so `**phone` matches "Phone 9871").
  * Shared by searchQuickItem and onEquipmentSearchChange; optional chaining guards early-boot DOM. */
-function getEquipmentSearchRegex(rawQuery) {
+function getEquipmentSearchRegex(rawQuery: string) {
     let regex = /(^_.*)|(.*\*$)/;
     let stripped = rawQuery;
-    if (document.getElementById('useNonWorkspaceItemsCheckBox')?.checked) {
+    if (document.querySelector<HTMLInputElement>('#useNonWorkspaceItemsCheckBox')?.checked) {
         regex = /(^_.*)|(.*\*\*$)/;
     }
     if (/^\*\*.*/.test(rawQuery)) {
@@ -466,7 +469,7 @@ function getEquipmentSearchRegex(rawQuery) {
     return { regex, stripped };
 }
 
-function searchQuickItem(items, word = '') {
+function searchQuickItem<T extends { name: string }>(items: T[], word = '') {
     if (word.length < 2) return []
 
     const { regex, stripped } = getEquipmentSearchRegex(word);
@@ -481,22 +484,26 @@ function searchQuickItem(items, word = '') {
     return all.filter(i => !regex.test(i.name));
 }
 
-function onQuickAddChange(e) {
-    const deviceItems = [].concat(tables, videoDevices, microphones, chairs, displays, boxes, stageFloors, rooms)
+function onQuickAddChange(e: { target: EventTarget | null }) {
+    if (!(e.target instanceof HTMLInputElement)) return;
+    const deviceItems = tables.concat(videoDevices, microphones, chairs, displays, boxes, stageFloors, rooms)
         .filter(item => !item.retired);
 
-    /* Transform library customItem records into the { id, name, _isCustomItem, _record } shape searchQuickItem + the tile renderer expect (id = customItemBaseId; name via helper for legacy rows; _-prefixed markers signal internal). Empty-name records are filtered out defensively. */
     const libraryEntries = (_customItemQuickAddRecordsCache || [])
-        .filter(rec => rec && VRC.state.customItemLibrary.getRecordName(rec).trim())
-        .map(rec => ({
-            id: rec.customItemBaseId,
-            name: VRC.state.customItemLibrary.getRecordName(rec),
-            _isCustomItem: true,
-            _record: rec,
-        }));
+        .filter(Boolean)
+        .map(record => ({
+            id: typeof record.customItemBaseId === 'string' ? record.customItemBaseId : '',
+            name: VRC.state.customItemLibrary.getRecordName(record),
+            record,
+            kind: 'library' as const,
+        }))
+        .filter(entry => entry.name.trim());
 
     /* Library entries go FIRST so user-curated templates rank above shipped devices for the same search term. */
-    const allItems = libraryEntries.concat(deviceItems);
+    const allItems = [
+        ...libraryEntries,
+        ...deviceItems.map(device => ({ id: device.id, name: device.name, device, kind: 'catalog' as const })),
+    ];
 
     const word = e.target.value;
     let matches = searchQuickItem(allItems, word);
@@ -507,13 +514,14 @@ function onQuickAddChange(e) {
     }
 
     const gallery = document.querySelector('.quick-dialog .gallery');
+    if (!gallery) return;
 
     gallery.innerHTML = '';
-    matches.forEach((m, n) => {
+    matches.forEach(m => {
 
-        if (m._isCustomItem) {
+        if (m.kind === 'library') {
             /* Library customItem tile via shared buildCustomItemTile() (identical to the sidebar pill); 'insertCenter' = click-to-insert, drag disabled. */
-            gallery.appendChild(buildCustomItemTile(m._record, { onClick: 'insertCenter' }));
+            gallery.appendChild(buildCustomItemTile(m.record, { onClick: 'insertCenter' }));
             return;
         }
 
@@ -522,8 +530,8 @@ function onQuickAddChange(e) {
         /* Standard device tile (unchanged from the original handler). */
         const parentGroup = allDeviceTypes[m.id]?.parentGroup;
 
-        const img = m.frontImage || m.topImage;
-        if (img) {
+        const img = m.device.frontImage || m.device.topImage;
+        if (typeof img === 'string' && img) {
             const i = document.createElement('img');
             i.src = VRC.items.imageUrl(img);
             i.draggable = false;
@@ -539,7 +547,7 @@ function onQuickAddChange(e) {
 
         btnItem.classList.add('flexItems');
         btnItem.classList.add('equipmentItemOnMenu');
-        btnItem.id = `${parentGroup}-${m.data_deviceid}-div`;
+        btnItem.id = `${parentGroup}-${m.device.data_deviceid}-div`;
         btnItem.draggable = false;
 
         if (allDeviceTypes[m.id] && allDeviceTypes[m.id].newItem === true) {
@@ -552,16 +560,16 @@ function onQuickAddChange(e) {
         btnItem.onclick = () => {
             const { roomWidth, roomLength } = roomObj.room;
 
-            const attrs = {};
+            const attrs = { x: 0, y: 0 };
             let b; /* boundary */
             b = roomObj.unit === 'feet' ? 0.6 : 0.2;
 
-            if (quickAddMouse.x > -b && quickAddMouse.x < (roomWidth + b) && quickAddMouse.y > -b && quickAddMouse.y < (roomLength + b)) {
+            if (quickAddMouse.x > -b && quickAddMouse.x < (Number(roomWidth) + b) && quickAddMouse.y > -b && quickAddMouse.y < (Number(roomLength) + b)) {
                 attrs.x = quickAddMouse.x;
                 attrs.y = quickAddMouse.y;
             } else {
-                attrs.x = roomWidth / 2;
-                attrs.y = roomLength / 2;
+                attrs.x = Number(roomWidth) / 2;
+                attrs.y = Number(roomLength) / 2;
             }
 
             insertItemFromMenu(m.id, attrs);
@@ -580,9 +588,9 @@ function onQuickAddChange(e) {
     }
 }
 
-function onQuickInputKey(event) {
+function onQuickInputKey(event: KeyboardEvent) {
     if (event.key === 'Enter') {
-        const first = document.querySelector('.quick-dialog button');
+        const first = document.querySelector<HTMLButtonElement>('.quick-dialog button');
         if (first) {
             first.click();
         }

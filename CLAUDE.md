@@ -1052,7 +1052,8 @@ out of Multi-Room Floor Plan Mode on its own: the coverage buttons come back
 to life, `Floor` reverts to `Room`, `Floor Setup` to `Room Setup`,
 `Floor name:` / `Rotate Floor:` / `Default Software Experience:` to their
 room wording, and the Equipment menu is rebuilt with the full device set
-instead of the overview's walls-and-Room-Parts subset.
+instead of the overview's walls-and-Room-Parts subset. The Equipment
+sidebar and Quick Add picker are owned by `src/js/ui/equipment.ts`.
 
 **The self-heal lives at the top of `applyMultiRoomModeUi()`**, not at each
 delete site: that one function is what paints every mode-dependent surface,
