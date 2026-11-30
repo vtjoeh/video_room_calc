@@ -40,6 +40,76 @@
  * drawing a magenta guide line on a dedicated top-most snapLayer while active.
  */
 
+type WindowOpeningType = 'window' | 'windowFrame' | 'doorFrame';
+
+interface WindowEditorOpening {
+    id: string;
+    type: WindowOpeningType;
+    distFromLeft: number;
+    width: number;
+    height: number;
+    baseZ: number;
+    data_fill?: string;
+    data_opacity?: number;
+}
+
+interface WindowEditorResult {
+    wallHeightM: number;
+    windows: WindowEditorOpening[];
+}
+
+interface WindowEditorOptions {
+    unit: RoomUnit;
+    wallLengthM: number;
+    wallHeightM: number;
+    windows: WindowEditorOpening[];
+    onChange?: (result: WindowEditorResult) => void;
+    onClose?: (result: WindowEditorResult) => void;
+}
+
+interface WindowEditorGap {
+    start: number;
+    end: number;
+}
+
+type WindowPlacement = (start: number, width: number) => void;
+
+interface WindowEditorUi {
+    insertWindow: HTMLButtonElement;
+    insertFrame: HTMLButtonElement;
+    insertDoor: HTMLButtonElement;
+    copy: HTMLButtonElement;
+    paste: HTMLButtonElement;
+    duplicate: HTMLButtonElement;
+    del: HTMLButtonElement;
+    undo: HTMLButtonElement;
+    redo: HTMLButtonElement;
+    zoomIn: HTMLButtonElement;
+    zoomOut: HTMLButtonElement;
+    snapToggle: HTMLInputElement;
+    hint: HTMLElement;
+    close: HTMLButtonElement;
+    canvas: HTMLDivElement;
+    wallHeight: HTMLInputElement;
+    unitWallHeight: HTMLElement;
+    selDiv: HTMLDivElement;
+    selLabel: HTMLElement;
+    width: HTMLInputElement;
+    unitWidth: HTMLElement;
+    height: HTMLInputElement;
+    unitHeight: HTMLElement;
+    baseZ: HTMLInputElement;
+    unitBaseZ: HTMLElement;
+    baseZLabel: HTMLElement;
+    distLeft: HTMLInputElement;
+    unitDistLeft: HTMLElement;
+    colorRow: HTMLDivElement;
+    colorSwatch: HTMLButtonElement;
+    colorFill: HTMLInputElement;
+    colorOpacity: HTMLInputElement;
+    ctxMenu: HTMLDivElement;
+}
+
 (function () {
     'use strict';
 
@@ -55,21 +125,22 @@
     const NARROW_CONFIRM_THRESHOLD_M = 0.5;
     const DOOR_TYPE = 'doorFrame';
 
-    let dlg = null;
-    let confirmDlg = null;
-    let ui = {};
-    let konvaStage = null;
-    let gridLayer, wallLayer, itemLayer, snapLayer;
-    let tr = null;
-    let cssReady = null;
-    let activeOpts = null;
+    let dlg: HTMLDialogElement;
+    let confirmDlg: HTMLDialogElement;
+    let ui: WindowEditorUi;
+    let confirmUi: { message: HTMLDivElement; cancel: HTMLButtonElement; continue: HTMLButtonElement };
+    let konvaStage: KonvaStageLike | null = null;
+    let gridLayer: KonvaLayerLike, wallLayer: KonvaLayerLike, itemLayer: KonvaLayerLike, snapLayer: KonvaLayerLike;
+    let tr: KonvaTransformerLike | null = null;
+    let cssReady: Promise<void> | undefined;
+    let activeOpts: WindowEditorOptions | null = null;
 
     let wallLengthM = 6;
     let wallHeightM = 3;
-    let windowsList = [];          /* [{ id, type, distFromLeft, width, height, baseZ, data_fill?, data_opacity? }] */
-    let rectNodes = {};            /* id -> Konva.Rect */
-    let selId = null;
-    let clipboard = null;
+    let windowsList: WindowEditorOpening[] = [];          /* [{ id, type, distFromLeft, width, height, baseZ, data_fill?, data_opacity? }] */
+    let rectNodes: Record<string, KonvaDrawNode> = {};            /* id -> Konva.Rect */
+    let selId: string | null = null;
+    let clipboard: WindowEditorOpening | null = null;
     let snapEnabled = true;
 
     let unitLabel = 'm';           /* display-only; internal model is always meters */
@@ -77,16 +148,16 @@
 
     /* ---------------- unit display helpers ---------------- */
 
-    function mToDisplay(m) { return m / toMeters; }
-    function displayToM(u) { return u * toMeters; }
+    function mToDisplay(m: number) { return m / toMeters; }
+    function displayToM(u: number) { return u * toMeters; }
 
-    function roundDisplay(m) {
+    function roundDisplay(m: number) {
         const v = mToDisplay(m);
         const f = (unitLabel === 'ft') ? 100 : 1000;
         return Math.round(v * f) / f;
     }
 
-    function formatLenForMsg(m) {
+    function formatLenForMsg(m: number) {
         return roundDisplay(m) + ' ' + unitLabel;
     }
 
@@ -99,15 +170,15 @@
     /* ---------------- undo / redo (model snapshots) ---------------- */
 
     const UNDO_MAX = 100;
-    let undoStack = [];
-    let redoStack = [];
+    let undoStack: string[] = [];
+    let redoStack: string[] = [];
 
     function snapshot() {
         return JSON.stringify({ wallHeightM: wallHeightM, windowsList: windowsList });
     }
 
     function syncUndoButtons() {
-        if (!ui.undo) return;
+        if (!ui?.undo) return;
         ui.undo.disabled = !undoStack.length;
         ui.redo.disabled = !redoStack.length;
     }
@@ -121,8 +192,8 @@
         syncUndoButtons();
     }
 
-    function restoreSnapshot(snap) {
-        const obj = JSON.parse(snap);
+    function restoreSnapshot(snap: string) {
+        const obj = JSON.parse(snap) as { wallHeightM: number; windowsList: WindowEditorOpening[] };
         wallHeightM = obj.wallHeightM;
         windowsList = obj.windowsList;
         selId = null;
@@ -131,7 +202,7 @@
     function doUndo() {
         if (!undoStack.length) return;
         redoStack.push(snapshot());
-        restoreSnapshot(undoStack.pop());
+        restoreSnapshot(undoStack.pop()!);
         commitChange();
         syncUndoButtons();
     }
@@ -139,15 +210,15 @@
     function doRedo() {
         if (!redoStack.length) return;
         undoStack.push(snapshot());
-        restoreSnapshot(redoStack.pop());
+        restoreSnapshot(redoStack.pop()!);
         commitChange();
         syncUndoButtons();
     }
 
     /* ---------------- geometry helpers ---------------- */
 
-    function zToCanvasY(z) { return wallHeightM - z; }
-    function canvasYToZ(y) { return wallHeightM - y; }
+    function zToCanvasY(z: number) { return wallHeightM - z; }
+    function canvasYToZ(y: number) { return wallHeightM - y; }
 
     function sortedWindows() {
         return windowsList.slice().sort((a, b) => a.distFromLeft - b.distFromLeft);
@@ -155,7 +226,7 @@
 
     /* The open horizontal gap a record (or a not-yet-placed new record) may occupy:
      * bounded by its immediate neighbors' edges, or the wall ends. */
-    function neighborBounds(id) {
+    function neighborBounds(id: string | null) {
         const sorted = sortedWindows();
         const idx = sorted.findIndex(w => w.id === id);
         const leftEdge = idx > 0 ? sorted[idx - 1].distFromLeft + sorted[idx - 1].width : 0;
@@ -164,7 +235,7 @@
     }
 
     /* First gap (in wall order) at least minWidth wide; null if none. */
-    function firstAvailableGap(minWidth) {
+    function firstAvailableGap(minWidth: number) {
         const sorted = sortedWindows();
         let cursor = 0;
         for (let i = 0; i < sorted.length; i++) {
@@ -178,11 +249,11 @@
     /* Widest gap on the wall (any size); null only if the wall has zero-width space
      * left anywhere (fully occupied edge-to-edge). Used to narrow a new/pasted/
      * duplicated item to fit when nothing is wide enough for its natural size. */
-    function largestAvailableGap() {
+    function largestAvailableGap(): WindowEditorGap | null {
         const sorted = sortedWindows();
         let cursor = 0;
-        let best = null;
-        const consider = (start, end) => {
+        let best: WindowEditorGap | null = null;
+        const consider = (start: number, end: number) => {
             if (end - start > 1e-9 && (!best || (end - start) > (best.end - best.start))) best = { start: start, end: end };
         };
         for (let i = 0; i < sorted.length; i++) {
@@ -205,18 +276,18 @@
         return Array.from(xs).sort((a, b) => a - b);
     }
 
-    function fillForType(w) {
+    function fillForType(w: WindowEditorOpening) {
         if (w.type === 'window') return w.data_fill || DEFAULT_WINDOW_FILL;
         if (w.type === DOOR_TYPE) return '#b5895a';
         return '#cccccc'; /* windowFrame */
     }
 
-    function opacityForType(w) {
+    function opacityForType(w: WindowEditorOpening) {
         if (w.type === 'window') return (w.data_opacity != null) ? w.data_opacity : DEFAULT_WINDOW_OPACITY;
         return 0.35;
     }
 
-    function typeLabel(type) {
+    function typeLabel(type: WindowOpeningType) {
         if (type === 'window') return 'Window';
         if (type === DOOR_TYPE) return 'Open Doorway';
         return 'Open Window'; /* display name only — wire-format type stays 'windowFrame' */
@@ -224,7 +295,7 @@
 
     /* ---------------- snap to objects ---------------- */
 
-    function collectSnapCandidatesX(excludeId) {
+    function collectSnapCandidatesX(excludeId: string) {
         const xs = new Set([0, wallLengthM]);
         windowsList.forEach(w => {
             if (w.id === excludeId) return;
@@ -234,7 +305,7 @@
         return Array.from(xs);
     }
 
-    function collectSnapCandidatesY(excludeId) {
+    function collectSnapCandidatesY(excludeId: string) {
         const ys = new Set([0, wallHeightM]);
         windowsList.forEach(w => {
             if (w.id === excludeId) return;
@@ -244,8 +315,8 @@
         return Array.from(ys);
     }
 
-    function nearestSnap(value, candidates, thresholdM) {
-        let best = null, bestD = thresholdM;
+    function nearestSnap(value: number, candidates: number[], thresholdM: number): number | null {
+        let best: number | null = null, bestD = thresholdM;
         candidates.forEach(c => {
             const d = Math.abs(c - value);
             if (d <= bestD) { bestD = d; best = c; }
@@ -253,7 +324,7 @@
         return best;
     }
 
-    function drawSnapGuides(x, y) {
+    function drawSnapGuides(x: number | null, y: number | null) {
         if (!snapLayer || !konvaStage) return;
         snapLayer.destroyChildren();
         if (x == null && y == null) { snapLayer.batchDraw(); return; }
@@ -282,7 +353,10 @@
         const link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = './js/windowEditor/windowEditor.css';
-        cssReady = new Promise((resolve) => { link.onload = resolve; link.onerror = resolve; });
+        cssReady = new Promise(resolve => {
+            link.onload = () => resolve();
+            link.onerror = () => resolve();
+        });
         document.head.appendChild(link);
 
         dlg = document.createElement('dialog');
@@ -368,39 +442,39 @@
         document.body.appendChild(dlg);
 
         ui = {
-            insertWindow: dlg.querySelector('#vrcweInsertWindow'),
-            insertFrame: dlg.querySelector('#vrcweInsertFrame'),
-            insertDoor: dlg.querySelector('#vrcweInsertDoor'),
-            copy: dlg.querySelector('#vrcweCopy'),
-            paste: dlg.querySelector('#vrcwePaste'),
-            duplicate: dlg.querySelector('#vrcweDuplicate'),
-            del: dlg.querySelector('#vrcweDelete'),
-            undo: dlg.querySelector('#vrcweUndo'),
-            redo: dlg.querySelector('#vrcweRedo'),
-            zoomIn: dlg.querySelector('#vrcweZoomIn'),
-            zoomOut: dlg.querySelector('#vrcweZoomOut'),
-            snapToggle: dlg.querySelector('#vrcweSnapToggle'),
-            hint: dlg.querySelector('.vrcwe-hint'),
-            close: dlg.querySelector('#vrcweClose'),
-            canvas: dlg.querySelector('#vrcweCanvas'),
-            wallHeight: dlg.querySelector('#vrcweWallHeight'),
-            unitWallHeight: dlg.querySelector('#vrcweUnitWallHeight'),
-            selDiv: dlg.querySelector('#vrcweSelDiv'),
-            selLabel: dlg.querySelector('#vrcweSelLabel'),
-            width: dlg.querySelector('#vrcweWidth'),
-            unitWidth: dlg.querySelector('#vrcweUnitWidth'),
-            height: dlg.querySelector('#vrcweHeight'),
-            unitHeight: dlg.querySelector('#vrcweUnitHeight'),
-            baseZ: dlg.querySelector('#vrcweBaseZ'),
-            unitBaseZ: dlg.querySelector('#vrcweUnitBaseZ'),
-            baseZLabel: dlg.querySelector('#vrcweBaseZLabel'),
-            distLeft: dlg.querySelector('#vrcweDistLeft'),
-            unitDistLeft: dlg.querySelector('#vrcweUnitDistLeft'),
-            colorRow: dlg.querySelector('#vrcweColorRow'),
-            colorSwatch: dlg.querySelector('#vrcweColorSwatch'),
-            colorFill: dlg.querySelector('#vrcweColorFill'),
-            colorOpacity: dlg.querySelector('#vrcweColorOpacity'),
-            ctxMenu: dlg.querySelector('#vrcweCtxMenu'),
+            insertWindow: dlg.querySelector<HTMLButtonElement>('#vrcweInsertWindow')!,
+            insertFrame: dlg.querySelector<HTMLButtonElement>('#vrcweInsertFrame')!,
+            insertDoor: dlg.querySelector<HTMLButtonElement>('#vrcweInsertDoor')!,
+            copy: dlg.querySelector<HTMLButtonElement>('#vrcweCopy')!,
+            paste: dlg.querySelector<HTMLButtonElement>('#vrcwePaste')!,
+            duplicate: dlg.querySelector<HTMLButtonElement>('#vrcweDuplicate')!,
+            del: dlg.querySelector<HTMLButtonElement>('#vrcweDelete')!,
+            undo: dlg.querySelector<HTMLButtonElement>('#vrcweUndo')!,
+            redo: dlg.querySelector<HTMLButtonElement>('#vrcweRedo')!,
+            zoomIn: dlg.querySelector<HTMLButtonElement>('#vrcweZoomIn')!,
+            zoomOut: dlg.querySelector<HTMLButtonElement>('#vrcweZoomOut')!,
+            snapToggle: dlg.querySelector<HTMLInputElement>('#vrcweSnapToggle')!,
+            hint: dlg.querySelector<HTMLElement>('.vrcwe-hint')!,
+            close: dlg.querySelector<HTMLButtonElement>('#vrcweClose')!,
+            canvas: dlg.querySelector<HTMLDivElement>('#vrcweCanvas')!,
+            wallHeight: dlg.querySelector<HTMLInputElement>('#vrcweWallHeight')!,
+            unitWallHeight: dlg.querySelector<HTMLElement>('#vrcweUnitWallHeight')!,
+            selDiv: dlg.querySelector<HTMLDivElement>('#vrcweSelDiv')!,
+            selLabel: dlg.querySelector<HTMLElement>('#vrcweSelLabel')!,
+            width: dlg.querySelector<HTMLInputElement>('#vrcweWidth')!,
+            unitWidth: dlg.querySelector<HTMLElement>('#vrcweUnitWidth')!,
+            height: dlg.querySelector<HTMLInputElement>('#vrcweHeight')!,
+            unitHeight: dlg.querySelector<HTMLElement>('#vrcweUnitHeight')!,
+            baseZ: dlg.querySelector<HTMLInputElement>('#vrcweBaseZ')!,
+            unitBaseZ: dlg.querySelector<HTMLElement>('#vrcweUnitBaseZ')!,
+            baseZLabel: dlg.querySelector<HTMLElement>('#vrcweBaseZLabel')!,
+            distLeft: dlg.querySelector<HTMLInputElement>('#vrcweDistLeft')!,
+            unitDistLeft: dlg.querySelector<HTMLElement>('#vrcweUnitDistLeft')!,
+            colorRow: dlg.querySelector<HTMLDivElement>('#vrcweColorRow')!,
+            colorSwatch: dlg.querySelector<HTMLButtonElement>('#vrcweColorSwatch')!,
+            colorFill: dlg.querySelector<HTMLInputElement>('#vrcweColorFill')!,
+            colorOpacity: dlg.querySelector<HTMLInputElement>('#vrcweColorOpacity')!,
+            ctxMenu: dlg.querySelector<HTMLDivElement>('#vrcweCtxMenu')!,
         };
 
         ui.close.onclick = () => { finishAndApply(); dlg.close(); };
@@ -419,20 +493,21 @@
         ui.colorSwatch.onclick = () => openColorPickerForSelection();
 
         ui.ctxMenu.addEventListener('click', (e) => {
-            const btn = e.target.closest('button[data-vrcwe-act]');
+            const btn = e.target instanceof Element
+                ? e.target.closest<HTMLButtonElement>('button[data-vrcwe-act]') : null;
             if (!btn || btn.disabled) return;
             const act = btn.dataset.vrcweAct;
             const atX = ctxMenuX;
             hideCtxMenu();
             if (act === 'copy') copySelected();
             else if (act === 'paste') pasteClipboard(atX);
-            else insertNewWindow(act, atX);
+            else if (act === 'window' || act === 'windowFrame' || act === 'doorFrame') insertNewWindow(act, atX);
         });
         /* Capture, so a press that lands on the canvas closes the menu before the stage's
          * own handlers see it and start a pan or a selection under an open menu. */
         document.addEventListener('pointerdown', (e) => {
             if (!ctxMenuOpen()) return;
-            if (ui.ctxMenu.contains(e.target)) return;
+            if (e.target instanceof Node && ui.ctxMenu.contains(e.target)) return;
             hideCtxMenu();
         }, true);
 
@@ -443,7 +518,7 @@
                 wallHeightM = v;
                 commitChange();
             } else {
-                ui.wallHeight.value = roundDisplay(wallHeightM);
+                ui.wallHeight.value = String(roundDisplay(wallHeightM));
             }
         });
 
@@ -472,7 +547,7 @@
          * (Delete/Backspace) was the other half of this bug even when the event DID
          * reach `dlg`'s old bubble listener — it's included in the blanket
          * stopPropagation() below now, along with every other key. */
-        function handleEditorKeydown(e) {
+        function handleEditorKeydown(e: KeyboardEvent) {
             if (!dlg || !dlg.open) return;
             if (confirmDlg && confirmDlg.open) {
                 /* Handle Escape ourselves (closing just the confirm, as Cancel would)
@@ -520,11 +595,11 @@
                 else pasteClipboard();
                 return;
             }
-            if (!typing && selId != null && ARROW_KEYS[e.key]) {
+            const direction = ARROW_KEYS[e.key];
+            if (!typing && selId != null && direction) {
                 e.preventDefault(); e.stopPropagation();
                 const step = displayToM((unitLabel === 'ft' ? 0.1 : 0.05) * (e.shiftKey ? 10 : 1));
-                const dir = ARROW_KEYS[e.key];
-                nudgeSelection(dir.x * step, dir.z * step);
+                nudgeSelection(direction.x * step, direction.z * step);
                 return;
             }
             if (!typing && (e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D')) {
@@ -584,39 +659,41 @@
                 <button type="button" id="vrcweConfirmContinue" class="vrcwe-confirm-primary">Continue</button>
             </div>`;
         document.body.appendChild(confirmDlg);
-        ui.confirmMsg = confirmDlg.querySelector('#vrcweConfirmMsg');
-        ui.confirmCancel = confirmDlg.querySelector('#vrcweConfirmCancel');
-        ui.confirmContinue = confirmDlg.querySelector('#vrcweConfirmContinue');
+        confirmUi = {
+            message: confirmDlg.querySelector<HTMLDivElement>('#vrcweConfirmMsg')!,
+            cancel: confirmDlg.querySelector<HTMLButtonElement>('#vrcweConfirmCancel')!,
+            continue: confirmDlg.querySelector<HTMLButtonElement>('#vrcweConfirmContinue')!,
+        };
     }
 
-    function showConfirmDialog(message, onContinue) {
+    function showConfirmDialog(message: string, onContinue: () => void) {
         buildConfirmDialog();
-        ui.confirmMsg.textContent = message;
-        ui.confirmCancel.style.display = '';
-        ui.confirmContinue.textContent = 'Continue';
-        ui.confirmContinue.onclick = () => { confirmDlg.close(); onContinue(); };
-        ui.confirmCancel.onclick = () => confirmDlg.close();
+        confirmUi.message.textContent = message;
+        confirmUi.cancel.style.display = '';
+        confirmUi.continue.textContent = 'Continue';
+        confirmUi.continue.onclick = () => { confirmDlg.close(); onContinue(); };
+        confirmUi.cancel.onclick = () => confirmDlg.close();
         confirmDlg.showModal();
     }
 
     /* Same dialog with nothing to decide. The toolbar hint bar is easy to miss when the
      * answer is about the spot the user just right-clicked on, so a refusal there says so
      * where they are looking. */
-    function showMessageDialog(message) {
+    function showMessageDialog(message: string) {
         buildConfirmDialog();
-        ui.confirmMsg.textContent = message;
-        ui.confirmCancel.style.display = 'none';
-        ui.confirmContinue.textContent = 'OK';
-        ui.confirmContinue.onclick = () => confirmDlg.close();
+        confirmUi.message.textContent = message;
+        confirmUi.cancel.style.display = 'none';
+        confirmUi.continue.textContent = 'OK';
+        confirmUi.continue.onclick = () => confirmDlg.close();
         confirmDlg.showModal();
     }
 
-    function round3(n) { return Math.round(n * 1000) / 1000; }
+    function round3(n: number) { return Math.round(n * 1000) / 1000; }
 
     /* ---------------- right-click menu ---------------- */
 
     let ctxMenuX = 0;      /* wall-run position (meters) the menu was opened at */
-    let hoverX = null;     /* wall-run position under the pointer, null once it leaves the stage */
+    let hoverX: number | null = null;     /* wall-run position under the pointer, null once it leaves the stage */
 
     function pointerWallX() {
         if (!konvaStage) return null;
@@ -625,22 +702,22 @@
         return konvaStage.getAbsoluteTransform().copy().invert().point(p).x;
     }
 
-    function ctxMenuOpen() { return !!(ui.ctxMenu && ui.ctxMenu.style.display !== 'none'); }
+    function ctxMenuOpen() { return !!(ui?.ctxMenu && ui.ctxMenu.style.display !== 'none'); }
 
     function hideCtxMenu() {
-        if (ui.ctxMenu) ui.ctxMenu.style.display = 'none';
+        if (ui?.ctxMenu) ui.ctxMenu.style.display = 'none';
     }
 
     /* The record occupying the wall-run position x. A column test rather than a hit test,
      * which is what makes "above or below a window" count as being on it: the wall is
      * sliced exclusively along its run, so that whole column is spoken for. */
-    function recordAtX(x) {
+    function recordAtX(x: number) {
         return windowsList.find(w => x >= w.distFromLeft && x < w.distFromLeft + w.width) || null;
     }
 
     /* The open span containing x, bounded by the nearest record on each side or the wall
      * ends. Only meaningful when recordAtX(x) is null. */
-    function gapAtX(x) {
+    function gapAtX(x: number) {
         let start = 0, end = wallLengthM;
         sortedWindows().forEach(w => {
             const s = w.distFromLeft, e = w.distFromLeft + w.width;
@@ -654,10 +731,10 @@
      * has to. With nothing worth placing there it runs onNoRoom, which the right-click menu
      * answers with a message (the user aimed at that spot) and the keyboard paste answers by
      * falling back to the ordinary gap search. */
-    function placeAtPointer(x, desiredWidth, place, onNoRoom) {
+    function placeAtPointer(x: number, desiredWidth: number, place: WindowPlacement, onNoRoom?: () => void) {
         const gap = recordAtX(x) ? null : gapAtX(x);
         const available = gap ? round3(gap.end - gap.start) : 0;
-        if (available <= MIN_DIM_M) {
+        if (!gap || available <= MIN_DIM_M) {
             if (onNoRoom) onNoRoom();
             else showMessageDialog('There is no open space at that point on the wall. Move a window or frame out of the way, or right click somewhere with a gap in it.');
             return;
@@ -667,12 +744,12 @@
         placeWithNarrowConfirm(round3(start), round3(width), place, desiredWidth);
     }
 
-    function showCtxMenu(clientX, clientY, worldX) {
+    function showCtxMenu(clientX: number, clientY: number, worldX: number) {
         ctxMenuX = Math.max(0, Math.min(wallLengthM, worldX));
         const onRecord = recordAtX(ctxMenuX);
         if (onRecord) selectWindow(onRecord.id);
 
-        ui.ctxMenu.querySelectorAll('button[data-vrcwe-act]').forEach(btn => {
+        ui.ctxMenu.querySelectorAll<HTMLButtonElement>('button[data-vrcwe-act]').forEach(btn => {
             const act = btn.dataset.vrcweAct;
             if (act === 'copy') btn.disabled = !onRecord;
             else if (act === 'paste') btn.disabled = !!onRecord || !clipboard;
@@ -689,7 +766,7 @@
 
     /* ---------------- shared color picker (build/js/colorPicker.js) ---------------- */
 
-    let colorPickerLoadPromise = null;
+    let colorPickerLoadPromise: Promise<void> | null = null;
 
     function ensureColorPickerLoaded() {
         if (window.VRC_openColorPicker) return Promise.resolve();
@@ -697,7 +774,7 @@
         colorPickerLoadPromise = new Promise((resolve, reject) => {
             const s = document.createElement('script');
             s.src = VRC.constants.SCRIPT_COLOR_PICKER;
-            s.onload = resolve;
+            s.onload = () => resolve();
             s.onerror = reject;
             document.head.appendChild(s);
         });
@@ -706,7 +783,7 @@
 
     function openColorPickerForSelection() {
         ensureColorPickerLoaded().then(() => {
-            window.VRC_openColorPicker({
+            window.VRC_openColorPicker!({
                 fillId: 'vrcweColorFill',
                 opacityId: 'vrcweColorOpacity',
                 swatchId: 'vrcweColorSwatch',
@@ -732,20 +809,21 @@
 
     function buildStage() {
         destroyStage();
-        konvaStage = new Konva.Stage({
+        const editorStage = new Konva.Stage({
             container: ui.canvas,
             width: ui.canvas.clientWidth,
             height: ui.canvas.clientHeight,
             draggable: true,
         });
-        konvaStage.dragDistance(4);
+        konvaStage = editorStage;
+        editorStage.dragDistance(4);
         wallLayer = new Konva.Layer({ listening: false });
         gridLayer = new Konva.Layer({ listening: false });
         itemLayer = new Konva.Layer();
         snapLayer = new Konva.Layer({ listening: false });
         /* Order matters: wallLayer's opaque fill must be added BEFORE gridLayer or it
          * paints over the 1m grid and the dotted segment-boundary guides. */
-        konvaStage.add(wallLayer, gridLayer, itemLayer, snapLayer);
+        editorStage.add(wallLayer, gridLayer, itemLayer, snapLayer);
 
         tr = new Konva.Transformer({
             rotateEnabled: false,
@@ -756,47 +834,48 @@
         itemLayer.add(tr);
         tr.on('transformend', () => drawSnapGuides(null, null));
 
-        konvaStage.on('dragmove', () => { if (konvaStage.isDragging()) drawGrid(); });
+        editorStage.on('dragmove', () => { if (editorStage.isDragging()) drawGrid(); });
 
         /* Bound on the stage rather than a rect, so a right click anywhere in the view is
          * answered; the pointer's own wall-run position is what decides what the menu
          * offers and where an insert lands. */
-        konvaStage.on('contextmenu', (e) => {
+        editorStage.on<MouseEvent>('contextmenu', (e) => {
             e.evt.preventDefault();
-            const pointer = konvaStage.getPointerPosition();
+            const pointer = editorStage.getPointerPosition();
             if (!pointer) return;
-            const world = konvaStage.getAbsoluteTransform().copy().invert().point(pointer);
+            const world = editorStage.getAbsoluteTransform().copy().invert().point(pointer);
             showCtxMenu(e.evt.clientX, e.evt.clientY, world.x);
         });
 
-        konvaStage.on('wheel', (e) => {
+        editorStage.on<WheelEvent>('wheel', (e) => {
             e.evt.preventDefault();
             hideCtxMenu();
-            const oldScale = konvaStage.scaleX();
-            const pointer = konvaStage.getPointerPosition();
+            const oldScale = editorStage.scaleX();
+            const pointer = editorStage.getPointerPosition();
+            if (!pointer) return;
             const factor = Math.pow(1.06, -e.evt.deltaY / 53);
             const newScale = Math.max(MIN_PX_PER_M, Math.min(MAX_PX_PER_M, oldScale * factor));
             const mousePointTo = {
-                x: (pointer.x - konvaStage.x()) / oldScale,
-                y: (pointer.y - konvaStage.y()) / oldScale,
+                x: (pointer.x - editorStage.x()) / oldScale,
+                y: (pointer.y - editorStage.y()) / oldScale,
             };
-            konvaStage.scale({ x: newScale, y: newScale });
-            konvaStage.position({
+            editorStage.scale({ x: newScale, y: newScale });
+            editorStage.position({
                 x: pointer.x - mousePointTo.x * newScale,
                 y: pointer.y - mousePointTo.y * newScale,
             });
             drawGrid();
         });
 
-        konvaStage.on('dragstart', () => hideCtxMenu());
+        editorStage.on('dragstart', () => hideCtxMenu());
 
         /* Where Ctrl+V aims. A keyboard paste has no event of its own to read a position from,
          * so the last place the pointer was seen over the stage stands in for it. */
-        konvaStage.on('mousemove', () => { hoverX = pointerWallX(); });
-        konvaStage.on('mouseleave', () => { hoverX = null; });
+        editorStage.on('mousemove', () => { hoverX = pointerWallX(); });
+        editorStage.on('mouseleave', () => { hoverX = null; });
 
-        konvaStage.on('click tap', (e) => {
-            if (e.target === konvaStage) selectWindow(null);
+        editorStage.on('click tap', (e) => {
+            if (e.target === editorStage) selectWindow(null);
         });
     }
 
@@ -806,7 +885,7 @@
         tr = null;
     }
 
-    function zoomBy(factor) {
+    function zoomBy(factor: number) {
         if (!konvaStage) return;
         const oldScale = konvaStage.scaleX();
         const newScale = Math.max(MIN_PX_PER_M, Math.min(MAX_PX_PER_M, oldScale * factor));
@@ -818,6 +897,7 @@
     }
 
     function fitView() {
+        if (!konvaStage) return;
         const cw = konvaStage.width(), ch = konvaStage.height();
         const pad = 0.15;
         const sFit = Math.min(cw / (wallLengthM * (1 + 2 * pad)), ch / (wallHeightM * (1 + 2 * pad)));
@@ -847,6 +927,7 @@
     /* ---------------- grid / wall outline ---------------- */
 
     function drawGrid() {
+        if (!konvaStage) return;
         gridLayer.destroyChildren();
         wallLayer.destroyChildren();
         const scale = konvaStage.scaleX();
@@ -873,6 +954,8 @@
     /* ---------------- items ---------------- */
 
     function rebuildItems() {
+        if (!konvaStage || !tr) return;
+        const scale = konvaStage.scaleX();
         tr.nodes([]);
         Object.keys(rectNodes).forEach(id => rectNodes[id].destroy());
         rectNodes = {};
@@ -886,7 +969,7 @@
                 fill: fillForType(w),
                 opacity: opacityForType(w),
                 stroke: (w.id === selId) ? SELECT_COLOR : '#333',
-                strokeWidth: ((w.id === selId) ? 2 : 1) / konvaStage.scaleX(),
+                strokeWidth: ((w.id === selId) ? 2 : 1) / scale,
                 strokeScaleEnabled: false,
                 draggable: true,
                 dragBoundFunc: makeDragBoundFunc(w.id),
@@ -936,8 +1019,8 @@
      * whose bottom is permanently pinned to the floor (baseZ=0): it can only slide
      * horizontally. When Snap to Objects is on, a further pass tries to snap the
      * dragged edges to the wall ends / other records' edges within SNAP_PX. */
-    function makeDragBoundFunc(id) {
-        return function (pos) {
+    function makeDragBoundFunc(id: string) {
+        return function (pos: GeometryPoint) {
             const rec = windowsList.find(x => x.id === id);
             if (!rec || !konvaStage) return pos;
             const isDoor = (rec.type === DOOR_TYPE);
@@ -950,7 +1033,7 @@
                 ? (wallHeightM - rec.height)
                 : Math.min(Math.max(m.y, 0), Math.max(0, wallHeightM - rec.height));
 
-            let snappedX = null, snappedY = null;
+            let snappedX: number | null = null, snappedY: number | null = null;
             if (snapEnabled) {
                 const scale = konvaStage.scaleX();
                 const thresholdM = SNAP_PX / scale;
@@ -958,7 +1041,7 @@
                 const xs = collectSnapCandidatesX(id);
                 const leftSnap = nearestSnap(clampedX, xs, thresholdM);
                 const rightSnap = nearestSnap(clampedX + rec.width, xs, thresholdM);
-                let bestX = null, bestXVal = null, bestXD = Infinity;
+                let bestX: number | null = null, bestXVal: number | null = null, bestXD = Infinity;
                 if (leftSnap != null) { const d = Math.abs(leftSnap - clampedX); if (d < bestXD) { bestXD = d; bestX = leftSnap; bestXVal = leftSnap; } }
                 if (rightSnap != null) { const d = Math.abs(rightSnap - (clampedX + rec.width)); if (d < bestXD) { bestXD = d; bestX = rightSnap - rec.width; bestXVal = rightSnap; } }
                 if (bestX != null) {
@@ -970,7 +1053,7 @@
                     const ys = collectSnapCandidatesY(id);
                     const topSnap = nearestSnap(clampedY, ys, thresholdM);
                     const botSnap = nearestSnap(clampedY + rec.height, ys, thresholdM);
-                    let bestY = null, bestYVal = null, bestYD = Infinity;
+                    let bestY: number | null = null, bestYVal: number | null = null, bestYD = Infinity;
                     if (topSnap != null) { const d = Math.abs(topSnap - clampedY); if (d < bestYD) { bestYD = d; bestY = topSnap; bestYVal = topSnap; } }
                     if (botSnap != null) { const d = Math.abs(botSnap - (clampedY + rec.height)); if (d < bestYD) { bestYD = d; bestY = botSnap - rec.height; bestYVal = botSnap; } }
                     if (bestY != null) {
@@ -991,15 +1074,15 @@
      * Doorway the bottom-resize anchors are disabled (see selectWindow), so its
      * bottom edge never appears "moved" and is therefore never snap-eligible, with
      * no extra type-specific branching needed here. */
-    function transformerBoundBoxFunc(oldBox, newBox) {
+    function transformerBoundBoxFunc(oldBox: KonvaTransformerBox, newBox: KonvaTransformerBox) {
         if (!selId || !konvaStage) return newBox;
         const { leftEdge, rightEdge } = neighborBounds(selId);
         const scale = konvaStage.scaleX();
         const stagePos = konvaStage.position();
-        const toMeterX = (px) => (px - stagePos.x) / scale;
-        const toMeterY = (px) => (px - stagePos.y) / scale;
-        const toPxX = (m) => m * scale + stagePos.x;
-        const toPxY = (m) => m * scale + stagePos.y;
+        const toMeterX = (px: number) => (px - stagePos.x) / scale;
+        const toMeterY = (px: number) => (px - stagePos.y) / scale;
+        const toPxX = (m: number) => m * scale + stagePos.x;
+        const toPxY = (m: number) => m * scale + stagePos.y;
 
         let x0 = toMeterX(newBox.x), x1 = toMeterX(newBox.x + newBox.width);
         let y0 = toMeterY(newBox.y), y1 = toMeterY(newBox.y + newBox.height);
@@ -1009,7 +1092,7 @@
         const oldX0 = toMeterX(oldBox.x), oldX1 = toMeterX(oldBox.x + oldBox.width);
         const oldY0 = toMeterY(oldBox.y), oldY1 = toMeterY(oldBox.y + oldBox.height);
 
-        let snapX = null, snapY = null;
+        let snapX: number | null = null, snapY: number | null = null;
         if (snapEnabled) {
             const thresholdM = SNAP_PX / scale;
             const xs = collectSnapCandidatesX(selId);
@@ -1032,7 +1115,7 @@
 
     /* ---------------- selection / side panel ---------------- */
 
-    function selectWindow(id) {
+    function selectWindow(id: string | null) {
         selId = id;
         const rec = windowsList.find(w => w.id === id);
         if (tr) {
@@ -1044,9 +1127,10 @@
                 ? ['top-left', 'top-center', 'top-right', 'middle-left', 'middle-right']
                 : ['top-left', 'top-center', 'top-right', 'middle-left', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right']);
         }
+        const scale = konvaStage?.scaleX() ?? 1;
         Object.keys(rectNodes).forEach(k => {
             rectNodes[k].stroke(k === selId ? SELECT_COLOR : '#333');
-            rectNodes[k].strokeWidth(((k === selId) ? 2 : 1) / konvaStage.scaleX());
+            rectNodes[k].strokeWidth(((k === selId) ? 2 : 1) / scale);
         });
         itemLayer.batchDraw();
         ui.copy.disabled = (selId == null);
@@ -1060,20 +1144,20 @@
         if (!rec) { ui.selDiv.style.display = 'none'; return; }
         ui.selDiv.style.display = '';
         ui.selLabel.textContent = typeLabel(rec.type) + ':';
-        ui.width.value = roundDisplay(rec.width);
-        ui.height.value = roundDisplay(rec.height);
-        ui.baseZ.value = roundDisplay(rec.baseZ);
-        ui.distLeft.value = roundDisplay(rec.distFromLeft);
+        ui.width.value = String(roundDisplay(rec.width));
+        ui.height.value = String(roundDisplay(rec.height));
+        ui.baseZ.value = String(roundDisplay(rec.baseZ));
+        ui.distLeft.value = String(roundDisplay(rec.distFromLeft));
         const isDoor = (rec.type === DOOR_TYPE);
         ui.baseZ.disabled = isDoor;
         ui.baseZLabel.textContent = isDoor ? 'Base Elevation (fixed at floor):' : 'Base Elevation:';
-        if (isDoor) ui.baseZ.value = 0;
+        if (isDoor) ui.baseZ.value = String(0);
 
         const isWindow = (rec.type === 'window');
         ui.colorRow.style.display = isWindow ? 'flex' : 'none';
         if (isWindow) {
             ui.colorFill.value = rec.data_fill || DEFAULT_WINDOW_FILL;
-            ui.colorOpacity.value = (rec.data_opacity != null) ? rec.data_opacity : DEFAULT_WINDOW_OPACITY;
+            ui.colorOpacity.value = String((rec.data_opacity != null) ? rec.data_opacity : DEFAULT_WINDOW_OPACITY);
             if (typeof window.updateFillSwatch === 'function') {
                 window.updateFillSwatch('vrcweColorFill', 'vrcweColorOpacity', 'vrcweColorSwatch');
             }
@@ -1125,7 +1209,7 @@
         commitChange();
     }
 
-    const ARROW_KEYS = {
+    const ARROW_KEYS: Partial<Record<string, { x: number; z: number }>> = {
         ArrowLeft: { x: -1, z: 0 }, ArrowRight: { x: 1, z: 0 },
         ArrowUp: { x: 0, z: 1 }, ArrowDown: { x: 0, z: -1 },
     };
@@ -1136,7 +1220,7 @@
      * neighbouring records horizontally, inside the wall vertically, and an Open Doorway stays
      * on the floor. A run of presses coalesces into one undo entry, the same way the Path
      * Editor's typing does, or holding an arrow down would fill the stack. */
-    function nudgeSelection(dx, dz) {
+    function nudgeSelection(dx: number, dz: number) {
         const rec = windowsList.find(w => w.id === selId);
         if (!rec) return;
 
@@ -1162,7 +1246,7 @@
     const DOOR_DEFAULT_HEIGHT_M = 6.5 * 0.3048;
     const WINDOW_DEFAULT_BASE_Z_M = 2 * 0.3048;
 
-    function defaultSizeFor(type) {
+    function defaultSizeFor(type: WindowOpeningType) {
         if (type === DOOR_TYPE) return { width: 0.9, height: DOOR_DEFAULT_HEIGHT_M, baseZ: 0 };
         return { width: 1, height: 1.5, baseZ: WINDOW_DEFAULT_BASE_Z_M };
     }
@@ -1177,7 +1261,7 @@
      * the "worth asking" threshold, gates the placement behind a Cancel/Continue
      * confirm. `place(start, width)` receives the final start/width in meters once
      * approved. */
-    function fitAndPlace(desiredWidth, place, marginM) {
+    function fitAndPlace(desiredWidth: number, place: WindowPlacement, marginM?: number) {
         const margin = marginM || 0;
 
         if (margin > 0) {
@@ -1202,7 +1286,7 @@
      * that is NARROW BY NATURE (a copied or duplicated 0.3 m window) fits an empty wall
      * perfectly and was still asked about every single time, with a message that reported
      * its own width as the space available. */
-    function placeWithNarrowConfirm(start, width, place, desiredWidth) {
+    function placeWithNarrowConfirm(start: number, width: number, place: WindowPlacement, desiredWidth: number) {
         const narrowed = (desiredWidth != null) && (width < desiredWidth - 1e-6);
         if (narrowed && width < NARROW_CONFIRM_THRESHOLD_M) {
             showConfirmDialog(
@@ -1219,13 +1303,13 @@
     /* atX (meters along the wall's run) is the right-click menu's placement: the item is
      * centred there instead of hunting for the first gap, which is the whole point of that
      * menu. The toolbar buttons pass nothing and keep the original behaviour. */
-    function insertNewWindow(type, atX) {
+    function insertNewWindow(type: WindowOpeningType, atX?: number) {
         const def = defaultSizeFor(type);
         const desired = Math.min(def.width, wallLengthM);
-        const place = (start, width) => {
+        const place: WindowPlacement = (start, width) => {
             const height = Math.min(def.height, wallHeightM - def.baseZ);
             pushUndo();
-            const rec = {
+            const rec: WindowEditorOpening = {
                 id: crypto.randomUUID(),
                 type: type,
                 distFromLeft: round3(start),
@@ -1256,17 +1340,18 @@
     function copySelected() {
         const rec = windowsList.find(w => w.id === selId);
         if (!rec) return;
-        clipboard = JSON.parse(JSON.stringify(rec));
+        clipboard = JSON.parse(JSON.stringify(rec)) as WindowEditorOpening;
         ui.paste.disabled = false;
     }
 
     /* atX places at a point (the right-click menu, or the pointer for Ctrl+V); onNoRoom null
      * means say so rather than look elsewhere, which is what the menu wants. */
-    function pasteClipboard(atX, onNoRoom) {
-        if (!clipboard) return;
-        const place = (start, width) => {
+    function pasteClipboard(atX?: number, onNoRoom?: () => void) {
+        const copied = clipboard;
+        if (!copied) return;
+        const place: WindowPlacement = (start, width) => {
             pushUndo();
-            const rec = JSON.parse(JSON.stringify(clipboard));
+            const rec = JSON.parse(JSON.stringify(copied)) as WindowEditorOpening;
             rec.id = crypto.randomUUID();
             rec.width = round3(width);
             rec.distFromLeft = round3(start);
@@ -1274,8 +1359,8 @@
             selId = rec.id;
             commitChange();
         };
-        if (atX != null) placeAtPointer(atX, clipboard.width, place, onNoRoom);
-        else fitAndPlace(clipboard.width, place);
+        if (atX != null) placeAtPointer(atX, copied.width, place, onNoRoom);
+        else fitAndPlace(copied.width, place);
     }
 
     /* Duplicates the selected record, placing the copy so the gap BEFORE it repeats
@@ -1316,7 +1401,7 @@
 
         placeWithNarrowConfirm(desiredStart, width, (start, w) => {
             pushUndo();
-            const newRec = JSON.parse(JSON.stringify(rec));
+            const newRec = JSON.parse(JSON.stringify(rec)) as WindowEditorOpening;
             newRec.id = crypto.randomUUID();
             newRec.distFromLeft = round3(start);
             newRec.width = round3(w);
@@ -1337,7 +1422,7 @@
     /* ---------------- refresh / open / close ---------------- */
 
     function refreshAll() {
-        ui.wallHeight.value = roundDisplay(wallHeightM);
+        ui.wallHeight.value = String(roundDisplay(wallHeightM));
         drawGrid();
         rebuildItems();
         selectWindow((selId != null && windowsList.some(w => w.id === selId)) ? selId : null);
@@ -1353,11 +1438,11 @@
         notifyChange();
     }
 
-    function buildResult() {
+    function buildResult(): WindowEditorResult {
         return {
             wallHeightM: wallHeightM,
             windows: windowsList.map(w => {
-                const out = {
+                const out: WindowEditorOpening = {
                     id: w.id, type: w.type,
                     distFromLeft: w.distFromLeft, width: w.width, height: w.height, baseZ: w.baseZ,
                 };
@@ -1372,7 +1457,7 @@
 
     /* Fired on a settled change, never on every frame of a drag: the caller's answer to one
      * of these is a whole Workspace Designer export, which is far too much to run per frame. */
-    let notifyTimer = null;
+    let notifyTimer: number | undefined;
 
     function notifyChange() {
         if (!activeOpts || typeof activeOpts.onChange !== 'function') return;
@@ -1394,7 +1479,7 @@
         opts.onClose(result);
     }
 
-    async function open(opts) {
+    async function open(opts: WindowEditorOptions) {
         buildDialog();
         await cssReady;
         activeOpts = opts;
@@ -1405,7 +1490,7 @@
 
         wallLengthM = Math.max(0.1, Number(opts.wallLengthM) || 6);
         wallHeightM = Math.max(0.1, Number(opts.wallHeightM) || 3);
-        windowsList = Array.isArray(opts.windows) ? JSON.parse(JSON.stringify(opts.windows)) : [];
+        windowsList = Array.isArray(opts.windows) ? JSON.parse(JSON.stringify(opts.windows)) as WindowEditorOpening[] : [];
         /* Defensive repair: force any Open Doorway's baseZ back to the floor, in case
          * it was saved with a stale non-zero value from before this was enforced. */
         windowsList.forEach(w => { if (w.type === DOOR_TYPE) w.baseZ = 0; });

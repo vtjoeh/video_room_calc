@@ -1865,10 +1865,10 @@ encoding" for the full format table and worked examples.
   `roomObj2.items` before the groups/customItems restore blocks (same
   ordering rule as every other `data.vrc.*` metadata block).
 
-### Window Editor (`js/windowEditor/`)
+### Window Editor
 
 Lazy-loaded mini-app for editing `data_customWindows`, architecturally
-identical to the Path Editor (`js/pathEditor/`): a `<dialog>`-based
+identical to the Path Editor: a `<dialog>`-based
 modal with its own Konva stage, `window.VRC.windowEditor = { open(opts)
 }`, loaded via `loadScriptOnce(VRC.constants.SCRIPT_WINDOW_EDITOR)`
 from `openWindowEditor()` in `js/input/shapeTools.js` (mirrors
@@ -2168,8 +2168,9 @@ entry and renders above the editor's own content. `position: fixed`
 positioning (`positionPopover()`, viewport-relative) is unaffected by
 which DOM subtree the popover lives in, confirmed live.
 
-`js/windowEditor/windowEditor.js` and `.css` are both in `src/sw.ts`
-`PRECACHE_ASSETS` (mirrors the Path Editor entries).
+`src/js/windowEditor/windowEditor.ts` compiles to
+`build/js/windowEditor/windowEditor.js`. The compiled script and
+`js/windowEditor/windowEditor.css` are both in `PRECACHE_ASSETS`.
 
 **Insert leaves a 1 ft gap to the left, if available.** `fitAndPlace()`
 takes an optional `marginM`; `insertNewWindow()` (backing all three

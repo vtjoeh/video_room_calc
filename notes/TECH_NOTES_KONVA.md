@@ -489,7 +489,8 @@ worth knowing if clip-based UI features get added.
 
 ## 21. Stage zoom & pan affect coordinate math
 
-The Path Editor manages its own stage in `src/js/pathEditor/pathEditor.ts`.
+The Path Editor and Window Editor manage their own stages in
+`src/js/pathEditor/pathEditor.ts` and `src/js/windowEditor/windowEditor.ts`.
 
 `src/js/input/canvasPointer.ts` owns stage pointer events, zoom, and pan.
 

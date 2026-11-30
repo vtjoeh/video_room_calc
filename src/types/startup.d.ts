@@ -42,12 +42,19 @@ interface KonvaCanvasEvent<T extends Event = Event> {
     cancelBubble?: boolean;
 }
 
+interface KonvaTransformLike {
+    copy(): KonvaTransformLike;
+    invert(): KonvaTransformLike;
+    point(point: GeometryPoint): GeometryPoint;
+}
+
 interface KonvaDrawNode extends InventoryCanvasNode {
     draw(): this;
     findAncestor(selector: string, includeSelf?: boolean, stopNode?: KonvaDrawNode): KonvaDrawNode | undefined;
     setAttrs(attrs: KonvaNodeOptions): this;
     dragDistance(distance: number): this;
     scale(point: GeometryPoint): this;
+    position(): GeometryPoint;
     position(point: GeometryPoint): this;
     getLayer(): KonvaLayerLike | null;
     scaleX(): number;
@@ -66,7 +73,7 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     name(): string;
     name(value: string): this;
     clone(): this;
-    getAbsoluteTransform(top?: KonvaStageLike): { point(point: GeometryPoint): GeometryPoint };
+    getAbsoluteTransform(top?: KonvaStageLike): KonvaTransformLike;
     destroy(): void;
     on<T extends Event = Event>(event: string, listener: (event: KonvaCanvasEvent<T>) => void): this;
     show(): this;
@@ -122,7 +129,6 @@ interface KonvaCircleLike extends KonvaDrawNode {
 interface KonvaLineLike extends KonvaDrawNode {
     points(points: number[]): this;
     points(): number[];
-    getAbsoluteTransform(): { point(point: GeometryPoint): GeometryPoint };
 }
 
 interface KonvaGroupLike extends KonvaDrawNode, KonvaContainerLike {
