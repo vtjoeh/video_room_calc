@@ -16,6 +16,13 @@ const CACHE_VERSION = APP_VERSION +
     ((typeof BUILD_VERSION !== 'undefined' && BUILD_VERSION) ? `-${BUILD_VERSION}` : '');
 const CACHE_NAME = `vrc-pwa-${CACHE_VERSION}`;
 
+const LEGACY_LAZY_ASSETS = [
+  './js/dxfWriter.js',
+  './js/dxfBlockLibrary.js',
+  './js/pathEditor/pathEditor.js',
+  './js/windowEditor/windowEditor.js'
+];
+
 const PRECACHE_ASSETS = [
   './',
   './RoomCalculator.html',
@@ -195,18 +202,19 @@ worker.addEventListener('install', (event) => {
 });
 
 worker.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName.startsWith('vrc-pwa-') && cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
-  );
-  worker.clients.claim();
+  event.waitUntil((async () => {
+    const oldCaches = (await caches.keys()).filter(name => name.startsWith('vrc-pwa-') && name !== CACHE_NAME);
+    if (oldCaches.length > 0) {
+      // An open tab can still request these URLs after the new worker takes over.
+      const cache = await caches.open(CACHE_NAME);
+      await Promise.all(LEGACY_LAZY_ASSETS.map(async url => {
+        const response = await caches.match(url);
+        if (response) await cache.put(url, response);
+      }));
+      await Promise.all(oldCaches.map(name => caches.delete(name)));
+    }
+    await worker.clients.claim();
+  })());
 });
 
 worker.addEventListener('fetch', (event) => {

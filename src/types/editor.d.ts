@@ -262,6 +262,7 @@ interface VrcNamespace {
         shareableUrlValues?: VrcShareableUrlValuesApi;
         workspaceDesignerRoomMetadata?: WorkspaceDesignerRoomMetadataApi;
         workspaceDesignerImport?: {
+            validateDocument(document: unknown): void;
             convertDocument(document: unknown, sourceRoom: CanvasSyncRoomState, context: WorkspaceDesignerImportContext): WorkspaceDesignerImportedRoom;
             convertItem(item: WorkspaceDesignerIncomingObject, deviceId: string, sourceRoom: CanvasSyncRoomState, workspace: WorkspaceDesignerIncomingRoom, context: WorkspaceDesignerImportContext): WorkspaceDesignerItemImportResult | undefined;
             resolveImportedGroupIds(room: RoomObject, vrcData?: Record<string, unknown>): void;

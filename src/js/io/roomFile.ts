@@ -70,13 +70,13 @@ function setupDragAndDropImport() {
 function importJson(jsonFile: UploadedJsonRecord): void {
     let jsonFileType: 'vrc' | 'workspaceDesigner' | false = false;
     console.info('uploading file....');
-    roomObj.roomId = createRoomId();
+    const fileUpload = getElementById('fileUpload', (element): element is HTMLInputElement => element instanceof HTMLInputElement);
+    if (fileUpload) fileUpload.value = '';
 
     /* VRC Custom Item Library file — checked FIRST (top-level `vrcCustomItems` is the narrowest discriminator). Its handler doesn't reset the room, swap roomObj, or open the loading modal; it just adds template(s) and (single-record) drops one instance. Routing here avoids the loading-modal flicker. */
     if (Array.isArray(jsonFile.vrcCustomItems)) {
+        roomObj.roomId = createRoomId();
         importCustomItemsFile(jsonFile);
-        const fileUpload = getElementById('fileUpload', (element): element is HTMLInputElement => element instanceof HTMLInputElement);
-        if (fileUpload) fileUpload.value = '';
         return;
     }
 
@@ -87,6 +87,12 @@ function importJson(jsonFile: UploadedJsonRecord): void {
         }
     }
     else if ('customObjects' in jsonFile) {
+        try {
+            workspaceDesignerImport!.validateDocument(jsonFile);
+        } catch (error) {
+            alert(error instanceof Error ? error.message : String(error));
+            return;
+        }
         jsonFileType = 'workspaceDesigner';
     }
     else {
@@ -94,6 +100,7 @@ function importJson(jsonFile: UploadedJsonRecord): void {
         console.info('Import Workspace Designer: Room paramter missing from JSON file')
     }
 
+    roomObj.roomId = createRoomId();
     zoomInOut('reset');
 
     getElementById('dialogLoadingTemplate', (element): element is HTMLDialogElement => element instanceof HTMLDialogElement)?.showModal();
@@ -225,9 +232,6 @@ function importJson(jsonFile: UploadedJsonRecord): void {
         console.info('Import: JSON file upload, improper format');
         alert('Unable to import. Improper JSON format.');
     }
-
-    const fileUpload = getElementById('fileUpload', (element): element is HTMLInputElement => element instanceof HTMLInputElement);
-    if (fileUpload) fileUpload.value = '';
 }
 
 /* Route raw uploaded file text to the right importer (JSON, xConfig, or alert). JSON.parse first (xConfig isn't valid JSON). Shared by the picker and drag-and-drop. */

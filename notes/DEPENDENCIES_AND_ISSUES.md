@@ -74,8 +74,11 @@ does a byte-for-byte comparison of the SW's main script **plus every
 file it pulls in via `importScripts()`**, so a changed `version.js`
 alone is picked up as a new service worker on the next check (page
 load, `registration.update()` call, or the browser's background
-~24h check). The new worker's `activate` handler deletes every old
-`vrc-pwa-*` cache, so stale entries never accumulate.
+~24h check). During activation the worker copies any cached scripts at the
+previous Path Editor, Window Editor, and DXF URLs into the new cache before
+deleting the old `vrc-pwa-*` caches. A tab open during the TypeScript rollout
+can still load those scripts offline. A reloaded tab uses the new build and
+its compiled script URLs.
 
 Before this fix (`CACHE_VERSION` was a hardcoded `'v1'` that no commit
 ever bumped since PWA support was added), the browser had **no signal

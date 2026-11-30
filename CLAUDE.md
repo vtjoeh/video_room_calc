@@ -10,7 +10,7 @@ file is the full developer reference behind them.
 The **Video Room Calculator** is a web-based tool for designing Cisco video collaboration room layouts. It provides a 2D canvas for placing equipment (cameras, microphones, displays, tables, chairs) and integrates with Cisco's Workspace Designer for 3D visualization.
 
 **Author:** Joe Hughes (Cisco)
-**Version:** v0.1.631
+**Version:** See `js/version.js`
 **License:** MIT NON-AI
 
 ---
@@ -42,39 +42,30 @@ video_room_calculator/
 │   ├── KEYBOARD_SHORTCUTS.md       # Canonical keyboard shortcut list
 │   └── DEPENDENCIES_AND_ISSUES.md  # Vendored third-party deps + common issues cheat sheet
 ├── js/
-│   ├── version.js           # APP_VERSION + BUILD_VERSION single source of truth (loaded first; also read by sw.js via importScripts — bumping EITHER forces the PWA cache refresh; bump BUILD_VERSION alone for small pushes that keep the visible version)
-│   ├── konva.min.js         # Canvas rendering library (third party, minified)
-│   ├── constants.ts         # Global constants + window.VRC namespace bootstrap (loaded first)
-│   ├── items/              # Design object definitions by type, Equipment rules, and images
-│   │   ├── workspaceKey.js  # Workspace Designer object map (Phase 2 extract; window.VRC.workspaceKey)
-│   │   └── certifiedDisplays.js # Certified-display catalogue (window.VRC.certifiedDisplays; APPEND-ONLY — see "Certified Display item" below)
-│   ├── util/
-│   │   └── units.ts         # convertToUnit / convertToMeters / convertMetersFeet (compiled to build/js/util/units.js)
-│   ├── migrations/
-│   │   ├── ceilingKitMounts.ts # Legacy ceiling-kit mount normalization (compiled to build/js/migrations/ceilingKitMounts.js)
-│   │   └── legacyItemsShape.ts # Legacy bucketed items migration (compiled and lazy-loaded)
-│   ├── src/js/state/undoApply.ts # VRC.undoApply diff helpers for incremental undo/redo restore (Konva-free; see "Incremental undo/redo restore" below)
-│   ├── idbStorage.js        # IndexedDB wrapper (undo/redo + bg image library + VRC Custom Item Library)
-│   ├── io/
-│   │   ├── workspaceDesignerImport.js # WD document to staged VRC room conversion (window.VRC.io.workspaceDesignerImport)
-│   │   ├── shareableUrlValues.ts # ?x= point, room-part wall, RGB, and custom-window value codecs (window.VRC.io.shareableUrlValues)
-│   │   ├── shareableUrl.ts # ?x= token parser, room header, item, room surface, and L/H/J block encoders (compiled to build/js/io/shareableUrl.js)
-│   │   ├── shareableUrlState.js # ?x= room and per-item mapping plus Group and Custom Item membership reconciliation (window.VRC.io.shareableUrlState)
-│   │   ├── workspaceDesignerRoomMetadata.ts # VRC-only WD room metadata serialization
-│   │   └── workspaceDesignerExport.js # WD text, display, table, furniture, and wall object encoding (window.VRC.io.workspaceDesignerExport)
-│   ├── state/
-│   │   ├── customWindowWalls.js # Custom Window Wall segment geometry and export pruning (window.VRC.state.customWindowWalls)
-│   │   ├── customItemLibrary.ts # Custom Item record naming, geometry and room-to-meter serialization
-│   │   ├── roomItems.ts # Flat roomObj.items category reads, bucketing and deduplication
-│   │   └── layers.ts # VRC layer defaults, lookups, visibility decisions, and URL numbering
-│   ├── render/
-│   │   ├── customItemThumbnail.js # Konva thumbnail rendering for Custom Item library records
-│   │   └── customItemMenu.js # Named record filtering, newest-first ordering, and library menu population
-│   ├── src/main.ts          # Restore saved state and start the app (build/main.js)
-│   ├── app/runtime.js       # Shared editor state and synchronous startup wiring
-│   ├── templates.js         # Pre-built room templates             (eager-loaded so the New Room dialog opens with tiles populated)
-│   ├── qrcode.js            # QR code generation                   (lazy-loaded — first QR render)
-│   └── src/js/ui/dropdownOverride.ts   # Dropdown UI for RoomOS     (lazy-loaded — RoomOS only)
+│   ├── version.js           # Shared app and build stamps
+│   ├── konva.min.js         # Vendored canvas rendering library
+│   ├── purify.min.js        # Vendored HTML and SVG sanitizer
+│   ├── qrcode.js            # Vendored QR code generator
+│   └── items/images/        # Design object artwork
+├── src/
+│   ├── main.ts              # Restore saved state and start the app
+│   ├── sw.ts                # Service worker and precache
+│   ├── types/               # Shared domain and browser declarations
+│   └── js/
+│       ├── app/runtime.ts   # Shared editor state and startup wiring
+│       ├── constants.ts     # Shared script paths, query keys, and VRC namespace
+│       ├── idbStorage.ts     # IndexedDB wrapper
+│       ├── input/           # Pointer, keyboard, snapping, and drawing tools
+│       ├── io/              # File, shareable URL, and Workspace Designer workflows
+│       ├── items/           # Catalog definitions and Equipment rules
+│       ├── migrations/      # Compatibility with saved designs
+│       ├── render/          # Konva canvas, coverage, and thumbnails
+│       ├── state/           # Items, layers, bundles, history, and clipboard
+│       ├── templates.ts     # Eager room template data
+│       ├── ui/              # Editor panels, menus, and dialogs
+│       └── util/            # Shared geometry, units, and browser helpers
+├── sw.js                   # Stable root service worker loader
+├── build/                  # Generated classic scripts
 ├── scripts/                 # Optional helper tools, never deployed (prepare-deployment.py)
 ├── data/                    # Device specifications
 │   ├── README.md            # Documentation for data files
@@ -98,10 +89,13 @@ The app is hosted as static files. TypeScript sources under `src/` compile to
 classic browser scripts under `build/` with `npm run build`; run
 `npm run typecheck` for strict checking and `npm test` for fixtures before
 serving `RoomCalculator.html`. The root `sw.js` loader retains the service
-worker scope and runs the compiled `build/sw.js` from `src/sw.ts`.
+worker scope and runs the compiled `build/sw.js` from `src/sw.ts`. During the
+migration rollout the worker retains cached Path Editor, Window Editor, and
+DXF scripts for tabs that still request their previous URLs.
 
 See [notes/MODULE_MAP.md](notes/MODULE_MAP.md) for the script order and module owners.
-Workspace Designer import stages a room snapshot in `src/js/io/workspaceDesignerImport.ts`.
+Workspace Designer import checks position and rotation before resetting the
+active room and stages the imported snapshot in `src/js/io/workspaceDesignerImport.ts`.
 `src/js/io/workspaceDesignerBridge.ts` applies the result and owns preview messaging.
 Workspace Designer primitive and child encoders live in
 `src/js/io/workspaceDesignerExport.ts` and `src/js/io/workspaceDesignerExportChildren.ts`.
@@ -113,9 +107,8 @@ before `src/js/app/runtime.ts` attaches to the shared `window.VRC` namespace
 (per the convention in `notes/TECH_NOTES.md`); `src/js/app/runtime.ts` then aliases
 the public names back into local `const` bindings near the top of the
 file so existing call sites stay unchanged. See the IIFE pattern note in
-`src/js/items/workspaceKey.ts`. `templates.js` is plain data (`const templates
-= [...]`) and carries no `VRC` surface — it is eager-loaded so the New
-Room dialog can render its tiles synchronously the first time it opens.
+`src/js/items/workspaceKey.ts`. The compiled script from `src/js/templates.ts`
+loads eagerly so the New Room dialog can render its tiles synchronously.
 
 The lazy-loaded scripts (`qrcode.js`, `build/js/ui/dropdownOverride.js`,
 `build/js/dxfWriter.js`, `build/js/dxfBlockLibrary.js`, `build/js/migrations/legacyItemsShape.js`) are
@@ -132,7 +125,7 @@ before doing structural changes. `notes/GIT_WORKFLOW.md` describes the
 
 | Technology | Purpose |
 |------------|---------|
-| **Vanilla JavaScript** | Core application logic |
+| **TypeScript** | Core application logic compiled to classic browser scripts |
 | **Konva.js** | HTML5 Canvas rendering, drag-and-drop, transformations |
 | **DOMPurify** | HTML/SVG sanitization (vendored at `js/purify.min.js`, not a CDN) |
 | **CSS3** | Styling, responsive design, animations |
@@ -4435,7 +4428,7 @@ coordinate transform, and instructions for adding a new device block.
 
 Pre-built room templates surface in the **Templates** tab of
 `#newRoomDialog`. Each template is a single encoded `?x=…` URL fed
-to `loadTemplate(url)`. Definitions live in `js/templates.js`
+to `loadTemplate(url)`. Definitions live in `src/js/templates.ts`
 (eager-loaded with the other scripts in `RoomCalculator.html`).
 `ensureTemplatesPopulated()` is called synchronously from the top of
 `onLoad()`, so the dialog's tiles are in the DOM before the no-URL-
@@ -4499,7 +4492,7 @@ Comment and wording rules are in `AGENTS.md` under "Every change".
 - **Change UI layout:** Edit HTML structure and CSS
 - **Modify coverage visualization:** Look for `*Coverage` / `overlayLabels` Konva.Groups (`cameraCoverage`, `microphoneCoverage`, `speakerCoverage`, `displayDistanceCoverage`, `overlayLabels`)
 - **Change toolbar:** Edit `#controlButtons` in HTML
-- **Add new template:** Add to `templates.js`
+- **Add new template:** Add to `src/js/templates.ts`
 
 ### Testing:
 
@@ -4550,7 +4543,7 @@ script loading and `notes/MODULE_MAP.md` for the startup shims.
 | App behavior and module ownership | `notes/MODULE_MAP.md` |
 | Visual styling | `style.css` |
 | Page structure | `RoomCalculator.html` |
-| Room templates | `js/templates.js` |
+| Room templates | `src/js/templates.ts` |
 | Design object images | `js/items/images/` |
 | Icons | `assets/momentum-icons.css` |
 

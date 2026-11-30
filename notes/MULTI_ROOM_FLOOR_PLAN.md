@@ -468,7 +468,7 @@ stay on-stage.
 
 Round 17's scale-only guard was **incomplete**. The actual trigger is
 the stage **pan position**, not the zoom scale. `repositionStage()`
-([canvasPointer.js](../js/input/canvasPointer.js), bound to the scroll-container's
+([canvasPointer.ts](../src/js/input/canvasPointer.ts), bound to the scroll-container's
 `'scroll'` event) sets `stage.x(-scrollLeft)` / `stage.y(-scrollTop)`
 every time the canvas scrolls. When the user toolbar-zooms (zoomValue >
 100) and **scrolls** to bring a Room Part into view before

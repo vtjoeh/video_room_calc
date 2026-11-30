@@ -9,11 +9,13 @@ the always-applied workspace rules. Open it on demand when working on
 WD export/import code or debugging a round-trip.
 
 WD import mapping and staged room construction live in
-`src/js/io/workspaceDesignerImport.ts`. The converter validates the incoming
-JSON and keeps unrecognized object attributes for export. `importWorkspaceDesignerFile()` in
-`src/js/io/workspaceDesignerBridge.ts` owns the import workflow: it resets and prepares live room
-state, applies the returned draft and UI flags, restores the previous unit,
-and redraws. The export workflow lives in
+`src/js/io/workspaceDesignerImport.ts`. The converter checks that position and
+rotation have three finite numeric components and keeps unrecognized object
+attributes for export. Omitted transforms default to zero. A line takes its
+position from its first point. The file importer checks these fields before
+resetting the active room. `importWorkspaceDesignerFile()` in
+`src/js/io/workspaceDesignerBridge.ts` prepares the room, applies the returned
+draft and UI flags, restores the previous unit, and redraws. The export workflow lives in
 `src/js/io/workspaceDesignerRoomExport.ts`. See
 `notes/MODULE_MAP.md` for the extraction status.
 
@@ -371,8 +373,8 @@ all-elevated assembly (ceiling fan) actually shifts. (2) `x` / `y` /
 | Concern | Location |
 |---------|----------|
 | Button HTML | `#customItemEditCopyAsParentBtn` in `RoomCalculator.html` |
-| Visibility wire-up | `openEditCustomItemDialog()` in `js/ui/customItems.js` |
-| Conversion handler | `copyCustomItemAsParentTemplate(baseId)` in `js/ui/customItems.js` |
+| Visibility wire-up | `openEditCustomItemDialog()` in [`src/js/ui/customItems.ts`](../src/js/ui/customItems.ts) |
+| Conversion handler | `copyCustomItemAsParentTemplate(baseId)` in [`src/js/ui/customItems.ts`](../src/js/ui/customItems.ts) |
 
 ### Coverage / canvas behaviour
 
@@ -589,16 +591,15 @@ and the import branches are gated on `deviceType.colors` vs
 ## Box vs. Stage Floor Disambiguation
 
 Both `workspaceKey.box` and `workspaceKey.stageFloor` map to WD
-`objectType: 'box'`, so the import scoring loop (`src/js/io/workspaceDesignerImport.ts`
-around line 28412) gives both candidates the same +200 from the
+`objectType: 'box'`, so the scoring loop in `workspaceDesignerImport.convertDocument()`
+gives both candidates the same +200 from the
 `objectType` match. The tie is broken by `workspaceKey.stageFloor`'s
 `idRegex` field, which adds another +100 when the WD item's id
 matches one of three patterns:
 
 - `^stage$` — legacy WD-authored "stage" floor
 - `^step-` — legacy WD-authored riser steps (`step-1`, `step-bigStep`, …)
-- `^stageFloor~` — VRC-emitted export prefix (see export prefix logic
-  in `workspaceObjWallPush()`'s caller around line 30119)
+- `^stageFloor~` is the VRC export prefix added by `exportRoomObjToWorkspace()`.
 
 Without the `^stageFloor~` alternative, every VRC-exported Stage Floor
 tied with `workspaceKey.box` at 200 and lost the tie-break because

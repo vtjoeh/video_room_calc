@@ -53,7 +53,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/app/diagnostics.ts`](../src/js/app/diagnostics.ts) | Typed performance overlay and session diagnostics. Compiles to `build/js/app/diagnostics.js`. |
 | [`src/js/app/runtime.ts`](../src/js/app/runtime.ts) | Initialize shared editor state and wire browser and Konva handlers. Compiles to `build/js/app/runtime.js`. |
 | [`src/main.ts`](../src/main.ts) | Restore history and preferences, load the room, and register the service worker. |
-| [`src/sw.ts`](../src/sw.ts) | Precache the app and serve cached assets through the root `sw.js` loader. |
+| [`src/sw.ts`](../src/sw.ts) | Precache the app, retain cached legacy lazy scripts during a rollout, and serve cached assets through the root `sw.js` loader. |
 
 ### Design objects
 
@@ -178,9 +178,10 @@ sourceRoom, context)` clones the prepared source room and returns:
 - `showDualRoomVisionNotice`: whether to schedule the existing delayed notice.
 
 `sourceRoom` is the reset room after the app has prepared it in meters. The
-converter does not replace the live `roomObj`. The app applies the returned
-draft after the existing delay, restores feet when needed, then performs the
-same background image, deduplication, ordering, and draw steps.
+file importer checks position and rotation before it prepares that room.
+Malformed transforms leave the live room intact. The app applies a valid draft
+after the existing delay, restores feet when needed, then performs the same
+background image, deduplication, ordering, and draw steps.
 
 The import conversion rules remain in `notes/WORKSPACE_DESIGNER.md`. In
 particular, preserve the x/z/y coordinate mapping, meter conversion, flipped
@@ -190,7 +191,8 @@ reconstruction, and unknown WD attribute preservation.
 ## Eager script order
 
 The page's script tags are the source of truth. Keep `src/sw.ts` precache entries
-in sync when adding or moving an eager script.
+in sync when adding or moving an eager script. The page head loads
+`build/js/theme.js` and then `js/purify.min.js` before the scripts below.
 
 1. `js/version.js`
 2. `js/konva.min.js`

@@ -110,6 +110,32 @@ window.VRC.io.workspaceDesignerImport = (function () {
         return Array.isArray(value) ? value : [];
     }
 
+    function readTransform(item: WorkspaceDesignerIncomingObject, field: 'position' | 'rotation'): [number, number, number] {
+        let value: unknown;
+        if (field === 'position' && item.objectType === 'line') {
+            value = readVector(item.points)[0];
+        } else if (field in item) {
+            value = item[field];
+        } else {
+            return [0, 0, 0];
+        }
+
+        const vector = readVector(value);
+        const [x, y, z] = vector;
+        if (vector.length === 3 && typeof x === 'number' && typeof y === 'number' && typeof z === 'number'
+            && vector.every(Number.isFinite)) {
+            return [x, y, z];
+        }
+        throw new Error(`Workspace Designer object "${item.id}" has an invalid ${field}. Expected three finite numbers.`);
+    }
+
+    function validateDocument(value: unknown): void {
+        for (const item of readRoom(value).customObjects) {
+            readTransform(item, 'position');
+            readTransform(item, 'rotation');
+        }
+    }
+
     function assignRoomBackground(room: RoomObject, value: unknown): void {
         const record = readRecord(value);
         if (!record) return;
@@ -209,9 +235,6 @@ window.VRC.io.workspaceDesignerImport = (function () {
     function convertItem(wdItemIn: WorkspaceDesignerIncomingObject, data_deviceid: string, roomObj2: CanvasSyncRoomState, workspaceObj: WorkspaceDesignerIncomingRoom, context: WorkspaceDesignerImportContext): WorkspaceDesignerItemImportResult | undefined {
         let regexSecondary = /^secondary(_|-).*/i;
 
-        if (wdItemIn.objectType === 'line') {
-            wdItemIn.position = readVector(wdItemIn.points)[0];
-        }
         if (regexSecondary.test(wdItemIn.id)) {
             console.info('Workspace Designer import, ignore secondary item:', data_deviceid, wdItemIn.id)
             return;
@@ -227,8 +250,9 @@ window.VRC.io.workspaceDesignerImport = (function () {
             return;
         }
 
+        const position = readTransform(wdItemIn, 'position');
+        const rotation = readTransform(wdItemIn, 'rotation');
         const wdItem: Record<string, unknown> = structuredClone(wdItemIn); /* make a structured clone of the wdItem, delete each object key as processed */
-        const originalPosition = wdItem.position;
         let wdKey = context.catalogs.workspaceKey[data_deviceid];
         let deviceType = context.catalogs.deviceTypes[data_deviceid];
         let family = deviceType.family || 'default'; /* default, resizeItem (tables), wallBox */
@@ -315,15 +339,6 @@ window.VRC.io.workspaceDesignerImport = (function () {
             if (!wdItem.height) wdItem.height = 1;
         }
 
-        /* items will need a position, add one if not found */
-        if (!('position' in wdItem)) {
-            wdItem.position = [0, 0, 0];
-        }
-
-        if (!('rotation' in wdItem)) {
-            wdItem.rotation = [0, 0, 0];
-        }
-
         if (data_deviceid === 'wallGlass' && !('opacity' in wdItem)) {
             wdItem.opacity = null;
         }
@@ -340,9 +355,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
                 }
                 else if (scale[0] === 1 && scale[1] === -1 && scale[2] === 1) {
                     item.data_mount = { index: 1, value: 'flipped' };
-                    const vector = readVector(wdItem.position);
-                    vector[1] = Number(vector[1]) - Number(context.catalogs.deviceTypes[item.data_deviceid].height) / 1000;
-                    wdItem.position = vector;
+                    position[1] -= Number(deviceType.height) / 1000;
                     workspaceObj.customObjects.forEach(wkspaceItem => {
                         let secondaryPoleId = "secondary-flippedPoleMount-" + item.id;
                         if (wkspaceItem.id.startsWith("secondary-flippedPoleMount-") && wkspaceItem.id.includes(item.id)) {
@@ -356,8 +369,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
         }
 
         /* process rotation key/value pair */
-        if ('rotation' in wdItem) {
-            const rotation = readVector(wdItem.rotation).map(Number);
+        {
             let data_slant = 0;
             let data_tilt = 0;
 
@@ -391,9 +403,6 @@ window.VRC.io.workspaceDesignerImport = (function () {
             }
 
             delete wdItem.rotation;
-        }
-        else {
-            console.info('***Warning: No rotation key/value found Workspace Designer on import. wdItem: ', JSON.stringify('wdItem'))
         }
 
         /* get VRC width & height */
@@ -478,8 +487,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
         }
 
         /* process position key/value pair */
-        if ('position' in wdItem) {
-            const position = readVector(originalPosition ?? wdItem.position).map(Number);
+        {
             let x, y, z;
 
             if (family === 'default' || data_deviceid === 'wdText') { /* default is not tables or walls; wdText carries text-origin position, no center math */
@@ -563,9 +571,6 @@ window.VRC.io.workspaceDesignerImport = (function () {
             }
 
             delete wdItem.position;
-
-        } else {
-            console.info('***Warning: No position key/value found Workspace Designer on import. wdItem: ', JSON.stringify('wdItem'))
         }
 
         /* size is display */
@@ -936,7 +941,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
                 console.info('Import Workspace Designer: adding ceiling');
                 roomObj2.workspace.addCeiling = true;
                 if ('position' in wdItem) {
-                    roomObj2.room.roomHeight = readMeasurement(readVector(wdItem.position)[1]);
+                    roomObj2.room.roomHeight = readTransform(wdItem, 'position')[1];
                     if ('scale' in wdItem) {
                         roomObj2.room.roomHeight = Number(roomObj2.room.roomHeight) - Number(readVector(wdItem.scale)[1]) / 2;
                     }
@@ -1432,6 +1437,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
         };
     }
     return {
+        validateDocument,
         resolveImportedGroupIds,
         groupsFromWorkspaceDesigner,
         wdMeetingPlatformToSoftware,

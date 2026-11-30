@@ -419,7 +419,7 @@ auto-synced link in the session stays compact.
 > The URL is still correct and the common case (repeated ungrouped
 > items) is fully optimized; clicking the button self-heals to optimal.
 >
-> **Stored template URLs** (`js/templates.js`) are intentionally left in
+> **Stored template URLs** (`src/js/templates.ts`) are intentionally left in
 > old full-form — they auto-optimize on load via path #1, so there's no
 > need to pre-compress the source strings.
 
