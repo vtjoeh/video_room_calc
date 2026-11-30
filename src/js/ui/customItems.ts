@@ -1,24 +1,34 @@
 /* Custom Item editing, library persistence and insertion. */
 
-/* ---- CustomItem helper functions (parallel to Groups; Group wins selection on overlap) ---- */
-function getCustomItemById(customItemId) {
-    if (!roomObj.customItems) return null;
-    return roomObj.customItems.find(c => c.customitemid === customItemId) || null;
+interface CustomItemImportRecord extends Record<string, unknown> {
+    customItemBaseId: string;
+    width: number;
+    height: number;
 }
 
-function ensureCustomItems(obj) {
+type CustomItemValidation = { valid: true; record: CustomItemImportRecord } | { valid: false; error: string };
+type CustomItemImportResult = { name: string; customItemBaseId?: string };
+type CustomItemImportFailure = { name: string; reason: string };
+
+/* ---- CustomItem helper functions (parallel to Groups; Group wins selection on overlap) ---- */
+function getCustomItemById(customItemId: string | null | undefined) {
+    if (!customItemId || !roomObj.customItems) return null;
+    return currentCanvasRoomState().customItems.find(c => c.customitemid === customItemId) || null;
+}
+
+function ensureCustomItems(obj?: RoomObject) {
     const target = obj || roomObj;
     VRC.state.customItemLibrary.ensureCustomItems(target);
 }
 
 /* Backfill customItemBaseId on any customItem lacking one. Idempotent. */
-function ensureCustomItemBaseIds(obj) {
+function ensureCustomItemBaseIds(obj?: RoomObject) {
     const target = obj || roomObj;
     return VRC.state.customItemLibrary.ensureCustomItemBaseIds(target, () => crypto.randomUUID());
 }
 
 /* Remove the sidebar tile and surface the empty-state banner when the grid becomes empty. */
-function unmarkCustomItemInLibrary(customItemBaseId) {
+function unmarkCustomItemInLibrary(customItemBaseId: string) {
     if (!customItemBaseId) return;
     VRC.state.customItemLibrary.unmarkInLibrary(customItemBaseId, updateExportCustomItemsButtonState);
 
@@ -34,8 +44,8 @@ function unmarkCustomItemInLibrary(customItemBaseId) {
 }
 
 /* Build + persist customItem to IDB Library. Resolves to baseId or null. */
-function createCustomItemMenuImage(record) {
-    return VRC.render.customItemThumbnail.create(record, {
+function createCustomItemMenuImage(record: ThumbnailRecord) {
+    return VRC.render.customItemThumbnail!.create(record, {
         Konva: Konva,
         document: document,
         Image: Image,
@@ -46,9 +56,10 @@ function createCustomItemMenuImage(record) {
     });
 }
 
-function persistCustomItemToLibrary(customItem) {
+function persistCustomItemToLibrary(customItem: BundleEntityRecord) {
     if (!customItem || !customItem.customItemBaseId) return Promise.resolve(null);
-    if (!window.idbStore || typeof window.idbStore.customItemPut !== 'function') {
+    const store = window.idbStore;
+    if (!store || typeof store.customItemPut !== 'function') {
         return Promise.resolve(null);
     }
 
@@ -61,7 +72,7 @@ function persistCustomItemToLibrary(customItem) {
 
     return createCustomItemMenuImage(record).then(function (dataUrl) {
         record.menuImage = dataUrl || '';
-        return window.idbStore.customItemPut(record);
+        return store.customItemPut(record);
     }).then(function (savedBaseId) {
         if (savedBaseId) {
             VRC.state.customItemLibrary.markInLibrary(savedBaseId, updateExportCustomItemsButtonState);
@@ -96,7 +107,7 @@ function loadCustomItemLibraryRecordsForQuickAdd() {
 }
 
 /* Debounced auto-save. Only fires for templates already in the library. */
-function maybeAutoSaveCustomItemEdit(customItem) {
+function maybeAutoSaveCustomItemEdit(customItem: BundleEntityRecord) {
     if (!customItem || !customItem.customItemBaseId) return;
     if (!VRC.state.customItemLibrary.isInLibrary(customItem.customItemBaseId)) return;
 
@@ -123,7 +134,7 @@ function maybeAutoSaveCustomItemEdit(customItem) {
 }
 
 /* Explicit "Add to Library" opt-in; upserts by baseId. */
-function addCustomItemToLibrary(customItem) {
+function addCustomItemToLibrary(customItem: BundleEntityRecord) {
     if (!customItem) return;
     persistCustomItemToLibrary(customItem).then(function (savedBaseId) {
         if (savedBaseId) showToast('Custom Item saved to library');
@@ -131,7 +142,7 @@ function addCustomItemToLibrary(customItem) {
 }
 
 /* Explicit "Remove from Library" — deletes IDB record only; canvas untouched. */
-function removeCustomItemFromLibrary(customItem) {
+function removeCustomItemFromLibrary(customItem: BundleEntityRecord) {
     if (!customItem || !customItem.customItemBaseId) return;
     if (!window.idbStore || typeof window.idbStore.customItemDelete !== 'function') return;
     const baseId = customItem.customItemBaseId;
@@ -145,9 +156,9 @@ function removeCustomItemFromLibrary(customItem) {
 
 /* "Delete Custom Item" confirmation modal from the Quick Add tile trash button.
  * Deletes IDB record + syncs caches; canvas instances are left in place. */
-function openDeleteCustomItemFromLibraryDialog(baseId, name) {
+function openDeleteCustomItemFromLibraryDialog(baseId: string, name: string) {
     if (!baseId) return;
-    const dialog = document.getElementById('dialogCustomItemDelete');
+    const dialog = document.querySelector<HTMLDialogElement>('#dialogCustomItemDelete');
     if (!dialog) return;
 
     const displayName = (name && String(name).trim().length) ? String(name).trim() : '(unnamed)';
@@ -158,7 +169,7 @@ function openDeleteCustomItemFromLibraryDialog(baseId, name) {
     const main = document.getElementById('dialogCustomItemDeleteMain');
     if (main) main.innerHTML = html;
 
-    const btn = document.getElementById('dialogCustomItemDeleteConfirmBtn');
+    const btn = document.querySelector<HTMLButtonElement>('#dialogCustomItemDeleteConfirmBtn');
     if (btn) {
         btn.onclick = function () {
             dialog.close();
@@ -183,10 +194,10 @@ function openDeleteCustomItemFromLibraryDialog(baseId, name) {
     dialog.showModal();
 }
 
-function openEditCustomItemDialog(baseId) {
+function openEditCustomItemDialog(baseId: string) {
     if (!baseId) return;
-    const dialog = document.getElementById('dialogCustomItemEdit');
-    const nameInput = document.getElementById('customItemEditNameInput');
+    const dialog = document.querySelector<HTMLDialogElement>('#dialogCustomItemEdit');
+    const nameInput = document.querySelector<HTMLInputElement>('#customItemEditNameInput');
     if (!dialog || !nameInput) {
         /* Older HTML: fall back to delete dialog. */
         const cached = (_customItemQuickAddRecordsCache || [])
@@ -200,19 +211,19 @@ function openEditCustomItemDialog(baseId) {
     const cached = (_customItemQuickAddRecordsCache || [])
         .find(r => r && r.customItemBaseId === baseId);
 
-    const fillFromRecord = (rec) => {
+    const fillFromRecord = (rec: Record<string, unknown> | null) => {
         _customItemEditDialogBaseId = baseId;
         nameInput.value = VRC.state.customItemLibrary.getRecordName(rec);
-        const authorInput = document.getElementById('customItemEditAuthorInput');
-        const descInput = document.getElementById('customItemEditDescriptionInput');
+        const authorInput = document.querySelector<HTMLInputElement>('#customItemEditAuthorInput');
+        const descInput = document.querySelector<HTMLTextAreaElement>('#customItemEditDescriptionInput');
         if (authorInput) authorInput.value = rec ? String(rec.author || '') : '';
         if (descInput) descInput.value = rec ? String(rec.description || '') : '';
 
         /* Rewire action buttons each open so captured baseId tracks the clicked tile. */
-        const exportBtn = document.getElementById('customItemEditExportBtn');
-        const removeBtn = document.getElementById('customItemEditRemoveBtn');
+        const exportBtn = document.querySelector<HTMLButtonElement>('#customItemEditExportBtn');
+        const removeBtn = document.querySelector<HTMLButtonElement>('#customItemEditRemoveBtn');
         const deleteBtn = document.getElementById('customItemEditDeleteBtn');
-        const copyAsParentBtn = document.getElementById('customItemEditCopyAsParentBtn');
+        const copyAsParentBtn = document.querySelector<HTMLButtonElement>('#customItemEditCopyAsParentBtn');
         const displayNameRaw = VRC.state.customItemLibrary.getRecordName(rec).trim();
         const displayName = displayNameRaw || '(unnamed)';
 
@@ -255,7 +266,7 @@ function openEditCustomItemDialog(baseId) {
 }
 
 /* Test-mode helper: convert a CustomItem library record into a workspaceKey.<id> parentItem snippet on the clipboard. See notes/COMMENT_NOTES.md. */
-function copyCustomItemAsParentTemplate(baseId) {
+function copyCustomItemAsParentTemplate(baseId: string) {
     if (!baseId) return;
 
     const cached = (_customItemQuickAddRecordsCache || [])
@@ -267,20 +278,23 @@ function copyCustomItemAsParentTemplate(baseId) {
         'data_fill', 'data_opacity', 'data_radius2', 'data_labelField',
         'data_diagonalInches', 'data_role', 'data_color', 'data_mount'];
 
-    const buildSnippet = (rec) => {
+    const buildSnippet = (rec: Record<string, unknown> | null) => {
         if (!rec || !Array.isArray(rec.customItemParts) || !rec.customItemParts.length) {
             try { alertDialog('Copy as parentItem template', 'No parts found in this Custom Item.'); }
             catch (e) { console.warn('No parts found in this Custom Item.'); }
             return;
         }
-        const parts = rec.customItemParts.map(p => {
-            const out = {};
-            ALLOWED_FIELDS.forEach(f => { if (p[f] !== undefined) out[f] = p[f]; });
+        const rawParts: unknown[] = rec.customItemParts;
+        const parts = rawParts.filter(isUploadedJsonRecord).map(part => {
+            const out: Record<string, unknown> = {};
+            ALLOWED_FIELDS.forEach(field => {
+                if (part[field] !== undefined) out[field] = part[field];
+            });
             return out;
         });
 
         /* Normalize data_zPosition so the lowest part rests at 0 (missing data_zPosition counts as 0). See notes/COMMENT_NOTES.md. */
-        const round4 = (v) => Math.round((Number(v) || 0) * 10000) / 10000;
+        const round4 = (v: unknown) => Math.round((Number(v) || 0) * 10000) / 10000;
         let minZ = Infinity;
         parts.forEach(p => {
             const z = (typeof p.data_zPosition === 'number') ? p.data_zPosition : 0;
@@ -340,10 +354,10 @@ function confirmEditCustomItemFromDialog() {
     const baseId = _customItemEditDialogBaseId;
     if (!baseId) return;
 
-    const nameInput = document.getElementById('customItemEditNameInput');
+    const nameInput = document.querySelector<HTMLInputElement>('#customItemEditNameInput');
     if (!nameInput) return;
 
-    const cleanField = (val) => {
+    const cleanField = (val?: string) => {
         const trimmed = (val || '').trim();
         if (!trimmed) return '';
         return (typeof DOMPurify !== 'undefined' && DOMPurify && typeof DOMPurify.sanitize === 'function')
@@ -357,19 +371,20 @@ function confirmEditCustomItemFromDialog() {
             'Please enter a name for the Custom Item.');
         return;
     }
-    const newAuthor = cleanField((document.getElementById('customItemEditAuthorInput') || {}).value);
-    const newDesc = cleanField((document.getElementById('customItemEditDescriptionInput') || {}).value);
+    const newAuthor = cleanField(document.querySelector<HTMLInputElement>('#customItemEditAuthorInput')?.value);
+    const newDesc = cleanField(document.querySelector<HTMLTextAreaElement>('#customItemEditDescriptionInput')?.value);
 
-    if (!window.idbStore || typeof window.idbStore.customItemGet !== 'function' ||
-        typeof window.idbStore.customItemPut !== 'function') {
+    const store = window.idbStore;
+    if (!store || typeof store.customItemGet !== 'function' ||
+        typeof store.customItemPut !== 'function') {
         showToast('Library unavailable — save failed');
         return;
     }
 
-    window.idbStore.customItemGet(baseId).then(function (rec) {
+    store.customItemGet(baseId).then(function (rec) {
         if (!rec) {
             showToast('Custom Item no longer in library');
-            const dlg = document.getElementById('dialogCustomItemEdit');
+            const dlg = document.querySelector<HTMLDialogElement>('#dialogCustomItemEdit');
             if (dlg) dlg.close();
             return null;
         }
@@ -379,7 +394,7 @@ function confirmEditCustomItemFromDialog() {
         rec.author = newAuthor;
         rec.description = newDesc;
         if (!rec.version) rec.version = '1';
-        return window.idbStore.customItemPut(rec).then(function (savedBaseId) {
+        return store.customItemPut(rec).then(function (savedBaseId) {
             if (!savedBaseId) {
                 showToast('Save failed');
                 return null;
@@ -391,7 +406,7 @@ function confirmEditCustomItemFromDialog() {
                     ci.name = newName;
                     ci.author = newAuthor;
                     ci.description = newDesc;
-                    if (!ci.version) ci.version = rec.version || '1';
+                    if (!ci.version) ci.version = String(rec.version || '1');
                     /* Mirror name onto the rect's data_labelField for canvas label + Details panel. */
                     if (typeof groupCustomItemRects !== 'undefined' && groupCustomItemRects) {
                         const rectNode = groupCustomItemRects
@@ -420,7 +435,7 @@ function confirmEditCustomItemFromDialog() {
             }
 
             showToast('Custom Item updated');
-            const dlg = document.getElementById('dialogCustomItemEdit');
+            const dlg = document.querySelector<HTMLDialogElement>('#dialogCustomItemEdit');
             if (dlg) dlg.close();
             const input = document.querySelector('.quick-dialog input');
             if (input) onQuickAddChange({ target: input });
@@ -436,7 +451,7 @@ function confirmEditCustomItemFromDialog() {
 }
 
 /* Export-from-Library: verbatim IDB record → .vrcCustomItems.json (no menuImage rebuild). */
-function exportCustomItemRecordFromLibrary(baseId) {
+function exportCustomItemRecordFromLibrary(baseId: string) {
     if (!baseId) return;
     if (!window.idbStore || typeof window.idbStore.customItemGet !== 'function') {
         showToast('Library unavailable — export failed');
@@ -469,10 +484,10 @@ function exportCustomItemRecordFromLibrary(baseId) {
 }
 
 /* Export Custom Item to .vrcCustomItems.json + IDB upsert; name required. */
-function exportCustomItem(customItem) {
+function exportCustomItem(customItem: BundleEntityRecord) {
     if (!customItem) return;
 
-    const name = (customItem.name || '').trim();
+    const name = String(customItem.name || '').trim();
     if (!name) {
         alertDialog(
             'Custom Item Name Required',
@@ -549,7 +564,7 @@ function exportAllCustomItemsFromLibrary() {
 
 /* Enable Export Custom Items button when the library membership cache is non-empty. */
 function updateExportCustomItemsButtonState() {
-    const btn = document.getElementById('btnExportAllCustomItems');
+    const btn = document.querySelector<HTMLButtonElement>('#btnExportAllCustomItems');
     if (!btn) return;
     const count = VRC.state.customItemLibrary.getLibraryIds().size;
     btn.disabled = count === 0;
@@ -560,8 +575,8 @@ function updateExportCustomItemsButtonState() {
 }
 
 /* Validate .vrcCustomItems record schema; returns { valid, error? }. */
-function validateCustomItemRecord(rec) {
-    if (!rec || typeof rec !== 'object') return { valid: false, error: 'Not an object' };
+function validateCustomItemRecord(rec: unknown): CustomItemValidation {
+    if (!isUploadedJsonRecord(rec)) return { valid: false, error: 'Not an object' };
     if (typeof rec.customItemBaseId !== 'string' || !rec.customItemBaseId.trim()) {
         return { valid: false, error: 'Missing customItemBaseId' };
     }
@@ -585,8 +600,8 @@ function validateCustomItemRecord(rec) {
         return { valid: false, error: 'No customItemParts' };
     }
     for (let i = 0; i < rec.customItemParts.length; i++) {
-        const p = rec.customItemParts[i];
-        if (!p || typeof p !== 'object') {
+        const p: unknown = rec.customItemParts[i];
+        if (!isUploadedJsonRecord(p)) {
             return { valid: false, error: 'Part ' + i + ': not an object' };
         }
         if (typeof p.data_deviceid !== 'string' || !p.data_deviceid.trim()) {
@@ -605,11 +620,12 @@ function validateCustomItemRecord(rec) {
             return { valid: false, error: 'Part ' + i + ': unknown device "' + p.data_deviceid + '"' };
         }
     }
-    return { valid: true };
+    const record = rec as CustomItemImportRecord;
+    return { valid: true, record };
 }
 
 /* Drop a validated customItem record at the center of the active room. */
-function insertCustomItemAtRoomCenter(record) {
+function insertCustomItemAtRoomCenter(record: Record<string, unknown>) {
     /* activeRoomWidth/Length when inside a polyRoom part; activeRoomX/Y are 0 otherwise. */
     const roomW = Number(activeRoomWidth) || (roomObj.room && Number(roomObj.room.roomWidth)) || 5;
     const roomL = Number(activeRoomLength) || (roomObj.room && Number(roomObj.room.roomLength)) || 5;
@@ -619,7 +635,7 @@ function insertCustomItemAtRoomCenter(record) {
 }
 
 /* Insert customItem at world center (meters→unit); uses Add Items to: layer. */
-function insertCustomItemAtPosition(record, worldX, worldY) {
+function insertCustomItemAtPosition(record: Record<string, unknown>, worldX: number, worldY: number) {
     ensureCustomItems();
 
     /* Export records store meters; roomObj is in roomObj.unit. */
@@ -631,24 +647,26 @@ function insertCustomItemAtPosition(record, worldX, worldY) {
     const ciX = Number(worldX) - ciW / 2;
     const ciY = Number(worldY) - ciH / 2;
 
-    const layerSel = document.getElementById('drpAddItemLayer');
+    const layerSel = document.querySelector<HTMLSelectElement>('#drpAddItemLayer');
     const targetLayerId = (layerSel && layerSel.value) || '0';
 
+    if (!Array.isArray(record.customItemParts)) return null;
+    const parts: unknown[] = record.customItemParts;
     const customitemid = crypto.randomUUID();
-    const newMembers = [];
-
-    const pendingInserts = [];
+    const newMembers: string[] = [];
+    const pendingInserts: { deviceId: string; parentGroup: string; attrs: PlacedItemRecord; uuid: string }[] = [];
 
     /* Restore allow-list matches export field set. */
     const RESTORE_VERBATIM = VRC.state.customItemLibrary.partVerbatimFields;
     const RESTORE_UNIT_SCALED = VRC.state.customItemLibrary.partUnitScaledFields;
 
-    record.customItemParts.forEach(part => {
+    parts.forEach(part => {
+        if (!isUploadedJsonRecord(part) || typeof part.data_deviceid !== 'string') return;
         const dt = allDeviceTypes[part.data_deviceid];
         if (!dt) return; /* validator already rejected, defensive guard */
 
         const uuid = crypto.randomUUID();
-        const newItem = {
+        const newItem: PlacedItemRecord = {
             id: uuid,
             data_deviceid: part.data_deviceid,
             name: dt.name || part.data_deviceid,
@@ -675,16 +693,17 @@ function insertCustomItemAtPosition(record, worldX, worldY) {
         });
 
         RESTORE_UNIT_SCALED.forEach(f => {
-            if (typeof part[f] === 'number') newItem[f] = part[f] * unitFromMeters;
+            const value = part[f];
+            if (typeof value === 'number') newItem[f] = value * unitFromMeters;
         });
 
         if (typeof part.cornerRadius === 'number') {
             newItem.cornerRadius = part.cornerRadius * unitFromMeters;
         } else if (Array.isArray(part.cornerRadius)) {
-            newItem.cornerRadius = part.cornerRadius.map(v => (typeof v === 'number' ? v * unitFromMeters : v));
+            newItem.cornerRadius = part.cornerRadius.map((v: unknown) => (typeof v === 'number' ? v * unitFromMeters : v));
         }
         if (Array.isArray(part.points)) {
-            newItem.points = part.points.map(v => (typeof v === 'number' ? v * unitFromMeters : v));
+            newItem.points = part.points.map((v: unknown) => (typeof v === 'number' ? v * unitFromMeters : v));
         }
 
         const parentGroup = dt.parentGroup;
@@ -712,9 +731,9 @@ function insertCustomItemAtPosition(record, worldX, worldY) {
     });
     if (!isFinite(minZ)) minZ = 0;
 
-    const newCustomItem = {
+    const newCustomItem: BundleEntityRecord = {
         customitemid: customitemid,
-        customItemBaseId: record.customItemBaseId,
+        customItemBaseId: typeof record.customItemBaseId === 'string' ? record.customItemBaseId : undefined,
         name: VRC.state.customItemLibrary.getRecordName(record),
         author: String(record.author || ''),
         description: String(record.description || ''),
@@ -729,7 +748,7 @@ function insertCustomItemAtPosition(record, worldX, worldY) {
         customItemMembers: newMembers,
     };
 
-    roomObj.customItems.push(newCustomItem);
+    currentCanvasRoomState().customItems.push(newCustomItem);
 
     /* Insert without full drawRoom rebuild (pasteItems pattern). */
     pendingInserts.forEach(({ deviceId, parentGroup, attrs, uuid }) => {
@@ -743,7 +762,7 @@ function insertCustomItemAtPosition(record, worldX, worldY) {
 }
 
 /* HTML-escape user strings for import summary dialog (innerHTML). */
-function _escapeHtmlForCustomItemDialog(s) {
+function _escapeHtmlForCustomItemDialog(s: unknown) {
     return String(s == null ? '' : s)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -753,7 +772,7 @@ function _escapeHtmlForCustomItemDialog(s) {
 }
 
 /* Import summary: saved / alreadyHad / skippedNoName / failures buckets. */
-function showCustomItemsImportSummaryDialog(saved, alreadyHad, skippedNoName, failures, insertedOnCanvas) {
+function showCustomItemsImportSummaryDialog(saved: CustomItemImportResult[], alreadyHad: CustomItemImportResult[], skippedNoName: CustomItemImportResult[], failures: CustomItemImportFailure[], insertedOnCanvas: boolean) {
     const esc = _escapeHtmlForCustomItemDialog;
     const totalAccepted = saved.length + alreadyHad.length + skippedNoName.length;
     const failureCount = failures.length;
@@ -807,16 +826,16 @@ function showCustomItemsImportSummaryDialog(saved, alreadyHad, skippedNoName, fa
 }
 
 /* .vrcCustomItems file import entry point. */
-function importCustomItemsFile(jsonFile) {
+function importCustomItemsFile(jsonFile: Record<string, unknown>) {
     if (!jsonFile || !Array.isArray(jsonFile.vrcCustomItems)) return;
-    const incoming = jsonFile.vrcCustomItems;
+    const incoming: unknown[] = jsonFile.vrcCustomItems;
 
-    const valid = [];
-    const failures = [];
+    const valid: CustomItemImportRecord[] = [];
+    const failures: CustomItemImportFailure[] = [];
     incoming.forEach((rec, idx) => {
         const v = validateCustomItemRecord(rec);
         if (v.valid) {
-            valid.push(rec);
+            valid.push(v.record);
         } else {
             failures.push({
                 name: VRC.state.customItemLibrary.getRecordName(rec) || ('Entry ' + (idx + 1)),
@@ -831,13 +850,14 @@ function importCustomItemsFile(jsonFile) {
     }
 
     /* Library save is best-effort; canvas-insert still works without it. */
-    const idbAvailable = !!(window.idbStore && typeof window.idbStore.customItemPut === 'function');
+    const store = window.idbStore;
+    const idbAvailable = !!(store && typeof store.customItemPut === 'function');
 
     /* Unnamed/duplicate baseId bucketing for library import. */
     const willSaveBaseIds = new Set();
-    const toSave = [];
-    const alreadyHad = [];
-    const skippedNoName = [];
+    const toSave: { rec: CustomItemImportRecord; name: string }[] = [];
+    const alreadyHad: CustomItemImportResult[] = [];
+    const skippedNoName: CustomItemImportResult[] = [];
 
     valid.forEach(rec => {
         const cleanName = VRC.state.customItemLibrary.getRecordName(rec).trim();
@@ -845,11 +865,11 @@ function importCustomItemsFile(jsonFile) {
         const alreadyExists = VRC.state.customItemLibrary.isInLibrary(baseId) || willSaveBaseIds.has(baseId);
 
         if (alreadyExists) {
-            alreadyHad.push({ rec: rec, name: cleanName });
+            alreadyHad.push({ name: cleanName });
             return;
         }
         if (!cleanName) {
-            skippedNoName.push({ rec: rec, name: '' });
+            skippedNoName.push({ name: '' });
             return;
         }
         willSaveBaseIds.add(baseId);
@@ -857,7 +877,7 @@ function importCustomItemsFile(jsonFile) {
     });
 
     if (!idbAvailable || !toSave.length) {
-        const saved = []; /* nothing persisted */
+        const saved: CustomItemImportResult[] = []; /* nothing persisted */
         if (!idbAvailable) {
             /* IDB down: still list toSave in dialog (canvas-only this session). */
             toSave.forEach(t => saved.push({ customItemBaseId: t.rec.customItemBaseId, name: t.name }));
@@ -872,13 +892,13 @@ function importCustomItemsFile(jsonFile) {
     }
 
     const persistPromises = toSave.map(entry => {
-        return window.idbStore.customItemPut(entry.rec)
+        return store.customItemPut(entry.rec)
             .then(savedBaseId => ({ entry: entry, savedBaseId: savedBaseId }))
             .catch(_e => ({ entry: entry, savedBaseId: null }));
     });
 
     Promise.all(persistPromises).then(results => {
-        const saved = [];
+        const saved: CustomItemImportResult[] = [];
         results.forEach(r => {
             if (r.savedBaseId) {
                 VRC.state.customItemLibrary.markInLibrary(r.savedBaseId, updateExportCustomItemsButtonState);
@@ -911,8 +931,8 @@ function importCustomItemsFile(jsonFile) {
 }
 
 /* Return all Konva nodes (across all item groups) whose data_customItemId matches customItemId */
-function getCustomItemMemberNodes(customItemId) {
-    const members = [];
+function getCustomItemMemberNodes(customItemId: string) {
+    const members: KonvaDrawNode[] = [];
     allNodeShapeGroups.forEach(kg => {
         kg.getChildren().forEach(node => {
             if (node.data_customItemId === customItemId) members.push(node);
@@ -922,7 +942,7 @@ function getCustomItemMemberNodes(customItemId) {
 }
 
 /* Recalculate CustomItem rect bounds from members (getMemberBoundingRect). */
-function updateCustomItemBounds(customItemId) {
+function updateCustomItemBounds(customItemId: string) {
     if (!groupCustomItemRects) return;
     const members = getCustomItemMemberNodes(customItemId);
     if (!members.length) return;
@@ -956,7 +976,7 @@ function updateCustomItemBounds(customItemId) {
         c.width = newW / scale;
         c.height = newH / scale;
         const zPositions = members
-            .map(n => parseFloat(n.data_zPosition) || 0)
+            .map(n => parseFloat(String(n.data_zPosition)) || 0)
             .filter(z => !isNaN(z));
         if (zPositions.length) c.data_zPosition = Math.min(...zPositions);
 
@@ -966,7 +986,7 @@ function updateCustomItemBounds(customItemId) {
 }
 
 /* Single CustomItem bundle selected (Group precedence). Mirrors getActiveGroupSelection(). */
-function getActiveCustomItemSelection(nodes) {
+function getActiveCustomItemSelection(nodes?: KonvaDrawNode[]) {
     nodes = nodes || tr.nodes();
     if (!nodes || !nodes.length) return null;
     if (nodes.some(n => n.data_deviceid === 'group')) return null;
@@ -987,20 +1007,20 @@ function refreshCustomItemDetailsFromCanvas() {
     const sel = getActiveCustomItemSelection();
     if (!sel) return;
     const r = sel.rectNode;
-    const itemX = document.getElementById('itemX');
-    const itemY = document.getElementById('itemY');
-    const itemRot = document.getElementById('itemRotation');
-    const itemW = document.getElementById('itemWidth');
-    const itemL = document.getElementById('itemLength');
-    if (itemX) itemX.value = round(((r.x() - pxOffset) / scale) + activeRoomX);
-    if (itemY) itemY.value = round(((r.y() - pyOffset) / scale) + activeRoomY);
-    if (itemRot) itemRot.value = round(r.rotation(), -1);
-    if (itemW) itemW.value = round(r.width() / scale);
-    if (itemL) itemL.value = round(r.height() / scale);
+    const itemX = document.querySelector<HTMLInputElement>('#itemX');
+    const itemY = document.querySelector<HTMLInputElement>('#itemY');
+    const itemRot = document.querySelector<HTMLInputElement>('#itemRotation');
+    const itemW = document.querySelector<HTMLInputElement>('#itemWidth');
+    const itemL = document.querySelector<HTMLInputElement>('#itemLength');
+    if (itemX) itemX.value = String(round(((r.x() - pxOffset) / scale) + activeRoomX));
+    if (itemY) itemY.value = String(round(((r.y() - pyOffset) / scale) + activeRoomY));
+    if (itemRot) itemRot.value = String(round(r.rotation(), -1));
+    if (itemW) itemW.value = String(round(r.width() / scale));
+    if (itemL) itemL.value = String(round(r.height() / scale));
 }
 
 /* Populate Details panel for a selected CustomItem. */
-function populateCustomItemDetails(rectNode) {
+function populateCustomItemDetails(rectNode: KonvaDrawNode) {
     const customItem = getCustomItemById(rectNode.data_customItemId);
     if (!customItem) return;
 
@@ -1028,39 +1048,39 @@ function populateCustomItemDetails(rectNode) {
         if (el) el.style.display = '';
     });
 
-    document.getElementById('itemLabeldiv').textContent = 'Custom Item Name:';
-    document.getElementById('labelField').value = customItem.name || '';
+    document.getElementById('itemLabeldiv')!.textContent = 'Custom Item Name:';
+    document.querySelector<HTMLInputElement>('#labelField')!.value = customItem.name || '';
 
-    document.getElementById('itemX').value = round(((rectNode.x() - pxOffset) / scale) + activeRoomX);
-    document.getElementById('itemY').value = round(((rectNode.y() - pyOffset) / scale) + activeRoomY);
-    document.getElementById('itemZposition').value = (customItem.data_zPosition != null) ? customItem.data_zPosition : 0;
+    document.querySelector<HTMLInputElement>('#itemX')!.value = String(round(((rectNode.x() - pxOffset) / scale) + activeRoomX));
+    document.querySelector<HTMLInputElement>('#itemY')!.value = String(round(((rectNode.y() - pyOffset) / scale) + activeRoomY));
+    document.querySelector<HTMLInputElement>('#itemZposition')!.value = String((customItem.data_zPosition != null) ? customItem.data_zPosition : 0);
 
-    document.getElementById('itemWidth').value = round(rectNode.width() / scale);
-    document.getElementById('itemLength').value = round(rectNode.height() / scale);
-    document.getElementById('itemWidth').disabled = true;
-    document.getElementById('itemLength').disabled = true;
+    document.querySelector<HTMLInputElement>('#itemWidth')!.value = String(round(rectNode.width() / scale));
+    document.querySelector<HTMLInputElement>('#itemLength')!.value = String(round(rectNode.height() / scale));
+    document.querySelector<HTMLInputElement>('#itemWidth')!.disabled = true;
+    document.querySelector<HTMLInputElement>('#itemLength')!.disabled = true;
 
-    document.getElementById('itemRotation').value = round(rectNode.rotation(), -1);
+    document.querySelector<HTMLInputElement>('#itemRotation')!.value = String(round(rectNode.rotation(), -1));
 
-    document.getElementById('itemId').innerText = customItem.customitemid;
-    document.getElementById('itemType').innerText = 'Custom Item';
-    document.getElementById('itemGroup').innerText = '';
+    document.getElementById('itemId')!.innerText = customItem.customitemid ?? '';
+    document.getElementById('itemType')!.innerText = 'Custom Item';
+    document.getElementById('itemGroup')!.innerText = '';
 
     populateLayerDropdown('drpItemLayer', customItem.data_layerId || '0');
 }
 
 /* Apply CustomItem Details-panel edits (translate/rotate members). Mirrors updateGroupItem(). */
-function updateCustomItemItem(customItem) {
+function updateCustomItemItem(customItem: BundleEntityRecord) {
     if (!customItem || !groupCustomItemRects) return;
     const rectNode = groupCustomItemRects.find(n => n.data_customItemId === customItem.customitemid)[0];
     if (!rectNode) return;
 
-    const newName = (DOMPurify.sanitize(document.getElementById('labelField').value) || '').trim() || customItem.name;
-    const newX = Number(document.getElementById('itemX').value) || 0;
-    const newY = Number(document.getElementById('itemY').value) || 0;
-    const newZ = Number(document.getElementById('itemZposition').value) || 0;
-    const newRot = normalizeDegree(Number(document.getElementById('itemRotation').value) || 0);
-    const newLayerId = (document.getElementById('drpItemLayer') && document.getElementById('drpItemLayer').value) || '0';
+    const newName = (DOMPurify.sanitize(document.querySelector<HTMLInputElement>('#labelField')!.value) || '').trim() || customItem.name;
+    const newX = Number(document.querySelector<HTMLInputElement>('#itemX')!.value) || 0;
+    const newY = Number(document.querySelector<HTMLInputElement>('#itemY')!.value) || 0;
+    const newZ = Number(document.querySelector<HTMLInputElement>('#itemZposition')!.value) || 0;
+    const newRot = normalizeDegree(Number(document.querySelector<HTMLInputElement>('#itemRotation')!.value) || 0);
+    const newLayerId = document.querySelector<HTMLSelectElement>('#drpItemLayer')?.value || '0';
 
     const currentX_user = ((rectNode.x() - pxOffset) / scale) + activeRoomX;
     const currentY_user = ((rectNode.y() - pyOffset) / scale) + activeRoomY;
@@ -1072,7 +1092,7 @@ function updateCustomItemItem(customItem) {
     const deltaZ = newZ - currentZ;
     const deltaR = newRot - currentRot;
 
-    const members = getCustomItemMemberNodes(customItem.customitemid);
+    const members = getCustomItemMemberNodes(customItem.customitemid ?? '');
 
     if (deltaX_px !== 0 || deltaY_px !== 0) {
         members.forEach(m => { m.x(m.x() + deltaX_px); m.y(m.y() + deltaY_px); });
@@ -1115,7 +1135,7 @@ function updateCustomItemItem(customItem) {
     /* Debounced library auto-save after roomObj is reconciled. */
     maybeAutoSaveCustomItemEdit(customItem);
 
-    const btn = document.getElementById("btnUpdateItemId");
+    const btn = document.querySelector<HTMLInputElement>('#btnUpdateItemId');
     if (btn) {
         btn.disabled = true;
         setTimeout(() => { btn.disabled = false; }, 700);
@@ -1124,8 +1144,8 @@ function updateCustomItemItem(customItem) {
 
 /* "Create Custom Item" dialog — name required for user-created bundles. */
 function openCreateCustomItemDialog() {
-    const dlg = document.getElementById('dialogCustomItemAdd');
-    const input = document.getElementById('customItemAddNameInput');
+    const dlg = document.querySelector<HTMLDialogElement>('#dialogCustomItemAdd');
+    const input = document.querySelector<HTMLInputElement>('#customItemAddNameInput');
     if (!dlg || !input) {
         /* Defensive: older RoomCalculator.html without dialog markup. */
         alertDialog('Cannot Create Custom Item',
@@ -1148,8 +1168,8 @@ function openCreateCustomItemDialog() {
 
     input.value = '';
     /* Author/Description are optional; older HTML may lack the inputs. */
-    const authorInput = document.getElementById('customItemAddAuthorInput');
-    const descInput = document.getElementById('customItemAddDescriptionInput');
+    const authorInput = document.querySelector<HTMLInputElement>('#customItemAddAuthorInput');
+    const descInput = document.querySelector<HTMLTextAreaElement>('#customItemAddDescriptionInput');
     if (authorInput) authorInput.value = '';
     if (descInput) descInput.value = '';
     dlg.showModal();
@@ -1159,7 +1179,7 @@ function openCreateCustomItemDialog() {
 
 /* dialogCustomItemAdd "Create" handler — empty name → alertDialog. */
 function confirmCreateCustomItemFromDialog() {
-    const input = document.getElementById('customItemAddNameInput');
+    const input = document.querySelector<HTMLInputElement>('#customItemAddNameInput');
     if (!input) return;
     const raw = (input.value || '').trim();
     if (!raw) {
@@ -1178,9 +1198,9 @@ function confirmCreateCustomItemFromDialog() {
     }
 
     /* Optional author/description — same DOMPurify path as name; empty after strip is OK. */
-    const authorInput = document.getElementById('customItemAddAuthorInput');
-    const descInput = document.getElementById('customItemAddDescriptionInput');
-    const cleanField = (val) => {
+    const authorInput = document.querySelector<HTMLInputElement>('#customItemAddAuthorInput');
+    const descInput = document.querySelector<HTMLTextAreaElement>('#customItemAddDescriptionInput');
+    const cleanField = (val?: string) => {
         const trimmed = (val || '').trim();
         if (!trimmed) return '';
         return (typeof DOMPurify !== 'undefined' && DOMPurify && typeof DOMPurify.sanitize === 'function')
@@ -1190,21 +1210,21 @@ function confirmCreateCustomItemFromDialog() {
     const cleanedAuthor = cleanField(authorInput ? authorInput.value : '');
     const cleanedDesc = cleanField(descInput ? descInput.value : '');
 
-    const dlg = document.getElementById('dialogCustomItemAdd');
+    const dlg = document.querySelector<HTMLDialogElement>('#dialogCustomItemAdd');
     if (dlg) dlg.close();
     createCustomItem(undefined, cleaned, cleanedAuthor, cleanedDesc);
 }
 
 /* Shared customItem tile builder for sidebar drag and Quick Add modal. */
-function buildCustomItemTile(record, opts) {
+function buildCustomItemTile(record: Record<string, unknown>, opts: { onClick?: 'insertCenter' | 'drag' } = {}) {
     opts = opts || {};
     const name = VRC.state.customItemLibrary.getRecordName(record) || '';
-    const baseId = record.customItemBaseId;
+    const baseId = typeof record.customItemBaseId === 'string' ? record.customItemBaseId : '';
 
     const btnItem = document.createElement('button');
     btnItem.type = 'button';
 
-    if (record.menuImage) {
+    if (typeof record.menuImage === 'string' && record.menuImage) {
         const i = document.createElement('img');
         i.src = record.menuImage;
         i.draggable = false;
@@ -1254,13 +1274,13 @@ function buildCustomItemTile(record, opts) {
             const { roomWidth, roomLength } = roomObj.room;
             let dropX, dropY;
             const b = roomObj.unit === 'feet' ? 0.6 : 0.2;
-            if (quickAddMouse.x > -b && quickAddMouse.x < (roomWidth + b) &&
-                quickAddMouse.y > -b && quickAddMouse.y < (roomLength + b)) {
+            if (quickAddMouse.x > -b && quickAddMouse.x < (Number(roomWidth) + b) &&
+                quickAddMouse.y > -b && quickAddMouse.y < (Number(roomLength) + b)) {
                 dropX = quickAddMouse.x;
                 dropY = quickAddMouse.y;
             } else {
-                dropX = roomWidth / 2;
-                dropY = roomLength / 2;
+                dropX = Number(roomWidth) / 2;
+                dropY = Number(roomLength) / 2;
             }
             const newCustomitemid = insertCustomItemAtPosition(record, dropX, dropY);
             if (newCustomitemid) showToast('Custom Item added: ' + name);
@@ -1286,10 +1306,10 @@ function buildCustomItemTile(record, opts) {
                 return;
             }
             dragEndCustomItemTile(event, record, name);
-            if (typeof newInsertItem !== 'undefined' && newInsertItem && newInsertItem.parentNode) {
+            if (newInsertItem?.parentNode) {
                 document.body.removeChild(newInsertItem);
             }
-            if (_touchDragStart && _touchDragStart.target && _touchDragStart.target.classList) {
+            if (_touchDragStart?.target instanceof HTMLElement) {
                 _touchDragStart.target.classList.remove('flexItems--dragArmed');
             }
             _touchDragArmed = false;
@@ -1302,8 +1322,8 @@ function buildCustomItemTile(record, opts) {
 }
 
 /* Drop handler; coordinate math mirrors dragEnd(). */
-function dragEndCustomItemTile(event, record, displayName) {
-    if (!event.target || event.target.id === '') return;
+function dragEndCustomItemTile(event: DragEvent | TouchEvent, record: Record<string, unknown>, displayName: string) {
+    if (!(event.target instanceof HTMLElement) || !event.target.id) return;
 
     const canvas = document.getElementById('canvasDiv');
     if (!canvas) return;
@@ -1316,7 +1336,7 @@ function dragEndCustomItemTile(event, record, displayName) {
     if ('clientX' in event && !isSafari) {
         cx = event.clientX;
         cy = event.clientY;
-    } else if (event.changedTouches && event.changedTouches.length) {
+    } else if ('changedTouches' in event && event.changedTouches.length) {
         cx = event.changedTouches[0].clientX;
         cy = event.changedTouches[0].clientY;
     } else {
@@ -1324,8 +1344,8 @@ function dragEndCustomItemTile(event, record, displayName) {
         cy = dragClientY;
     }
 
-    const canvasPixelX = (cx - canvasBound.x + dx) / zoomScaleX;
-    const canvasPixelY = (cy - canvasBound.y + dy) / zoomScaleY;
+    const canvasPixelX = (Number(cx) - canvasBound.x + dx) / zoomScaleX;
+    const canvasPixelY = (Number(cy) - canvasBound.y + dy) / zoomScaleY;
     const unitX = (canvasPixelX - pxOffset) / scale + activeRoomX;
     const unitY = (canvasPixelY - pxOffset) / scale + activeRoomY;
 
@@ -1345,14 +1365,14 @@ function dragEndCustomItemTile(event, record, displayName) {
 function populateCustomItemsMenuContainer() {
     const container = document.getElementById('customItemsMenuContainer');
     const empty = document.getElementById('customItemsEmptyState');
-    VRC.render.customItemMenu.populate(container, empty, window.idbStore, {
+    VRC.render.customItemMenu!.populate(container, empty, window.idbStore, {
         getRecordName: VRC.state.customItemLibrary.getRecordName,
         createTile: function (record) {
             return buildCustomItemTile(record, { onClick: 'drag' });
         },
         afterRender: function () {
             /* Re-apply search if the user typed before async IDB returned. */
-            const searchInput = document.getElementById('equipmentSearch');
+            const searchInput = document.querySelector<HTMLInputElement>('#equipmentSearch');
             if (searchInput && searchInput.value && searchInput.value.trim().length >= 2) {
                 onEquipmentSearchChange({ target: searchInput });
             }

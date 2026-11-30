@@ -17,7 +17,7 @@ interface KonvaStageLike extends KonvaDrawNode, KonvaContainerLike {
     add(...layers: KonvaLayerLike[]): this;
     size(size: { width: number; height: number }): this;
     getPointerPosition(): GeometryPoint | null;
-    toDataURL(options?: { pixelRatio?: number }): string;
+    toDataURL(options?: { pixelRatio?: number; mimeType?: string }): string;
     width(): number;
     width(value: number): this;
     height(): number;
@@ -68,7 +68,7 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     data_groupId?: string | null;
     data_customItemId?: string | null;
     data_layerId?: string;
-    getClientRect(options?: { skipShadow?: boolean; relativeTo?: KonvaDrawNode }): { x: number; y: number; width: number; height: number };
+    getClientRect(options?: { skipShadow?: boolean; skipStroke?: boolean; skipTransform?: boolean; relativeTo?: KonvaDrawNode }): { x: number; y: number; width: number; height: number };
     getParent(): KonvaGroupLike | null;
     name(): string;
     name(value: string): this;
@@ -91,6 +91,7 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     strokeWidth(): number;
     strokeWidth(width: number): this;
     strokeEnabled(enabled: boolean): this;
+    strokeScaleEnabled(enabled: boolean): this;
     dash(segments: number[]): this;
     shadowColor(color: string): this;
     shadowBlur(radius: number): this;
@@ -217,9 +218,10 @@ interface KonvaGlobal {
     Text: new(options: KonvaNodeOptions) => KonvaTextLike;
     Circle: new(options: KonvaNodeOptions) => KonvaCircleLike;
     Path: new(options: KonvaNodeOptions) => KonvaPathLike;
+    Shape: new(options: KonvaNodeOptions) => KonvaDrawNode;
     Rect: new(options: KonvaNodeOptions) => KonvaDrawNode;
     Line: new(options: KonvaNodeOptions) => KonvaLineLike;
-    Image: new(options: KonvaNodeOptions & { image: HTMLImageElement }) => KonvaDrawNode;
+    Image: new(options: KonvaNodeOptions & { image?: HTMLImageElement | HTMLCanvasElement | null }) => KonvaDrawNode;
     Transformer: new(options: KonvaNodeOptions) => KonvaTransformerLike;
 }
 
@@ -258,18 +260,14 @@ interface VrcNamespace {
 
 declare const VRC: VrcNamespace;
 
-declare function updateExportCustomItemsButtonState(): void;
 declare function roomObjHasAnyItems(snapshot: unknown): boolean;
 declare function ensureOverlaysVisibleDefaulted(snapshot: unknown): void;
-declare function importCustomItemsFile(file: Record<string, unknown>): void;
 declare function importXConfigFile(text: string, fileName: string): void;
 declare function migrateLegacyOverlayKeys(room: RoomObject): void;
 declare function insertKonvaBackgroundImageFloor(): void;
 declare function turnOnBackgroundImageButtons(): void;
 declare function getDefaultLayers(): VrcLayerRecord[];
 declare function ensureDefaultLayers(layers: VrcLayerRecord[]): void;
-declare function ensureCustomItems(room?: RoomObject): void;
-declare function ensureCustomItemBaseIds(room?: RoomObject): void;
 declare function getKonvaBackgroundImageFloor(): KonvaDrawNode | undefined;
 declare function getListOfNodes(deviceIds: string[]): PlacedItemRecord[];
 declare function findUpperLeftXY(shape: { x: number; y: number; rotation: number; width: number; height: number }): GeometryPoint;
@@ -298,13 +296,10 @@ interface Window {
 }
 
 declare const Konva: KonvaGlobal;
-declare function updateCustomItemBounds(customItemId: string): void;
 declare function applyAllLayerStates(): void;
 declare function renderLayersList(): void;
-declare function getCustomItemMemberNodes(customItemId: string): LayerPanelNode[];
 declare function trNodesFromUuids(ids: string[], saveUndo?: boolean): void;
 declare function getNodeCenter(node: KonvaDrawNode): GeometryPoint;
-declare function getCustomItemById(customItemId: string): BundleEntityRecord | null;
 declare function getLayerById(layerId: string): VrcLayerRecord | null;
 declare function insertShapeItem(deviceId: string, parent: CatalogCategory | string | undefined, attrs: Record<string, unknown>, id?: string, selectTrNode?: boolean): void;
 declare function rotatePointAroundOrigin(pointX: number, pointY: number, originX: number, originY: number, angleInDegrees: number): GeometryPoint;
@@ -337,18 +332,13 @@ declare function pasteItems(fromClipboard: boolean): void;
 declare function cutItems(): void;
 
 /* Synchronous startup calls into classic scripts that load before the runtime. */
-declare function populateCustomItemsMenuContainer(): void;
 
 declare function isDimensionLine(deviceId: string): boolean;
 declare function isRoomKitEqx(deviceId: string): boolean;
-declare function refreshCustomItemDetailsFromCanvas(): void;
-declare function persistCustomItemToLibrary(item: BundleEntityRecord): Promise<string | null>;
 
 declare function updateLabel(node: KonvaDrawNode, attrs: { data_labelField: string }): void;
-declare function updateCustomItemItem(customItem: BundleEntityRecord): void;
 declare function clampChairSpacing(value: number, unit: RoomUnit): number;
 declare function getChairSpacing(item: Record<string, unknown>, unit: RoomUnit): number;
-declare function getActiveCustomItemSelection(nodes?: KonvaDrawNode[]): { rectNode: KonvaDrawNode; customItem: BundleEntityRecord; customItemId: string } | null;
 
 
 declare function expandChairs(item: WorkspaceDesignerPrimitiveItem, unit?: RoomUnit): WorkspaceDesignerPrimitiveItem[];
@@ -362,16 +352,8 @@ declare function qrcode(version: number, errorCorrection: 'L' | 'M' | 'Q' | 'H')
 
 declare function blurRoom(): void;
 
-/* The legacy Custom Item library view. */
-declare function loadCustomItemLibraryRecordsForQuickAdd(): Promise<Record<string, unknown>[]>;
-declare function buildCustomItemTile(record: Record<string, unknown>, options?: { onClick: 'insertCenter' }): HTMLElement;
-declare function openCreateCustomItemDialog(): void;
-declare function exportCustomItem(item: BundleEntityRecord): void;
-declare function removeCustomItemFromLibrary(item: BundleEntityRecord): void;
-declare function addCustomItemToLibrary(item: BundleEntityRecord): void;
 declare function resolveItemAncestor(node: KonvaDrawNode): KonvaDrawNode | null;
 declare function updatWallChairsOnResize(): void;
-declare function populateCustomItemDetails(node: KonvaDrawNode): void;
 declare function computeWdTextKonvaFontSize(size: number): number;
 declare function updateDimensionLineWidget(group: KonvaDrawNode): void;
 declare function layoutWallChairsChildren(group: KonvaDrawNode): void;

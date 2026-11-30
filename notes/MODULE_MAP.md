@@ -96,7 +96,7 @@ is served; the browser still runs classic scripts without a server runtime.
 
 | Module | Owns |
 | --- | --- |
-| [`js/ui/customItems.js`](../js/ui/customItems.js) | Custom Item editing, library persistence and insertion. |
+| [`src/js/ui/customItems.ts`](../src/js/ui/customItems.ts) | Custom Item editing, library persistence and insertion. |
 | [`src/js/ui/dialogs.ts`](../src/js/ui/dialogs.ts) | Common dialogs, action menus and status messages. |
 | [`src/js/ui/equipment.ts`](../src/js/ui/equipment.ts) | Equipment sidebar and Quick Add picker. |
 | [`src/js/ui/itemDetails.ts`](../src/js/ui/itemDetails.ts) | Item Details fields, type changes and formatting controls. |
@@ -271,7 +271,7 @@ in sync when adding or moving an eager script.
 85. `src/js/state/itemCommands.ts` → `build/js/state/itemCommands.js`
 86. `src/js/state/roomHistory.ts` → `build/js/state/roomHistory.js`
 87. `src/js/state/roomParts.ts` → `build/js/state/roomParts.js`
-88. `js/ui/customItems.js`
+88. `build/js/ui/customItems.js`
 89. `build/js/ui/dialogs.js`
 90. `build/js/ui/equipment.js`
 91. `build/js/ui/itemDetails.js`

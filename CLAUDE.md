@@ -1361,8 +1361,8 @@ Two numeric normalizations run before serialization:
 | Concern | Location |
 |---------|----------|
 | Button HTML | `#customItemEditCopyAsParentBtn` in `RoomCalculator.html` (next to `#customItemEditExportBtn` / `#customItemEditRemoveBtn`; `display: none` by default; orange `#ff8c00` background with black text and `#d97400` border) |
-| Visibility wire-up | `openEditCustomItemDialog()` in `js/ui/customItems.js` — toggles `display` based on `localStorage.getItem('test') === 'true'` on every open, then rewires `onclick` to the captured `baseId` |
-| Conversion handler | `copyCustomItemAsParentTemplate(baseId)` in `js/ui/customItems.js`, just below `openEditCustomItemDialog`. Reads from the Quick Add cache (`_customItemQuickAddRecordsCache`) when populated; falls back to a fresh `idbStore.customItemGet(baseId)`. Field whitelist mirrors the set read by `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` |
+| Visibility wire-up | `openEditCustomItemDialog()` in `src/js/ui/customItems.ts` — toggles `display` based on `localStorage.getItem('test') === 'true'` on every open, then rewires `onclick` to the captured `baseId` |
+| Conversion handler | `copyCustomItemAsParentTemplate(baseId)` in `src/js/ui/customItems.ts`, just below `openEditCustomItemDialog`. Reads from the Quick Add cache (`_customItemQuickAddRecordsCache`) when populated; falls back to a fresh `idbStore.customItemGet(baseId)`. Field whitelist mirrors the set read by `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` |
 
 ### What is intentionally NOT in scope
 
@@ -3903,7 +3903,7 @@ Thumbnail rendering lives in
 unnamed-record filtering and newest-first ordering, lives in
 `js/render/customItemMenu.js`. Tile construction, drag and insert behavior,
 the dialog, IndexedDB writes, and room editing workflow remain in
-`js/ui/customItems.js` and `src/js/idbStorage.ts`. See
+`src/js/ui/customItems.ts` and `src/js/idbStorage.ts`. See
 `notes/MODULE_MAP.md` for the current split.
 
 ### Strict-family model: one template, many instances
@@ -3960,7 +3960,7 @@ Constants:
 ### In-memory library membership cache
 
 The membership `Set` and IDB hydration live in
-`VRC.state.customItemLibrary`. `js/ui/customItems.js` supplies the button-state
+`VRC.state.customItemLibrary`. `src/js/ui/customItems.ts` supplies the button-state
 callback and owns the sidebar tile removal when a record is deleted.
 
 Module-level `Set<string>` of every `customItemBaseId` present in IDB.
@@ -4012,8 +4012,8 @@ Implementation cross-reference:
 | Helper | `VRC.state.customItemLibrary.getRecordName(rec)` | `String(rec.customItemName \|\| rec.data_labelField \|\| '')` — single source of truth for the read path |
 | Write — file export | `VRC.state.customItemLibrary.buildExportRecord()` | Emits `customItemName` only |
 | Write — IDB | `customItemPut` in `src/js/idbStorage.ts` | Reads either key, persists `customItemName` only (no `data_labelField` in the stored entry) |
-| Write — Edit dialog | `confirmEditCustomItemFromDialog` in `js/ui/customItems.js` | Sets `rec.customItemName` and `delete rec.data_labelField` before `customItemPut`; the Quick Add cache merge mirrors the same drop |
-| Write — Export-from-Library | `exportCustomItemRecordFromLibrary` in `js/ui/customItems.js` | Normalises the fetched copy before `JSON.stringify` so never-edited legacy rows still produce a clean output file |
+| Write — Edit dialog | `confirmEditCustomItemFromDialog` in `src/js/ui/customItems.ts` | Sets `rec.customItemName` and `delete rec.data_labelField` before `customItemPut`; the Quick Add cache merge mirrors the same drop |
+| Write — Export-from-Library | `exportCustomItemRecordFromLibrary` in `src/js/ui/customItems.ts` | Normalises the fetched copy before `JSON.stringify` so never-edited legacy rows still produce a clean output file |
 
 If you add a NEW consumer that reads the customItem name from a
 library/export record, route it through

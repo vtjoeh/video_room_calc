@@ -21,35 +21,11 @@ interface ThumbnailShape extends KonvaDrawNode {
     fillRadialGradientEndPoint(value: { x: number; y: number }): this;
     fillRadialGradientColorStops(value: Array<string | number>): this;
 }
-interface ThumbnailLayer {
-    add(node: KonvaDrawNode): this;
-    getClientRect(options: { skipTransform: boolean; skipStroke: boolean }): { x: number; y: number; width: number; height: number };
-    scale(value: { x: number; y: number }): this;
-    position(value: { x: number; y: number }): this;
-    draw(): void;
-    batchDraw(): void;
-}
-interface ThumbnailImageNode extends KonvaDrawNode {
-    strokeScaleEnabled(value: boolean): this;
-}
 interface ThumbnailCanvasContext extends CanvasRenderingContext2D {
     fillStrokeShape(shape: ThumbnailShape): void;
 }
-interface ThumbnailStage {
-    add(layer: ThumbnailLayer): void;
-    toDataURL(options: { mimeType: string; pixelRatio: number }): string;
-    destroy(): void;
-}
-interface ThumbnailKonvaApi {
-    Stage: new (options: { container: string; width: number; height: number }) => ThumbnailStage;
-    Layer: new () => ThumbnailLayer;
-    Path: new (attrs: Record<string, unknown>) => KonvaDrawNode;
-    Shape: new (attrs: Record<string, unknown>) => KonvaDrawNode;
-    Rect: new (attrs: Record<string, unknown>) => KonvaDrawNode;
-    Image: new (attrs: Record<string, unknown>) => ThumbnailImageNode;
-}
 interface ThumbnailContext {
-    Konva: ThumbnailKonvaApi;
+    Konva: Pick<KonvaGlobal, 'Stage' | 'Layer' | 'Path' | 'Shape' | 'Rect' | 'Image'>;
     document: Document;
     Image: new () => HTMLImageElement;
     deviceTypes: Record<string, CatalogDefinition>;
@@ -92,8 +68,8 @@ function thumbnailErrorMessage(error: unknown): string {
         container.style.display = 'none';
         context.document.body.appendChild(container);
 
-        let stage: ThumbnailStage;
-        let layer: ThumbnailLayer;
+        let stage: KonvaStageLike;
+        let layer: KonvaLayerLike;
         try {
             stage = new context.Konva.Stage({ container: divContainerId, width: FULL, height: FULL });
             layer = new context.Konva.Layer();
