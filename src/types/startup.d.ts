@@ -183,7 +183,6 @@ declare function ensureOverlaysVisibleDefaulted(snapshot: unknown): void;
 declare function rehydrateBackgroundImageFromIdb(): Promise<boolean>;
 declare function processBackgroundImageFile(file: File, fileName: string): void;
 declare function importCustomItemsFile(file: Record<string, unknown>): void;
-declare function importWorkspaceDesignerFile(file: Record<string, unknown>): void;
 declare function importXConfigFile(text: string, fileName: string): void;
 declare function migrateLegacyOverlayKeys(room: RoomObject): void;
 declare function sanitizeSvgDataUrl(value: unknown): string;
@@ -208,7 +207,6 @@ interface SplitViewRuntimeState {
 }
 declare function splitViewClose(fromDrag?: boolean): void;
 declare function splitViewSetWidth(pct: number, forceExact?: boolean): void;
-declare function loadSplitViewIframe(): void;
 declare function copyLinkToClipboard(value: number): void;
 declare function showToast(message: string): void;
 declare function windowResizeEventName(): void;
@@ -236,7 +234,6 @@ declare function showUndoRedoRoomOs(): void;
 declare function showEntireFloor(saveUndo: boolean): void;
 declare function createShareableLink(): void;
 declare function enableBtnUndoRedo(): void;
-declare function postMessageToWorkspace(): void;
 declare function canvasToJson(): void;
 declare function createQrCode(): void;
 
@@ -283,7 +280,6 @@ declare function fillInTopElevationDisplay(display: PlacedItemRecord | KonvaDraw
 declare function createRoomId(): string;
 declare function closeNewRoomDialog(): void;
 declare function exportXConfigFile(): void;
-declare function downloadFileWorkspace(): void;
 declare function exportDxfFile(): void;
 declare function downloadRoomObj(): void;
 declare function measuringToolOn(enabled: boolean): void;
@@ -335,14 +331,11 @@ declare function registerFloorPlanUpload(): void;
 declare function revokeActiveRecentFloorPlanObjectUrls(): void;
 declare function refreshRecentFloorPlansDropdown(): void;
 declare function registerFloorPlanPaste(): void;
-declare function registerWorkspaceMessages(): void;
-declare function addDefaultsToWorkspaceObj(): void;
 declare function tooltipTitleHover(): void;
 declare function tooltip2Hover(): void;
 declare function logMouseMovements(event: Pick<MouseEvent, 'clientX' | 'clientY'>): void;
 declare function closeRightClickMenu(): void;
 declare function registerSaveMenuControls(): void;
-declare function syncSplitViewTheme(): void;
 
 declare function isDimensionLine(deviceId: string): boolean;
 declare function isRoomKitEqx(deviceId: string): boolean;
@@ -359,3 +352,5 @@ declare function syncPolyRoomEditPoints(): void;
 declare function updateTrNodesShadingTimer(): void;
 declare function getActiveCustomItemSelection(nodes?: KonvaDrawNode[]): { rectNode: KonvaDrawNode; customItem: BundleEntityRecord; customItemId: string } | null;
 declare function setDefaultBlankElements(): void;
+
+declare function exportRoomObjToWorkspace(): WorkspaceDesignerRoomPayload & { title: string; [key: string]: unknown };

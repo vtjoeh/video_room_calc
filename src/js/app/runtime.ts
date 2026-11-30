@@ -171,7 +171,7 @@ let defaultWorkspaceTestSite = 'https://designer.webex.com/#/room/custom'; /* if
 
 let workspaceWindow: Window | null | undefined; /* window representing the workspace designer window being open */
 
-let iFrameWorkspaceWindow: Window | null | undefined; /* Window representing the iframe */
+let iFrameWorkspaceWindow: HTMLIFrameElement | null | undefined; /* Window representing the iframe */
 
 let firstLoad = true; /* set to false after onLoad is run the first time */
 
@@ -181,7 +181,7 @@ let smallItemsHighlight = false; /* keep track if small items have a highlight *
 
 let sizeToAddOultine = 500; /* mm size to make small items highlighted */
 
-let workspaceDesignerTestUrl: string | undefined; /* used to store workspace designer URL when testing only */
+let workspaceDesignerTestUrl: string | null | undefined; /* used to store workspace designer URL when testing only */
 
 let toolTipTextTimeout: number | undefined; /* timer used for toolTipText on coverage buttons */
 

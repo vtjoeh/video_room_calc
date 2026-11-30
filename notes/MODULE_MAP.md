@@ -135,7 +135,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/io/shareableUrl.ts`](../src/js/io/shareableUrl.ts) | Parse the compact token stream and encode room and item records. Compiles to `build/js/io/shareableUrl.js`. |
 | [`src/js/io/shareableUrlState.ts`](../src/js/io/shareableUrlState.ts) | Validate URL token values, apply decoded room and item fields, and rebuild bundle membership. Compiles to `build/js/io/shareableUrlState.js`. |
 | [`src/js/io/shareableUrlValues.ts`](../src/js/io/shareableUrlValues.ts) | Encode and decode compound fields such as wall settings and custom windows. Compiles to `build/js/io/shareableUrlValues.js`. |
-| [`js/io/workspaceDesignerBridge.js`](../js/io/workspaceDesignerBridge.js) | Workspace Designer document workflows, messaging and live previews. |
+| [`src/js/io/workspaceDesignerBridge.ts`](../src/js/io/workspaceDesignerBridge.ts) | Workspace Designer document workflows, messaging and live previews. Compiles to `build/js/io/workspaceDesignerBridge.js`. |
 | [`src/js/io/workspaceDesignerExport.ts`](../src/js/io/workspaceDesignerExport.ts) | Encode individual Workspace Designer primitives. Compiles to `build/js/io/workspaceDesignerExport.js`. |
 | [`src/js/io/workspaceDesignerExportChildren.ts`](../src/js/io/workspaceDesignerExportChildren.ts) | Build derived Workspace Designer objects for parent devices, grids, custom walls, and Room Parts. |
 | [`src/js/io/workspaceDesignerImport.ts`](../src/js/io/workspaceDesignerImport.ts) | Validate and convert a Workspace Designer document into staged room data. Compiles to `build/js/io/workspaceDesignerImport.js`. |
@@ -248,7 +248,7 @@ in sync when adding or moving an eager script.
 67. `src/js/io/inventory.ts` → `build/js/io/inventory.js`
 68. `src/js/io/roomFile.ts` → `build/js/io/roomFile.js`
 69. `js/io/shareableLink.js`
-70. `js/io/workspaceDesignerBridge.js`
+70. `src/js/io/workspaceDesignerBridge.ts` → `build/js/io/workspaceDesignerBridge.js`
 71. `js/io/workspaceDesignerRoomExport.js`
 72. `src/js/io/xconfig.ts` → `build/js/io/xconfig.js`
 73. `src/js/items/itemKinds.ts` → `build/js/items/itemKinds.js`

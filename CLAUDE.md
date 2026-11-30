@@ -104,6 +104,7 @@ worker scope and runs the compiled `build/sw.js` from `src/sw.ts`.
 
 See [notes/MODULE_MAP.md](notes/MODULE_MAP.md) for the script order and module owners.
 Workspace Designer import stages a room snapshot in `src/js/io/workspaceDesignerImport.ts`.
+`src/js/io/workspaceDesignerBridge.ts` applies the result and owns preview messaging.
 Workspace Designer primitive and child encoders live in
 `src/js/io/workspaceDesignerExport.ts` and `src/js/io/workspaceDesignerExportChildren.ts`.
 `js/version.js` is the single source of truth for `APP_VERSION` (also read by `sw.js` via

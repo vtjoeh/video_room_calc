@@ -11,7 +11,7 @@ WD export/import code or debugging a round-trip.
 WD import mapping and staged room construction live in
 `src/js/io/workspaceDesignerImport.ts`. The converter validates the incoming
 JSON and keeps unrecognized object attributes for export. `importWorkspaceDesignerFile()` in
-`js/io/workspaceDesignerBridge.js` owns the import workflow: it resets and prepares live room
+`src/js/io/workspaceDesignerBridge.ts` owns the import workflow: it resets and prepares live room
 state, applies the returned draft and UI flags, restores the previous unit,
 and redraws. The export workflow lives in
 `js/io/workspaceDesignerRoomExport.js`. See
@@ -576,7 +576,7 @@ and the import branches are gated on `deviceType.colors` vs
 
 | Concern | Location |
 |---------|----------|
-| Color name → hex normalization (cached) | `normalizeColorToHex()` `js/io/workspaceDesignerBridge.js` |
+| Color name → hex normalization (cached) | `normalizeColorToHex()` `src/js/io/workspaceDesignerBridge.ts` |
 | Export — color override | `VRC.io.workspaceDesignerExport.encodeWallItem()` — block immediately after the existing `data_color` color override |
 | Export — opacity emit | Same function, right after the color override |
 | Import — hex / named color | `workspaceDesignerImport.convertItem()` (around the existing `'color' in wdItem` block) — new branch gated on `deviceType.configurableColor` |
