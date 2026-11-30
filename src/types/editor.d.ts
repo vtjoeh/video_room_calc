@@ -367,7 +367,6 @@ interface ColorPickerConfig {
 
 declare function wallBuilderOn(active: boolean): void;
 declare function polyBuilderOn(active: boolean): void;
-declare function zoomInOut(direction: string): void;
 declare function setItemForLocalStorage(key: string, value: string): void;
 declare function getNumberValue(id: string): number;
 declare function drawRoom(fullRedraw?: boolean, preserveSelection?: boolean, skipSomething?: boolean, keepRoomPartZoom?: boolean): void;

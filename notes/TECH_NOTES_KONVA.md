@@ -489,6 +489,8 @@ worth knowing if clip-based UI features get added.
 
 ## 21. Stage zoom & pan affect coordinate math
 
+`src/js/input/canvasPointer.ts` owns stage pointer events, zoom, and pan.
+
 `stage.scale()` and `stage.position()` change the conversion between
 mouse pixels and "world" coordinates. The right way to do conversions:
 

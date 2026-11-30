@@ -11,17 +11,15 @@ interface KonvaContainerLike {
     getChildren(): KonvaDrawNode[];
 }
 
-interface KonvaStageLike extends KonvaContainerLike {
+interface KonvaStageLike extends KonvaDrawNode, KonvaContainerLike {
+    container(): HTMLDivElement;
+    size(size: { width: number; height: number }): this;
     getPointerPosition(): GeometryPoint | null;
     toDataURL(options?: { pixelRatio?: number }): string;
     width(): number;
     width(value: number): this;
     height(): number;
     height(value: number): this;
-    scaleX(): number;
-    scaleY(): number;
-    x(): number;
-    y(): number;
     find(selector: string | ((node: KonvaDrawNode) => boolean)): KonvaDrawNode[];
     findOne(selector: string): KonvaDrawNode | null;
 }
@@ -35,11 +33,25 @@ interface InventoryCanvasNode extends TransformableKonvaNode {
     image(value: HTMLImageElement): this;
 }
 
+interface KonvaCanvasEvent<T extends Event = Event> {
+    target: KonvaDrawNode;
+    currentTarget: KonvaDrawNode;
+    evt: T;
+    cancelBubble?: boolean;
+}
+
 interface KonvaDrawNode extends InventoryCanvasNode {
+    draw(): this;
+    findAncestor(selector: string, includeSelf?: boolean, stopNode?: KonvaDrawNode): KonvaDrawNode | undefined;
+    setAttrs(attrs: KonvaNodeOptions): this;
+    scaleX(): number;
+    scaleX(value: number): this;
+    scaleY(): number;
+    scaleY(value: number): this;
     attrs: Record<string, unknown>;
     [key: string]: unknown;
     getChildren(): KonvaDrawNode[];
-    findOne?(selector: string): KonvaDrawNode | undefined;
+    findOne?(selector: string): KonvaDrawNode | null | undefined;
     data_groupId?: string | null;
     data_customItemId?: string | null;
     data_layerId?: string;
@@ -50,7 +62,7 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     clone(): this;
     getAbsoluteTransform(top?: KonvaStageLike): { point(point: GeometryPoint): GeometryPoint };
     destroy(): void;
-    on(event: string, listener: () => void): this;
+    on<T extends Event = Event>(event: string, listener: (event: KonvaCanvasEvent<T>) => void): this;
     show(): this;
     hide(): this;
     fill(color: string): this;
@@ -120,12 +132,15 @@ interface KonvaTransformerBox {
 }
 
 interface KonvaTransformerAnchor extends KonvaDrawNode {
+    cornerRadius(radius: number): this;
+    fillPatternOffset(offset: GeometryPoint): this;
     stroke(color: string): this;
 }
 
-interface KonvaTransformerLike extends KonvaDrawNode {
+interface KonvaTransformerLike extends KonvaGroupLike {
     nodes(): KonvaDrawNode[];
     nodes(nodes: KonvaDrawNode[]): void;
+    borderStrokeWidth(width: number): this;
     getActiveAnchor(): string | null;
     rotationSnaps(angles: number[]): void;
     enabledAnchors(anchors: string[]): this;
@@ -215,7 +230,6 @@ interface SplitViewRuntimeState {
 }
 declare function splitViewClose(fromDrag?: boolean): void;
 declare function splitViewSetWidth(pct: number, forceExact?: boolean): void;
-declare function windowResizeEventName(): void;
 declare function resetBackgroundImageFloorSettings(): void;
 declare function resetRoomObj(): void;
 declare function redirectToCollabExpereince(): void;
@@ -291,24 +305,18 @@ declare function pasteItems(fromClipboard: boolean): void;
 declare function cutItems(): void;
 declare function hideAllCoverageGroups(hidden: boolean): void;
 declare function updateShading(node: TransformableKonvaNode): void;
-declare function updateFormatDetails(nodeId: string): void;
+declare function updateFormatDetails(target: string | { target: KonvaDrawNode }, updateAutoZvalue?: boolean): void;
 declare function drawRoomPartDefaultWallsPreviews(): void;
 
 /* Synchronous startup calls into classic scripts that load before the runtime. */
 declare function updateFillSwatch(fillId: string, opacityId: string, swatchId: string): void;
-declare function registerTransformerDragHandlers(): void;
-declare function updateRotaterAnchor(anchor: KonvaDrawNode): void;
 declare function registerWallBuilderPointerHandlers(): void;
 declare function registerPolygonBuilderPointerHandlers(): void;
 declare function removePolyRoomEditPoints(): void;
 declare function registerWallWriterPointerHandlers(): void;
 declare function registerMeasurePointerHandlers(): void;
-declare function registerPanHandlers(): void;
-declare function setMouseEventListeners(): void;
 declare function populateCustomItemsMenuContainer(): void;
 declare function addButtonListeners(): void;
-declare function repositionStage(): void;
-declare function logMouseMovements(event: Pick<MouseEvent, 'clientX' | 'clientY'>): void;
 
 declare function isDimensionLine(deviceId: string): boolean;
 declare function isRoomKitEqx(deviceId: string): boolean;
@@ -348,3 +356,7 @@ declare function addCustomItemToLibrary(item: BundleEntityRecord): void;
 declare function resolveItemAncestor(node: KonvaDrawNode): KonvaDrawNode | null;
 declare function updateFormatDetailsUpdate(): void;
 declare function applyWindowPatternToRect(rect: KonvaDrawNode, layer?: KonvaLayerLike): void;
+declare function updatWallChairsOnResize(): void;
+declare function applyMeasureToolZoomScale(): void;
+declare function applyPolyRoomEditZoomScale(): void;
+declare function refreshPolyRoomEditPointPositions(): void;

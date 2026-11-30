@@ -115,7 +115,7 @@ is served; the browser still runs classic scripts without a server runtime.
 
 | Module | Owns |
 | --- | --- |
-| [`js/input/canvasPointer.js`](../js/input/canvasPointer.js) | Canvas pointer, pan, scroll and zoom interactions. |
+| [`src/js/input/canvasPointer.ts`](../src/js/input/canvasPointer.ts) | Canvas pointer, pan, scroll and zoom interactions. |
 | [`src/js/input/equipmentDrag.ts`](../src/js/input/equipmentDrag.ts) | Insert equipment from clicks, drags and touch gestures. |
 | [`src/js/input/keyboard.ts`](../src/js/input/keyboard.ts) | Strict keyboard shortcut dispatch with typed browser events and editor action contracts. Compiles to `build/js/input/keyboard.js`. |
 | [`js/input/shapeTools.js`](../js/input/shapeTools.js) | Polygon and path editing, measuring and Window Editor launch. |
@@ -238,7 +238,7 @@ in sync when adding or moving an eager script.
 55. `src/js/idbStorage.ts` → `build/js/idbStorage.js`
 56. `src/js/templates.ts` → `build/js/templates.js`
 57. `src/js/app/diagnostics.ts` → `build/js/app/diagnostics.js`
-58. `js/input/canvasPointer.js`
+58. `build/js/input/canvasPointer.js`
 59. `build/js/input/equipmentDrag.js`
 60. `src/js/input/keyboard.ts` → `build/js/input/keyboard.js`
 61. `js/input/shapeTools.js`

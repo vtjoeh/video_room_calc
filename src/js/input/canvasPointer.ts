@@ -1,7 +1,7 @@
 /* Canvas pointer, pan, scroll and zoom interactions. */
 
-function updateRotaterAnchor(anchor) {
-    if (anchor.attrs.name.startsWith('rotater')) {
+function updateRotaterAnchor(anchor: KonvaTransformerAnchor) {
+    if (anchor.name().startsWith('rotater')) {
 
         anchor.height(20);
         anchor.offsetY(10);
@@ -37,7 +37,7 @@ function setMouseEventListeners() {
 
 }
 
-function logMouseMovements(event) {
+function logMouseMovements(event: Pick<MouseEvent, 'clientX' | 'clientY'>) {
 
     if (event.clientX) {
         mouse.x = event.clientX;
@@ -53,33 +53,31 @@ function logMouseMovements(event) {
     mouseUnit.y = location.mouseUnit.y;
 }
 
-function convertMouseToCanvasPixel(mouseX, mouseY) {
+function convertMouseToCanvasPixel(mouseX: number, mouseY: number) {
 
-    let canvas = document.getElementById('canvasDiv');
+    let canvas = document.getElementById('canvasDiv')!;
     let canvasDivBound = canvas.getBoundingClientRect();
-
-    let canvasPixel = {};
-    let mouseUnit = {};
 
     dx = scrollContainer.scrollLeft;
     dy = scrollContainer.scrollTop;
 
 
-    canvasPixel.x = (mouseX - canvasDivBound.x + dx) / zoomScaleX;
-    canvasPixel.y = (mouseY - canvasDivBound.y + dy) / zoomScaleY;
+    const canvasPixel = {
+        x: (mouseX - canvasDivBound.x + dx) / zoomScaleX,
+        y: (mouseY - canvasDivBound.y + dy) / zoomScaleY,
+    };
 
     let unitX = (canvasPixel.x - pxOffset) / scale + activeRoomX;
     let unitY = (canvasPixel.y - pxOffset) / scale + activeRoomY;
 
-    mouseUnit.x = round(unitX);
-    mouseUnit.y = round(unitY);
+    const mouseUnit = { x: round(unitX), y: round(unitY) };
 
     return ({ mouseUnit, canvasPixel, mouse: { x: mouseX, y: mouseY } });
 }
 
 function windowResizeEventName() {
 
-    let blurryDiv = document.getElementById('scroll-container');
+    let blurryDiv = document.getElementById('scroll-container')!;
     blurryDiv.classList.add('my-blurred-div');
 
     zoomInOut('reset');
@@ -104,25 +102,27 @@ function windowResizeEventName() {
 }
 
 function toggleSelectPan() {
-    let button = document.getElementById('btnSelectPan');
-    if (button.children[0].dataset.type === 'select') {
-        button.children[0].dataset.type = 'pan_tool';
+    let button = document.getElementById('btnSelectPan')!;
+    const icon = button.firstElementChild;
+    if (!(icon instanceof HTMLElement)) return;
+    if (icon.dataset.type === 'select') {
+        icon.dataset.type = 'pan_tool';
         button.style.color = '';
 
         button.classList.remove('active');
 
-        document.getElementById("canvasDiv").style.cursor = "auto";
+        document.getElementById('canvasDiv')!.style.cursor = "auto";
 
         panScrollableOn = false;
         panRectangle.hide();
 
     } else {
 
-        button.children[0].dataset.type = 'select';
+        icon.dataset.type = 'select';
         //      button.style.color = 'var(--active)'
         button.classList.add('active');
 
-        document.getElementById("canvasDiv").style.cursor = "grab";
+        document.getElementById('canvasDiv')!.style.cursor = "grab";
 
         panScrollableOn = true;
 
@@ -155,14 +155,14 @@ function countConsectiveTouches() {
     }, timeBetweenTouches);
 }
 
-function addListeners(stage) {
+function addListeners(stage: KonvaStageLike) {
 
-    let x1, y1, x2, y2;
+    let x1: number, y1: number;
 
     /* Make the stage container keyboard-focusable (tabIndex) so stage.container().focus() works for every click handler. */
     stage.container().tabIndex = 1;
 
-    stage.on('click tap', function stageOnDblclickDbltap(e) {
+    stage.on<MouseEvent | TouchEvent>('click tap', function stageOnDblclickDbltap(e) {
 
 
         if (!(mobileDevice === 'false' || mobileDevice === 'RoomOS' || mobileDevice === 'Tesla')) {
@@ -171,13 +171,13 @@ function addListeners(stage) {
 
         trNodesLength = tr.nodes().length;
 
-        if (document.getElementById('resizeBackgroundImageCheckBox').checked) return; /* exit out if resizing the background image */
+        if (document.querySelector<HTMLInputElement>('#resizeBackgroundImageCheckBox')!.checked) return; /* exit out if resizing the background image */
 
 
         if (e.target.findAncestor('.layerTransform')) {
             /* For Konva.Label items (wdText) e.target is the inner Text/Tag (no data_deviceid); walk up to the labeled item (no-op for normal shapes). */
-            e.target = resolveItemAncestor(e.target);
-            document.getElementById("tabItem").click();
+            e.target = resolveItemAncestor(e.target) ?? e.target;
+            document.getElementById('tabItem')!.click();
 
             updateFormatDetails(e);
         }
@@ -218,10 +218,10 @@ function addListeners(stage) {
 
         e.evt.preventDefault();
 
-        x1 = stage.getPointerPosition().x / zoomScaleX;
-        y1 = stage.getPointerPosition().y / zoomScaleY;
-        x2 = stage.getPointerPosition().x / zoomScaleX;
-        y2 = stage.getPointerPosition().y / zoomScaleY;
+        const position = stage.getPointerPosition();
+        if (!position) return;
+        x1 = position.x / zoomScaleX;
+        y1 = position.y / zoomScaleY;
 
         selectionRectangle.width(0);
         selectionRectangle.height(0);
@@ -250,8 +250,10 @@ function addListeners(stage) {
 
         trNodesLength = tr.nodes().length;
 
-        x2 = stage.getPointerPosition().x / zoomScaleX;
-        y2 = stage.getPointerPosition().y / zoomScaleY;
+        const position = stage.getPointerPosition();
+        if (!position) return;
+        const x2 = position.x / zoomScaleX;
+        const y2 = position.y / zoomScaleY;
 
         selectionRectangle.setAttrs({
             visible: true,
@@ -304,7 +306,8 @@ function addListeners(stage) {
                 if (node.data_deviceid === 'polyRoom') {
                     if (doPolygonsIntersect(box, nodeBox)) {
                         /* TODO: may need another check if nodeBox fourcorners or X,Y is absolutely inside box */
-                        let points = getAbsolutePointsOfLine(node, true);
+                        if (typeof node.points !== 'function') return false;
+                        const points = getAbsolutePointsOfLine(node as KonvaLineLike, true);
                         return doPolygonsIntersect2(points.corners, box);
 
                     } else {
@@ -334,7 +337,7 @@ function addListeners(stage) {
 
 
     /* clicks should select/deselect shapes */
-    stage.on('click tap', function stageOnClickTap(e) {
+    stage.on<MouseEvent | TouchEvent>('click tap', function stageOnClickTap(e) {
 
         if (e.target.getParent() === tr) return;
 
@@ -342,7 +345,7 @@ function addListeners(stage) {
         if (typeof e.target.name === 'function' && e.target.name() === POLYROOM_EDIT_CIRCLE_NAME) return;
 
         /* For Konva.Label items (wdText) the click lands on the inner Text/Tag (no id/data_deviceid/draggable); walk up to the labeled item. */
-        e.target = resolveItemAncestor(e.target);
+        e.target = resolveItemAncestor(e.target) ?? e.target;
 
 
         count = count + 1;
@@ -495,16 +498,15 @@ function addListeners(stage) {
     RoomOS can run into memory issues, so keep the canvas smaller.
     zoomChange is: + or - number, or 'in' or 'out' or 'reset'
  */
-function zoomInOut(zoomChange) {
-    let scrollContainer = document.getElementById('scroll-container');
+function zoomInOut(zoomChange: number | 'in' | 'out' | 'reset') {
+    let scrollContainer = document.getElementById('scroll-container')!;
 
     /* when there is a large number of nodes, tr nodes take too much screen rewrite time. Temporarily move tr.nodes */
     const nodesCopy = tr.nodes().slice();
     tr.nodes([]);
     let originalZoomValue = zoomValue;
-    zoomValue = document.getElementById('zoomValue').textContent;
-    zoomValue = zoomValue.replace(/%/, '');
-    zoomValue = Number(zoomValue);
+    const zoomLabel = document.getElementById('zoomValue')!;
+    zoomValue = Number((zoomLabel.textContent ?? '').replace(/%/, ''));
 
     if (zoomChange === 'in') {
         if (zoomValue >= 150) {
@@ -537,33 +539,33 @@ function zoomInOut(zoomChange) {
         zoomValue = 100;
     }
 
-    document.getElementById('btnZoomIn').disabled = false;
+    document.querySelector<HTMLButtonElement>('#btnZoomIn')!.disabled = false;
 
     if (zoomValue > 400) {
         zoomValue = 400;
-        document.getElementById('btnZoomIn').disabled = true;
+        document.querySelector<HTMLButtonElement>('#btnZoomIn')!.disabled = true;
     }
 
     if (zoomValue > 250 && mobileDevice != 'false') {
         zoomValue = 250;
-        document.getElementById('btnZoomIn').disabled = true;
+        document.querySelector<HTMLButtonElement>('#btnZoomIn')!.disabled = true;
     }
 
     if (zoomValue > 150 && mobileDevice === 'RoomOS') {
         zoomValue = 150;
-        document.getElementById('btnZoomIn').disabled = true;
+        document.querySelector<HTMLButtonElement>('#btnZoomIn')!.disabled = true;
     }
 
     if (zoomValue > 100) {
-        document.getElementById('btnSelectPan').disabled = false;
-        document.getElementById('btnZoomOut').disabled = false;
-        document.getElementById('btnZoomReset').disabled = false;
+        document.querySelector<HTMLButtonElement>('#btnSelectPan')!.disabled = false;
+        document.querySelector<HTMLButtonElement>('#btnZoomOut')!.disabled = false;
+        document.querySelector<HTMLButtonElement>('#btnZoomReset')!.disabled = false;
     } else {
-        document.getElementById('btnSelectPan').disabled = true;
-        document.getElementById('btnZoomOut').disabled = true;
-        document.getElementById('btnZoomReset').disabled = true;
-        document.getElementById('btnSelectPan').classList.remove('active');
-        document.getElementById("canvasDiv").style.cursor = "auto";
+        document.querySelector<HTMLButtonElement>('#btnSelectPan')!.disabled = true;
+        document.querySelector<HTMLButtonElement>('#btnZoomOut')!.disabled = true;
+        document.querySelector<HTMLButtonElement>('#btnZoomReset')!.disabled = true;
+        document.getElementById('btnSelectPan')!.classList.remove('active');
+        document.getElementById('canvasDiv')!.style.cursor = "auto";
 
         panScrollableOn = false;
         panRectangle.hide();
@@ -587,13 +589,13 @@ function zoomInOut(zoomChange) {
     stage.scaleX(zoomScaleX);
     stage.scaleY(zoomScaleY);
     /* Batch width+height into one size() call (single _resizeDOM redraw) instead of separate sets + stage.draw() (three full redraws per zoom). */
-    stage.size({ width: stageOriginalWidth * zoomScaleX, height: stageOriginalLength * zoomScaleY });
+    stage.size({ width: Number(stageOriginalWidth) * zoomScaleX, height: Number(stageOriginalLength) * zoomScaleY });
 
-    document.getElementById('zoomValue').textContent = String(zoomValue) + '%';
+    document.getElementById('zoomValue')!.textContent = String(zoomValue) + '%';
     layerGrid.draw();
 
-    document.getElementById("large-container").style.width = stage.width() + 'px';
-    document.getElementById("large-container").style.height = stage.height() + 'px';
+    document.getElementById('large-container')!.style.width = stage.width() + 'px';
+    document.getElementById('large-container')!.style.height = stage.height() + 'px';
 
     if (zoomValue <= 100) {
         scrollContainer.style.borderColor = 'white';
@@ -658,14 +660,14 @@ function registerTransformerDragHandlers() {
 }
 
 function registerPanHandlers() {
-    panRectangle.on('mousedown', function panRectangleOnMousedown(mouse) {
+    panRectangle.on<MouseEvent>('mousedown', function panRectangleOnMousedown(mouse) {
         panX = mouse.evt.clientX;
         panY = mouse.evt.clientY;
         panMove = true;
-        document.getElementById("canvasDiv").style.cursor = "grabbing";
+        document.getElementById('canvasDiv')!.style.cursor = "grabbing";
     });
 
-    panRectangle.on('mousemove', function panRectangleOnMousemove(mouse) {
+    panRectangle.on<MouseEvent>('mousemove', function panRectangleOnMousemove(mouse) {
 
         if (!panMove) return;
 
@@ -682,6 +684,6 @@ function registerPanHandlers() {
 
     panRectangle.on('mouseup', function panRectangleOnMouseup(event) {
         panMove = false;
-        document.getElementById("canvasDiv").style.cursor = "grab";
+        document.getElementById('canvasDiv')!.style.cursor = "grab";
     })
 }

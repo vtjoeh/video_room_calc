@@ -3291,6 +3291,8 @@ The existing item `dragmove` handlers in `tblWallFlr` and `imageItem` contain a 
 
 ### Konva Layout
 
+Stage selection, zoom, and pan run through `src/js/input/canvasPointer.ts`.
+
 The Group rect lives in `groupGroupRects` (a `Konva.Group` added to `layerTransform` **before** all item groups so it renders behind items):
 
 ```
