@@ -367,8 +367,3 @@ interface ColorPickerConfig {
     resetHex?: unknown;
     resetAlpha?: unknown;
 }
-
-declare function setItemForLocalStorage(key: string, value: string): void;
-declare function getNumberValue(id: string): number;
-declare function isWallChairs(deviceId: string): boolean;
-declare function isRoomPart(deviceId: string): boolean;

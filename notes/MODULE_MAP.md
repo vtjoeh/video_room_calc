@@ -1,4 +1,4 @@
-# JavaScript module map
+# Editor module map
 
 Use this map when finding the owner of an editor behavior. Start with
 `js/items/README.md` for adding or retiring design objects and `CONTEXT.md`
@@ -18,6 +18,13 @@ checks that the source tree is clean, builds the compiler output, and includes
 source checkout. Do not add imports or exports to a script until its browser
 loading contract has been migrated with it.
 
+Two first-party JavaScript files support startup and deployment.
+
+| File | Purpose |
+| --- | --- |
+| `js/version.js` | Supplies the same app version and build stamp to the page and service worker. The deployment preparer substitutes its content-based build ID in the staged copy. |
+| `sw.js` | Loads `build/sw.js` from the root service worker URL so its registration and cache scope stay stable. |
+
 ## Startup and shared state
 
 `RoomCalculator.html` loads vendored libraries and data first. The editor
@@ -25,13 +32,14 @@ scripts then load with `defer` and run in declaration order. Their classic
 script bindings support the existing inline HTML handlers and interactions
 between the room state and Konva. `src/js/app/runtime.ts` creates the shared
 state and registers the synchronous listeners after the owning functions are
-available. TypeScript uses the runtime declarations directly. Ambient startup
-declarations cover calls into classic scripts awaiting migration. `src/main.ts` starts hydration after those initializers finish.
+available. TypeScript checks these classic script bindings directly. Ambient
+declarations describe browser, vendor, and shared version globals.
+`src/main.ts` starts hydration after those initializers finish.
 
 Format and catalog modules expose their interfaces on `window.VRC`. Prefer
 passing explicit data for new rules that do not need the live editor. Work
 that changes editor startup should preserve registration order, especially
-before IndexedDB hydration. Migrated TypeScript compiles before the static app
+before IndexedDB hydration. TypeScript compiles before the static app
 is served; the browser still runs classic scripts without a server runtime.
 
 ## Ownership
@@ -89,7 +97,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/render/floorPlans.ts`](../src/js/render/floorPlans.ts) | Floor plan images on the canvas and their scaling controls. |
 | [`src/js/render/itemGeometry.ts`](../src/js/render/itemGeometry.ts) | Strict coordinate transforms and measurement for placed items. |
 | [`src/js/render/itemImages.ts`](../src/js/render/itemImages.ts) | Typed image caching, preload, and small item highlights. Compiles to `build/js/render/itemImages.js`. |
-| [`js/render/proceduralShapes.js`](../js/render/proceduralShapes.js) | Procedural item rendering and shape specific resize behavior. |
+| [`src/js/render/proceduralShapes.ts`](../src/js/render/proceduralShapes.ts) | Procedural item rendering and shape specific resize behavior. |
 | [`src/js/render/roomCanvas.ts`](../src/js/render/roomCanvas.ts) | Room drawing, grid, title and default wall previews. |
 
 ### User interface
@@ -263,7 +271,7 @@ in sync when adding or moving an eager script.
 77. `src/js/render/floorPlans.ts` → `build/js/render/floorPlans.js`
 78. `src/js/render/itemGeometry.ts` → `build/js/render/itemGeometry.js`
 79. `src/js/render/itemImages.ts` → `build/js/render/itemImages.js`
-80. `js/render/proceduralShapes.js`
+80. `build/js/render/proceduralShapes.js`
 81. `build/js/render/roomCanvas.js`
 82. `src/js/state/bundles.ts` → `build/js/state/bundles.js`
 83. `src/js/state/canvasSync.ts` → `build/js/state/canvasSync.js`

@@ -17,11 +17,11 @@ vendored into `js/` and served from the same origin:
 | File | Library | Loaded |
 |------|---------|--------|
 | `js/konva.min.js` | Konva.js | eager, `<script>` in `RoomCalculator.html` |
-| `js/purify.min.js` | DOMPurify 3.0.6 | eager, `<script>` in `RoomCalculator.html` (first script in `<head>`) |
+| `js/purify.min.js` | DOMPurify 3.0.6 | eager, `<script>` in `RoomCalculator.html` |
+| `js/qrcode.js` | QR code generator | lazy, on QR code creation |
 
 TypeScript 5.9.3 is pinned as a development-only npm dependency. It is not a
-browser dependency. `npm ci` installs it, `npm run typecheck` checks migrated
-sources, and `npm run build` writes one classic script per TypeScript source
+browser dependency. `npm ci` installs it, `npm run typecheck` checks the editor and service worker, and `npm run build` writes one classic script per TypeScript source
 under `build/js/`. `scripts/prepare-deployment.py` builds these scripts before
 including them in the static artifact. Vendored browser libraries remain
 unchanged.
@@ -36,8 +36,8 @@ replacing the file, not editing a URL.
 The browser loads the vendored libraries and editor scripts directly.
 [MODULE_MAP.md](MODULE_MAP.md) lists their order and responsibilities.
 `loadScriptOnce()` in `src/js/util/browser.ts` compiles to `build/js/util/browser.js` and loads optional modules on demand,
-including QR codes, RoomOS dropdown overrides, DXF support, and the legacy
-item migration.
+including QR codes, RoomOS dropdown overrides, DXF support, the Path Editor,
+the Window Editor, and legacy item migration.
 
 ## Local persistence
 
@@ -50,7 +50,7 @@ plan images and Custom Item library entries.
 
 `src/sw.ts` owns the **cache-first** service worker (checks `caches.match()`
 before ever touching the network) that precaches `RoomCalculator.html`,
-every eager `js/` file, and the core assets. Its cache name is
+the eager and lazy browser scripts, and core assets. Its cache name is
 `vrc-pwa-${CACHE_VERSION}`, where `CACHE_VERSION` is
 `APP_VERSION + '-' + BUILD_VERSION` (the `-` suffix omitted when
 `BUILD_VERSION` is empty), both read from `js/version.js` via

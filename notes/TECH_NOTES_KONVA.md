@@ -533,7 +533,7 @@ VRC's persistence model. The serialization explicitly excludes:
 
 - Event listeners (`.on('click', …)` etc.)
 - Image bitmaps (the `image:` attr is dropped)
-- Custom `sceneFunc` / `hitFunc` for `Konva.Shape`
+- Custom `sceneFunc` and `hitFunc` in `src/js/render/proceduralShapes.ts`
 - **All custom JS properties**, including every `data_*` field VRC
   uses (because they are not in `node.attrs` — see trap #6)
 

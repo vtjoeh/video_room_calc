@@ -95,6 +95,10 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     cornerRadius(radius: number): this;
     hitStrokeWidth(width: number): this;
     fillRadialGradientColorStops(stops: (number | string)[]): this;
+    fillRadialGradientStartPoint(value: GeometryPoint): this;
+    fillRadialGradientStartRadius(value: number): this;
+    fillRadialGradientEndPoint(value: GeometryPoint): this;
+    perfectDrawEnabled(enabled: boolean): this;
     dash(segments: number[]): this;
     shadowColor(color: string): this;
     shadowBlur(radius: number): this;
@@ -152,9 +156,11 @@ interface KonvaContextLike extends CanvasRenderingContext2D {
 
 interface KonvaShapeOptions extends KonvaNodeOptions {
     sceneFunc?: (context: KonvaContextLike, shape: KonvaDrawNode) => void;
+    hitFunc?: (context: KonvaContextLike, shape: KonvaDrawNode) => void;
 }
 
 interface KonvaShapeLike extends KonvaDrawNode {
+    sceneFunc(draw: (context: KonvaContextLike, shape: KonvaDrawNode) => void): this;
     getSelfRect(): { x: number; y: number; width: number; height: number };
 }
 
@@ -216,6 +222,7 @@ interface KonvaTransformerLike extends KonvaGroupLike {
     nodes(): KonvaDrawNode[];
     nodes(nodes: KonvaDrawNode[]): void;
     shouldOverdrawWholeArea(enabled: boolean): this;
+    forceUpdate(): void;
     borderStrokeWidth(width: number): this;
     getActiveAnchor(): string | null;
     rotationSnaps(angles: number[]): void;
@@ -244,7 +251,7 @@ interface KonvaGlobal {
     Arrow: new(options: KonvaNodeOptions) => KonvaArrowLike;
     Wedge: new(options: KonvaNodeOptions) => KonvaCircleLike;
     Arc: new(options: KonvaNodeOptions) => KonvaDrawNode;
-    Rect: new(options: KonvaNodeOptions) => KonvaDrawNode;
+    Rect: new(options: KonvaShapeOptions) => KonvaShapeLike;
     Line: new(options: KonvaNodeOptions) => KonvaLineLike;
     Image: new(options: KonvaNodeOptions & { image?: HTMLImageElement | HTMLCanvasElement | null }) => KonvaDrawNode;
     Transformer: new(options: KonvaNodeOptions) => KonvaTransformerLike;
@@ -285,48 +292,18 @@ interface VrcNamespace {
 
 declare const VRC: VrcNamespace;
 
-declare function roomObjHasAnyItems(snapshot: unknown): boolean;
-declare function ensureOverlaysVisibleDefaulted(snapshot: unknown): void;
-declare function importXConfigFile(text: string, fileName: string): void;
-declare function migrateLegacyOverlayKeys(room: RoomObject): void;
-declare function insertKonvaBackgroundImageFloor(): void;
-declare function turnOnBackgroundImageButtons(): void;
-declare function getDefaultLayers(): VrcLayerRecord[];
-declare function ensureDefaultLayers(layers: VrcLayerRecord[]): void;
-declare function getKonvaBackgroundImageFloor(): KonvaDrawNode | undefined;
-declare function getListOfNodes(deviceIds: string[]): PlacedItemRecord[];
-declare function findUpperLeftXY(shape: { x: number; y: number; rotation: number; width: number; height: number }): GeometryPoint;
 interface SplitViewRuntimeState {
     iframeLoaded: boolean;
     isActive: boolean;
     rightWidthPct: number;
     isDragging: boolean;
 }
-declare function splitViewClose(fromDrag?: boolean): void;
-declare function splitViewSetWidth(pct: number, forceExact?: boolean): void;
-declare function resetBackgroundImageFloorSettings(): void;
-declare function resetRoomObj(): void;
-declare function redirectToCollabExpereince(): void;
-declare function updateSelectVideoDeviceOptions(): void;
-declare function saveToUndoArray(): void;
-declare function postHeartbeat(): void;
-declare function makeButtonsVisible(): void;
-declare function applyRoomObjDelta(previous: RoomObject, next: RoomObject): void;
-declare function enableBtnUndoRedo(): void;
-declare function canvasToJson(): void;
 
 interface Window {
     Konva: KonvaGlobal;
 }
 
 declare const Konva: KonvaGlobal;
-declare function applyAllLayerStates(): void;
-declare function renderLayersList(): void;
-declare function trNodesFromUuids(ids: string[], saveUndo?: boolean): void;
-declare function getNodeCenter(node: KonvaDrawNode): GeometryPoint;
-declare function getLayerById(layerId: string): VrcLayerRecord | null;
-declare function rotatePointAroundOrigin(pointX: number, pointY: number, originX: number, originY: number, angleInDegrees: number): GeometryPoint;
-declare function normalizeDegree(degree: number | string): number;
 interface SvgSanitizeAttribute {
     attrName: string;
     attrValue: string;
@@ -339,36 +316,11 @@ declare const DOMPurify: {
     removeHook(name: 'uponSanitizeAttribute'): void;
     removed?: unknown[];
 };
-declare function downloadWithFallback(content: string | Blob, fileName: string, mimeType: string): Promise<void>;
-declare function getBoundingBoxInUnit(node: InventoryCanvasNode): { x: number; y: number; width: number; height: number; corners: GeometryPoint[] } | null;
-declare function findFourCorners(item: PlacedItemRecord): GeometryPoint[];
-declare function isRoomPart(deviceId: string): boolean;
-declare function isTextItem(deviceId: string): boolean;
-declare function getDefaultLayerForNewItems(): string;
-declare function createRoomId(): string;
-declare function exportXConfigFile(): void;
-declare function downloadRoomObj(): void;
-declare function splitViewToggle(): void;
-declare function duplicateItems(): void;
-declare function copyItems(): void;
-declare function pasteItems(fromClipboard: boolean): void;
-declare function cutItems(): void;
 
 /* Synchronous startup calls into classic scripts that load before the runtime. */
-
-declare function isDimensionLine(deviceId: string): boolean;
-declare function isRoomKitEqx(deviceId: string): boolean;
-
-
-
 
 declare function qrcode(version: number, errorCorrection: 'L' | 'M' | 'Q' | 'H'): {
     addData(data: string): void;
     make(): void;
     createImgTag(): string;
 };
-
-declare function blurRoom(): void;
-
-declare function updatWallChairsOnResize(): void;
-declare function insertTable(device: CatalogDefinition, groupName: string, attrs: Record<string, unknown>, uuid: string, selectTrNode: boolean): void;

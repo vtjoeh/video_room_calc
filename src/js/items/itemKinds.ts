@@ -25,6 +25,6 @@ function isWallChairs(deviceId: string): boolean {
         || deviceId === 'wallChairsStool';
 }
 
-function isRoomKitEqx(deviceId: unknown): deviceId is string {
+function isRoomKitEqx(deviceId: unknown): deviceId is `roomKitEqx${string}` {
     return typeof deviceId === 'string' && deviceId.startsWith('roomKitEqx');
 }

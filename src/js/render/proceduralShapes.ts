@@ -1,19 +1,19 @@
 /* Procedural item rendering and shape specific resize behavior. */
 
-function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
+function insertTable(insertDevice: CatalogDefinition, groupName: string, attrs: Record<string, unknown>, uuid: string, selectTrNode: boolean) {
 
-    let tblWallFlr, data_zPosition, data_vHeight, data_trapNarrowWidth, width2;
+    let renderedNode: KonvaDrawNode | undefined;
+    let data_vHeight: unknown;
     let width = 1220 / 1000 * scale; /* default width:  is about 4 feet */
     let height = 2440 / 1000 * scale; /* default table:  height is about 8 feet */
-    let pixelX = scale * attrs.x + pxOffset - activeRoomX * scale;
-    let pixelY = scale * attrs.y + pyOffset - activeRoomY * scale;
+    let pixelX = scale * Number(attrs.x) + pxOffset - activeRoomX * scale;
+    let pixelY = scale * Number(attrs.y) + pyOffset - activeRoomY * scale;
     let opacity = 0.8;
     let wallWidth = 0.1 * scale;
-    let uShapeWidth = 0.85 * scale;
     let unitScale;
     let tblSchoolDeskRadius = 0.122;
-    let radius = [];
-    let points = [];
+    const radius: number[] = [];
+    let points: number[] = [];
 
     let fillColor = 'white'; /* default color */
     let strokeColor = 'black'; /* default width */
@@ -23,9 +23,6 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
     if (uuid === '') {
         uuid = crypto.randomUUID();
     }
-    // else {
-    //     updateNode = canvasNodesMap.get(uuid);
-    // }
 
     /* default width of columns 1 ft x 1 ft */
     if (insertDevice.id.startsWith('column')) {
@@ -93,7 +90,6 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
     else if (insertDevice.id.startsWith('sphere')) {
         width = 1 * scale;
         height = 1 * scale;
-        data_zPosition = 1;
     } else if (insertDevice.id === 'carpet') {
         width = 2 * scale;
         height = 2.5 * scale;
@@ -124,7 +120,6 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
         width = width * 3.28084;
         wallWidth = wallWidth * 3.28084;
         height = height * 3.28084;
-        uShapeWidth = uShapeWidth * 3.28084;
         unitScale = scale * 3.28084;
         tblSchoolDeskRadius = tblSchoolDeskRadius * 3.28084;
     } else {
@@ -134,7 +129,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
 
 
     if ('tblRectRadius' in attrs && insertDevice.id === 'tblRect') {
-        let tblRectRadius = attrs.tblRectRadius * scale;
+        let tblRectRadius = Number(attrs.tblRectRadius) * scale;
         radius[0] = tblRectRadius;
         radius[1] = tblRectRadius;
         radius[2] = tblRectRadius;
@@ -142,8 +137,8 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
     }
 
     if ('tblRectRadiusRight' in attrs && insertDevice.id !== 'tblDesk') {
-        radius[0] = attrs.tblRectRadiusRight * scale;
-        radius[1] = attrs.tblRectRadiusRight * scale;
+        radius[0] = Number(attrs.tblRectRadiusRight) * scale;
+        radius[1] = Number(attrs.tblRectRadiusRight) * scale;
     }
 
     if (insertDevice.id === 'tblSchoolDesk') {
@@ -154,51 +149,28 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
     }
 
     if ('width' in attrs) {
-        width = attrs.width * scale;
+        width = Number(attrs.width) * scale;
     }
 
-    if (insertDevice.id === 'tblTrap') {
-        if ('data_trapNarrowWidth' in attrs && !isNaN(attrs.data_trapNarrowWidth)) {
-            width2 = attrs.data_trapNarrowWidth * scale;
-        } else {
-            data_trapNarrowWidth = 0.8; /* default width2 in meters */
-            if (unit === 'feet') {
-                data_trapNarrowWidth = round(data_trapNarrowWidth * 3.2804);
-            }
-
-            attrs.data_trapNarrowWidth = data_trapNarrowWidth;
-
-            width2 = data_trapNarrowWidth * scale;
-        }
-
-        if (width2 > width) {
-            width2 = width;
-        }
+    if (insertDevice.id === 'tblTrap' && isNaN(Number(attrs.data_trapNarrowWidth))) {
+        attrs.data_trapNarrowWidth = unit === 'feet' ? round(0.8 * 3.2804) : 0.8;
     }
 
 
     if ('height' in attrs) {
-        height = attrs.height * scale;
+        height = Number(attrs.height) * scale;
     }
 
-    if ('rotation' in attrs) {
-        rotation = attrs.rotation;
-    } else {
-        rotation = 0;
-    }
+    const rotation = 'rotation' in attrs ? Number(attrs.rotation) : 0;
 
     attrs.width = width / scale;
     attrs.height = height / scale;
 
-    if ('data_zPosition' in attrs) {
-        data_zPosition = attrs.data_zPosition;
+    const elevation = attrs.data_zPosition;
+    const data_zPosition = typeof elevation === 'number' || typeof elevation === 'string' ? elevation : '';
 
-    } else {
-        data_zPosition = '';
-    }
-
-    if ('points' in attrs && attrs.points && attrs.points.length > 0) {
-        points = convertPointsToPixel(attrs.points);
+    if (Array.isArray(attrs.points) && attrs.points.length > 0) {
+        points = convertPointsToPixel(attrs.points.map(Number)) ?? [];
     }
 
     if (insertDevice.id === 'pathShape') {
@@ -207,7 +179,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
         let jsonScaleY = 1;
         let path = "M-0.5-0.5 h1.2 l0.1 1 l-0.5 -0.4 L-0.5 0.5z";
 
-        if ('data_labelField' in attrs && attrs.data_labelField && attrs.data_labelField.trim() !== '{}') {
+        if (typeof attrs.data_labelField === 'string' && attrs.data_labelField && attrs.data_labelField.trim() !== '{}') {
             label = attrs.data_labelField;
         }
         else {
@@ -224,8 +196,8 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
 
         let matchScale = label.match(/{.*"scale"\s*:\s*\[\s*([\-0-9.]+)\s*,\s*[\-0-9.]+\s*,\s*([\-0-9.]+)\s*\].*?}/)
         if (matchScale) {
-            jsonScaleX = matchScale[1];
-            jsonScaleY = matchScale[2];
+            jsonScaleX = Number(matchScale[1]);
+            jsonScaleY = Number(matchScale[2]);
         }
 
         /* pathShape fill/opacity: data_* > label JSON > device default. */
@@ -236,7 +208,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             ? Number(attrs.data_opacity)
             : (matchOpacity ? parseFloat(matchOpacity[1]) : opacity);
 
-        tblWallFlr = new Konva.Path({
+        renderedNode = new Konva.Path({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -260,7 +232,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
         /* Konva.Label = Konva.Tag bg + Konva.Text whose fill/opacity track the picker; font size scales with data_fontSize and canvas scale to approximate WD (20pt ≈ 0.20 m, via WDTEXT_CANVAS_FONT_SCALE). wdText vs vrcText differ only in the tag fill/opacity (opaque grey vs near-transparent white). */
         const isVrcText = insertDevice.id === 'vrcText';
         const dataFontSize = Number(attrs.data_fontSize) || allDeviceTypes[insertDevice.id].default_fontSize || 20;
-        const rawText = (attrs.data_labelField || '').replace(/{.*?}/g, '').trim();
+        const rawText = String(attrs.data_labelField || '').replace(/{.*?}/g, '').trim();
         const textContent = rawText || 'Text';
         const konvaFontSize = computeWdTextKonvaFontSize(dataFontSize);
 
@@ -268,7 +240,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
         const textFill = attrs.data_fill || 'black';
         const textOpacity = (attrs.data_opacity == null) ? 1 : Number(attrs.data_opacity);
 
-        tblWallFlr = new Konva.Label({
+        const label = new Konva.Label({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -276,7 +248,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             draggable: true,
         });
 
-        tblWallFlr.add(new Konva.Tag({
+        label.add(new Konva.Tag({
             fill: isVrcText ? 'white' : '#e0e0e0',
             opacity: isVrcText ? 0.1 : 1,
             stroke: 'white',
@@ -285,7 +257,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             lineJoin: 'round',
         }));
 
-        tblWallFlr.add(new Konva.Text({
+        label.add(new Konva.Text({
             text: textContent,
             fontSize: konvaFontSize,
             fontFamily: 'Helvetica',
@@ -297,19 +269,20 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             opacity: textOpacity,
             fontStyle: isVrcText ? 'normal' : 'bold',
         }));
+        renderedNode = label;
     }
 
     if (isDimensionLine(insertDevice.id)) {
         /* VRC Dimension Line — Konva.Group of: (1) transparent listening Rect = hit area + authoritative bbox; (2) non-listening Arrow with stroke/pointer from data_lineWidth/data_pointerSize (WD pt-like units → px via computeDimensionLineCanvasPx); (3) non-listening centered Label showing width in the current unit. Clicks resolve up via resolveItemAncestor; updateDimensionLineWidget() is the single source of truth for painting. */
-        const ddef = allDeviceTypes['dimensionLine'] || {};
-        const dataFontSize = (attrs.data_fontSize != null) ? Number(attrs.data_fontSize) : (ddef.default_fontSize || 10);
-        const dataLineWidth = (attrs.data_lineWidth != null) ? Number(attrs.data_lineWidth) : (ddef.default_lineWidth || 2);
-        const dataPointerSize = (attrs.data_pointerSize != null) ? Number(attrs.data_pointerSize) : (ddef.default_pointerSize || 10);
+        const ddef = allDeviceTypes['dimensionLine'];
+        const dataFontSize = (attrs.data_fontSize != null) ? Number(attrs.data_fontSize) : (Number(ddef?.default_fontSize) || 10);
+        const dataLineWidth = (attrs.data_lineWidth != null) ? Number(attrs.data_lineWidth) : (Number(ddef?.default_lineWidth) || 2);
+        const dataPointerSize = (attrs.data_pointerSize != null) ? Number(attrs.data_pointerSize) : (Number(ddef?.default_pointerSize) || 10);
         /* Convert WD pt-like line/pointer units to canvas px for the Arrow constructor, seeding correct values to avoid a first-paint flash. */
-        const lwPxInit = computeDimensionLineCanvasPx(dataLineWidth, ddef.default_lineWidth || 2);
-        const psPxInit = computeDimensionLineCanvasPx(dataPointerSize, ddef.default_pointerSize || 10);
+        const lwPxInit = computeDimensionLineCanvasPx(dataLineWidth, Number(ddef?.default_lineWidth) || 2);
+        const psPxInit = computeDimensionLineCanvasPx(dataPointerSize, Number(ddef?.default_pointerSize) || 10);
 
-        tblWallFlr = new Konva.Group({
+        const dimension = new Konva.Group({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -320,7 +293,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
         });
 
         /* Listening rect = hit area + dominant bbox; transparent fill keeps it invisible but hit-testable, `name` lets updateDimensionLineWidget findOne it. */
-        tblWallFlr.add(new Konva.Rect({
+        dimension.add(new Konva.Rect({
             name: 'dim-rect',
             x: 0,
             y: 0,
@@ -347,7 +320,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
         dimArrow.getClientRect = function () {
             return { x: 0, y: 0, width: 0, height: 0 };
         };
-        tblWallFlr.add(dimArrow);
+        dimension.add(dimArrow);
 
         /* Non-listening pill label; updateDimensionLineWidget() owns text/font/padding/stroke/centering — constructor values just avoid a first-paint flash. */
         const dimLabel = new Konva.Label({
@@ -375,21 +348,22 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
         dimLabel.getClientRect = function () {
             return { x: 0, y: 0, width: 0, height: 0 };
         };
-        tblWallFlr.add(dimLabel);
+        dimension.add(dimLabel);
 
         /* Seed data_* on the group up-front so updateDimensionLineWidget() (called next) reads user values, not device defaults. */
-        tblWallFlr.data_fontSize = (attrs.data_fontSize != null) ? Number(attrs.data_fontSize) : null;
-        tblWallFlr.data_lineWidth = (attrs.data_lineWidth != null) ? Number(attrs.data_lineWidth) : null;
-        tblWallFlr.data_pointerSize = (attrs.data_pointerSize != null) ? Number(attrs.data_pointerSize) : null;
+        dimension.data_fontSize = (attrs.data_fontSize != null) ? Number(attrs.data_fontSize) : null;
+        dimension.data_lineWidth = (attrs.data_lineWidth != null) ? Number(attrs.data_lineWidth) : null;
+        dimension.data_pointerSize = (attrs.data_pointerSize != null) ? Number(attrs.data_pointerSize) : null;
 
         /* Repaint children with the correct dimensions / font / line / pointer.
          * Also recomputes height from the font/pointer sizes. */
-        updateDimensionLineWidget(tblWallFlr);
+        updateDimensionLineWidget(dimension);
+        renderedNode = dimension;
     }
 
 
     if (insertDevice.id === 'tblSchoolDesk') {
-        tblWallFlr = new Konva.Rect({
+        renderedNode = new Konva.Rect({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -404,7 +378,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             opacity: opacity,
         });
     } else if (insertDevice.id === 'tblRect' || insertDevice.id === 'tblDesk') {
-        tblWallFlr = new Konva.Rect({
+        renderedNode = new Konva.Rect({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -416,10 +390,10 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             id: uuid,
             cornerRadius: radius,
             draggable: true,
-            opacity: allDeviceTypes[insertDevice.id].opacity ?? opacity,
+            opacity: Number(allDeviceTypes[insertDevice.id].opacity ?? opacity),
         });
     } else if (insertDevice.id === 'tblUnknownObj') {
-        tblWallFlr = new Konva.Rect({
+        renderedNode = new Konva.Rect({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -432,10 +406,10 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             dash: allDeviceTypes[insertDevice.id].dash,
             stroke: allDeviceTypes[insertDevice.id].stroke,
             strokeWidth: allDeviceTypes[insertDevice.id].strokeWidth,
-            opacity: allDeviceTypes[insertDevice.id].opacity ?? opacity,
+            opacity: Number(allDeviceTypes[insertDevice.id].opacity ?? opacity),
         });
     } else if (insertDevice.id === 'credenza') {
-        tblWallFlr = new Konva.Rect({
+        renderedNode = new Konva.Rect({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -446,7 +420,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             draggable: true,
             stroke: allDeviceTypes[insertDevice.id].stroke,
             strokeWidth: allDeviceTypes[insertDevice.id].strokeWidth,
-            opacity: allDeviceTypes[insertDevice.id].opacity ?? opacity,
+            opacity: Number(allDeviceTypes[insertDevice.id].opacity ?? opacity),
             sceneFunc: (ctx, shape) => {
                 ctx.beginPath();
                 let width = shape.width();
@@ -457,7 +431,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                 ctx.lineTo(width, 0);
                 ctx.lineTo(width, height);
                 ctx.lineTo(0, height);
-                ctx.closePath(0, 0);
+                ctx.closePath();
                 ctx.moveTo(0, frontLine);
                 ctx.lineTo(width, frontLine)
 
@@ -466,7 +440,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
         });
     } else if (insertDevice.id === 'tblBullet') {
 
-        tblWallFlr = new Konva.Rect({
+        const table = new Konva.Rect({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -475,16 +449,16 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             fill: fillColor,
             id: uuid,
             draggable: true,
-            stroke: allDeviceTypes[insertDevice.id].stroke || strokeWidth,
+            stroke: allDeviceTypes[insertDevice.id].stroke || strokeColor,
             strokeWidth: allDeviceTypes[insertDevice.id].strokeWidth || 1,
-            opacity: allDeviceTypes[insertDevice.id].opacity ?? opacity,
+            opacity: Number(allDeviceTypes[insertDevice.id].opacity ?? opacity),
 
 
 
         });
 
-        if ('data_role' in attrs && attrs.data_role.index === 1) {
-            tblWallFlr.sceneFunc((context, shape) => {
+        if (isUploadedJsonRecord(attrs.data_role) && attrs.data_role.index === 1) {
+            table.sceneFunc((context, shape) => {
 
                 let width = shape.width();
                 let height = shape.height();
@@ -501,7 +475,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                 context.fillStrokeShape(shape);
             });
         } else {
-            tblWallFlr.sceneFunc((context, shape) => {
+            table.sceneFunc((context, shape) => {
 
                 let width = shape.width();
                 let height = shape.height();
@@ -509,10 +483,10 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                 // Enforce minimum width (prevent zero/negative)
                 width = Math.max(width, 1);
 
-                const radius = width / 2;
+                let radius = width / 2;
 
                 if ('tblRectRadius' in insertDevice) {
-                    radius = insertDevice.tblRectRadius * scale;
+                    radius = Number(insertDevice.tblRectRadius) * scale;
                 }
 
                 height = Math.max(height, radius);
@@ -533,9 +507,10 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                 context.fillStrokeShape(shape);
             });
         }
+        renderedNode = table;
     }
     else if (insertDevice.id === 'tblEllip') {
-        tblWallFlr = new Konva.Shape({
+        renderedNode = new Konva.Shape({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -546,11 +521,11 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             strokeWidth: 1,
             id: uuid,
             draggable: true,
-            opacity: allDeviceTypes[insertDevice.id].opacity ?? opacity,
+            opacity: Number(allDeviceTypes[insertDevice.id].opacity ?? opacity),
             sceneFunc: (context, shape) => {
                 context.beginPath();
                 /* don't need to set position of ellipse, Konva will handle it */
-                context.ellipse(shape.getAttr('width') / 2, shape.getAttr('height') / 2, shape.getAttr('width') / 2, shape.getAttr('height') / 2, 0, 0, 2 * Math.PI);
+                context.ellipse(shape.width() / 2, shape.height() / 2, shape.width() / 2, shape.height() / 2, 0, 0, 2 * Math.PI);
                 /* (!) Konva specific method, it is very important - it will apply are required styles */
                 context.fillStrokeShape(shape);
             }
@@ -558,7 +533,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
     }
 
     if (insertDevice.id === 'sphere') {
-        tblWallFlr = new Konva.Shape({
+        renderedNode = new Konva.Shape({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -569,16 +544,16 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             strokeWidth: allDeviceTypes['sphere'].strokeWidth,
             id: uuid,
             draggable: true,
-            opacity: allDeviceTypes[insertDevice.id].opacity ?? opacity,
+            opacity: Number(allDeviceTypes[insertDevice.id].opacity ?? opacity),
 
             sceneFunc: (context, shape) => {
                 context.beginPath();
-                context.ellipse(shape.getAttr('width') / 2, shape.getAttr('height') / 2, shape.getAttr('width') / 2, shape.getAttr('height') / 2, 0, 0, 2 * Math.PI);
+                context.ellipse(shape.width() / 2, shape.height() / 2, shape.width() / 2, shape.height() / 2, 0, 0, 2 * Math.PI);
                 shape.fillRadialGradientStartPoint({ x: shape.width() * 0.3, y: shape.height() * 0.3 });
                 shape.fillRadialGradientStartRadius(0)
                 shape.fillRadialGradientEndPoint({ x: shape.width() * 0.3, y: shape.height() * 0.3 });
                 shape.fillRadialGradientEndRadius(shape.width());
-                const sphereBodyColor = shape.data_fill || 'grey';
+                const sphereBodyColor = typeof shape.data_fill === 'string' && shape.data_fill ? shape.data_fill : 'grey';
                 shape.fillRadialGradientColorStops([0, 'white', 0.5, sphereBodyColor, 1, sphereBodyColor]);
                 context.fillStrokeShape(shape);
             }
@@ -587,7 +562,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
         });
 
     } else if (insertDevice.id === 'cylinder' || insertDevice.id === 'cylinderPole') {
-        tblWallFlr = new Konva.Shape({
+        renderedNode = new Konva.Shape({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -599,12 +574,12 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             id: uuid,
             draggable: true,
             opacity: (attrs.data_opacity == null
-                ? (allDeviceTypes[insertDevice.id].opacity ?? opacity)
+                ? Number(allDeviceTypes[insertDevice.id].opacity ?? opacity)
                 : Number(attrs.data_opacity)),
             sceneFunc: (context, shape) => {
                 context.beginPath();
                 /* don't need to set position of ellipse, Konva will handle it */
-                context.ellipse(shape.getAttr('width') / 2, shape.getAttr('height') / 2, shape.getAttr('width') / 2, shape.getAttr('height') / 2, 0, 0, 2 * Math.PI);
+                context.ellipse(shape.width() / 2, shape.height() / 2, shape.width() / 2, shape.height() / 2, 0, 0, 2 * Math.PI);
                 /* (!) Konva specific method, it is very important - it will apply are required styles */
                 context.fillStrokeShape(shape);
             }
@@ -613,7 +588,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
         /* Default radius2 = 0.3 m (≈ 0.98 ft). */
         const coneR2Default = (unit === 'feet') ? 0.98 : 0.3;
         const coneR2Unit = (attrs.data_radius2 == null) ? coneR2Default : Number(attrs.data_radius2);
-        tblWallFlr = new Konva.Shape({
+        renderedNode = new Konva.Shape({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -625,11 +600,11 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             id: uuid,
             draggable: true,
             opacity: (attrs.data_opacity == null
-                ? (allDeviceTypes[insertDevice.id].opacity ?? opacity)
+                ? Number(allDeviceTypes[insertDevice.id].opacity ?? opacity)
                 : Number(attrs.data_opacity)),
             sceneFunc: (context, shape) => {
-                const w = shape.getAttr('width');
-                const h = shape.getAttr('height');
+                const w = shape.width();
+                const h = shape.height();
                 const cx = w / 2, cy = h / 2;
                 const rOuter = w / 2;
                 const rInner = (Number(shape.data_radius2) || 0) * scale;
@@ -641,9 +616,9 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                 context.fillStrokeShape(shape);
             }
         });
-        tblWallFlr.data_radius2 = coneR2Unit;
-        tblWallFlr.getSelfRect = function () {
-            const w = this.getAttr('width');
+        renderedNode.data_radius2 = coneR2Unit;
+        renderedNode.getSelfRect = function () {
+            const w = this.width();
             const r2Px = (Number(this.data_radius2) || 0) * scale;
             const d = Math.max(w, 2 * r2Px);
             const offset = (d - w) / 2;
@@ -655,7 +630,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
         const cgGlDefault = (unit === 'feet') ? 4 : 1.2;
         const cgGwUnit = (attrs.data_gridWidth == null) ? cgGwDefault : Number(attrs.data_gridWidth);
         const cgGlUnit = (attrs.data_gridLength == null) ? cgGlDefault : Number(attrs.data_gridLength);
-        tblWallFlr = new Konva.Shape({
+        renderedNode = new Konva.Shape({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -667,8 +642,8 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             draggable: true,
             opacity: (attrs.data_opacity == null ? 1 : Number(attrs.data_opacity)),
             sceneFunc: (context, shape) => {
-                const w = shape.getAttr('width');
-                const h = shape.getAttr('height');
+                const w = shape.width();
+                const h = shape.height();
                 const sx = (Number(shape.data_gridWidth) || 0) * scale;
                 const sy = (Number(shape.data_gridLength) || 0) * scale;
                 /* First tile can differ (data_firstGridWidth/Length); 0/blank means regular spacing from the edge. */
@@ -700,17 +675,17 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             /* Whole-area hit region so dragging works anywhere inside the grid, not just on the lines. */
             hitFunc: (context, shape) => {
                 context.beginPath();
-                context.rect(0, 0, shape.getAttr('width'), shape.getAttr('height'));
+                context.rect(0, 0, shape.width(), shape.height());
                 context.closePath();
                 context.fillStrokeShape(shape);
             }
         });
-        tblWallFlr.data_gridWidth = cgGwUnit;
-        tblWallFlr.data_gridLength = cgGlUnit;
-        tblWallFlr.data_firstGridWidth = (attrs.data_firstGridWidth == null) ? null : Number(attrs.data_firstGridWidth);
-        tblWallFlr.data_firstGridLength = (attrs.data_firstGridLength == null) ? null : Number(attrs.data_firstGridLength);
+        renderedNode.data_gridWidth = cgGwUnit;
+        renderedNode.data_gridLength = cgGlUnit;
+        renderedNode.data_firstGridWidth = (attrs.data_firstGridWidth == null) ? null : Number(attrs.data_firstGridWidth);
+        renderedNode.data_firstGridLength = (attrs.data_firstGridLength == null) ? null : Number(attrs.data_firstGridLength);
     } else if (insertDevice.id === 'tblPodium') {
-        tblWallFlr = new Konva.Shape({
+        renderedNode = new Konva.Shape({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -733,7 +708,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             }
         });
     } else if (insertDevice.id === 'tblTrap') {
-        tblWallFlr = new Konva.Shape({
+        renderedNode = new Konva.Shape({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -751,7 +726,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                 ctx.beginPath();
                 let width = shape.width();
                 let height = shape.height();
-                let width2 = attrs.data_trapNarrowWidth * scale;
+                let width2 = Number(attrs.data_trapNarrowWidth) * scale;
 
                 if (width2 > width) {
                     width2 = width;
@@ -764,12 +739,12 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                 ctx.lineTo(width, 0);
                 ctx.lineTo((width / 2) + (width2 / 2), height);
                 ctx.lineTo((width / 2) - (width2 / 2), height);
-                ctx.closePath(0, 0);
+                ctx.closePath();
                 ctx.fillStrokeShape(shape);
             }
         });
     } else if (insertDevice.id === 'tblShapeU') {
-        tblWallFlr = new Konva.Shape({
+        renderedNode = new Konva.Shape({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -811,12 +786,12 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                 ctx.lineTo(width, height);
                 ctx.lineTo(0, height);
                 ctx.lineTo(0, 0);
-                ctx.closePath(0, 0);
+                ctx.closePath();
                 ctx.fillStrokeShape(shape);
             }
         });
     } else if (insertDevice.id === 'tblCurved') {
-        tblWallFlr = new Konva.Shape({
+        renderedNode = new Konva.Shape({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -844,12 +819,12 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                 ctx.beginPath();
                 ctx.arc(width / 2, -outerRadius + height, outerRadius, outerStartAngle, outerEndAngle);
                 ctx.arc(width / 2, -innerRadius + (0.27 * height), innerRadius, innerEndAngle, innerStartAngle, true);
-                ctx.closePath(0, 0);
+                ctx.closePath();
                 ctx.fillStrokeShape(shape);
             }
         });
     } else if (insertDevice.id === 'box' || insertDevice.id === 'boxdrop') {
-        tblWallFlr = new Konva.Rect({
+        renderedNode = new Konva.Rect({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -865,7 +840,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             opacity: (attrs.data_opacity == null ? 1 : Number(attrs.data_opacity)),
         });
     } else if (insertDevice.id === 'carpet') {
-        tblWallFlr = new Konva.Rect({
+        renderedNode = new Konva.Rect({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -881,7 +856,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             opacity: (attrs.data_opacity == null ? 1 : Number(attrs.data_opacity)),
         });
     } else if (insertDevice.id === 'stageFloor') {
-        tblWallFlr = new Konva.Rect({
+        renderedNode = new Konva.Rect({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -897,7 +872,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             opacity: (attrs.data_opacity == null ? 1 : Number(attrs.data_opacity)),
         });
     } else if (insertDevice.id === 'wallStd' || insertDevice.id === 'wallStdHeader') {
-        tblWallFlr = new Konva.Shape({
+        renderedNode = new Konva.Shape({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -918,12 +893,12 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                 ctx.lineTo(w, 0);
                 ctx.lineTo(w, h);
                 ctx.lineTo(0, h);
-                ctx.closePath(0, 0);
+                ctx.closePath();
                 ctx.fillStrokeShape(shape);
             }
         });
     } else if (insertDevice.id === 'wallGlass' || insertDevice.id === 'wallGlassHeader') {
-        tblWallFlr = new Konva.Shape({
+        renderedNode = new Konva.Shape({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -943,12 +918,12 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                 ctx.lineTo(w, 0);
                 ctx.lineTo(w, h);
                 ctx.lineTo(0, h);
-                ctx.closePath(0, 0);
+                ctx.closePath();
                 ctx.fillStrokeShape(shape);
             }
         });
     } else if (insertDevice.id === 'wallCustomWindow') {
-        tblWallFlr = new Konva.Shape({
+        renderedNode = new Konva.Shape({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -966,8 +941,8 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                 const w = shape.width();
                 const h = shape.height();
                 const runUnit = h / scale;
-                const segments = window.VRC.state.customWindowWalls.computeSegments(runUnit, shape.data_customWindows);
-                const solidFill = shape.data_fill || 'gray';
+                const segments = window.VRC.state.customWindowWalls!.computeSegments(runUnit, shape.data_customWindows);
+                const solidFill = typeof shape.data_fill === 'string' && shape.data_fill ? shape.data_fill : 'gray';
                 segments.forEach(seg => {
                     const y0 = seg.start * scale;
                     const y1 = seg.end * scale;
@@ -977,7 +952,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                     ctx.closePath();
                     ctx.fillStyle = (seg.kind === 'solid') ? solidFill : 'black';
                     ctx.fill();
-                    ctx.strokeStyle = shape.stroke();
+                    ctx.strokeStyle = shape.stroke() ?? strokeColor;
                     ctx.lineWidth = shape.strokeWidth();
                     ctx.stroke();
                 });
@@ -987,14 +962,14 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
              * silently fail without this. Whole-footprint hit region, same fix as ceilingGrid. */
             hitFunc: (ctx, shape) => {
                 ctx.beginPath();
-                ctx.rect(0, 0, shape.getAttr('width'), shape.getAttr('height'));
+                ctx.rect(0, 0, shape.width(), shape.height());
                 ctx.closePath();
                 ctx.fillStrokeShape(shape);
             }
         });
-        tblWallFlr.data_customWindows = attrs.data_customWindows ? structuredClone(attrs.data_customWindows) : [];
+        renderedNode.data_customWindows = attrs.data_customWindows ? structuredClone(attrs.data_customWindows) : [];
     } else if (insertDevice.id === 'wallWindow') {
-        tblWallFlr = new Konva.Shape({
+        renderedNode = new Konva.Shape({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -1013,15 +988,16 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
                 ctx.lineTo(w, 0);
                 ctx.lineTo(w, h);
                 ctx.lineTo(0, h);
-                ctx.closePath(0, 0);
+                ctx.closePath();
                 ctx.fillStrokeShape(shape);
             }
         });
 
+        const wall = renderedNode;
         getCachedImage('./js/items/images/wallWindowBackground.png', (windowBackgroundObj) => {
-            tblWallFlr.fillPatternImage(windowBackgroundObj);
-            tblWallFlr.fillPatternRepeat('repeat');
-            tblWallFlr.fillPatternOffset({ x: 8, y: 0 });
+            wall.fillPatternImage(windowBackgroundObj);
+            wall.fillPatternRepeat('repeat');
+            wall.fillPatternOffset({ x: 8, y: 0 });
         });
 
 
@@ -1031,7 +1007,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             ? DEFAULT_CHAIR_DEPTH_METERS
             : DEFAULT_CHAIR_DEPTH_FEET;
         wallWidth = defaultChairDepth * scale;
-        tblWallFlr = new Konva.Group({
+        renderedNode = new Konva.Group({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -1042,15 +1018,15 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             opacity: 0.8,
         });
         /* Stamp data_deviceid + data_chairSpacing BEFORE layoutWallChairsChildren() so it resolves the right per-variant glyph and sees the user's spacing override. The canonical writers below re-assign both (identical values, safe). */
-        tblWallFlr.data_deviceid = insertDevice.id;
-        tblWallFlr.data_chairSpacing = (attrs.data_chairSpacing == null)
+        renderedNode.data_deviceid = insertDevice.id;
+        renderedNode.data_chairSpacing = (attrs.data_chairSpacing == null)
             ? null
             : Number(attrs.data_chairSpacing);
-        layoutWallChairsChildren(tblWallFlr);
+        layoutWallChairsChildren(renderedNode);
 
     }
     else if (insertDevice.id === 'couch') {
-        tblWallFlr = new Konva.Shape({
+        renderedNode = new Konva.Shape({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -1116,7 +1092,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             }
         });
     } else if (insertDevice.id === 'columnRect') {
-        tblWallFlr = new Konva.Rect({
+        renderedNode = new Konva.Rect({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -1131,7 +1107,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
         });
 
     } else if (insertDevice.id === 'boxRoomPart') {
-        tblWallFlr = new Konva.Rect({
+        renderedNode = new Konva.Rect({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
@@ -1148,13 +1124,12 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
 
     } else if (insertDevice.id === 'tblBar') {
 
-        tblWallFlr = new Konva.Rect({
+        renderedNode = new Konva.Rect({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
             width: width,
             height: height,
-            fill: '#ADD8E655',
             stroke: allDeviceTypes['tblBar'].stroke || 'black',
             strokeWidth: allDeviceTypes['tblBar'].strokeWidth || 1,
             fill: attrs.data_fill || '#f0f0f0',
@@ -1163,13 +1138,13 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             opacity: (attrs.data_opacity == null ? 0.8 : Number(attrs.data_opacity)),
         });
     } else if (insertDevice.id === 'polyRoom') {
-        tblWallFlr = new Konva.Line({
+        renderedNode = new Konva.Line({
             x: pixelX,
             y: pixelY,
             rotation: rotation,
             points: points,
             fill: '#ADD8E655',
-            stroke: 'black' || strokeColor,
+            stroke: 'black',
             id: uuid,
             strokeWidth: 1,
             draggable: true,
@@ -1177,6 +1152,9 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             closed: true,
         })
     }
+
+    if (!renderedNode) return;
+    const tblWallFlr = renderedNode;
 
     if (isActiveRoomPart && (insertDevice.id === 'polyRoom' || insertDevice.id === 'boxRoomPart')) {
         tblWallFlr.hide();
@@ -1220,23 +1198,23 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
     }
 
     if ('scaleX' in attrs) {
-        tblWallFlr.scaleX = attrs.scaleX;
+        tblWallFlr.scaleX(Number(attrs.scaleX));
     };
 
     if ('scaleY' in attrs) {
-        tblWallFlr.scaleY = attrs.scaleY;
+        tblWallFlr.scaleY(Number(attrs.scaleY));
     };
 
-    tblWallFlr.data_layerId = ('data_layerId' in attrs && attrs.data_layerId) ? attrs.data_layerId : '0';
+    tblWallFlr.data_layerId = (typeof attrs.data_layerId === 'string' && attrs.data_layerId) ? attrs.data_layerId : '0';
     applyLayerStateToNode(tblWallFlr, tblWallFlr.data_layerId);
 
     /* Group / CustomItem membership */
-    tblWallFlr.data_groupId = attrs.data_groupId || null;
-    tblWallFlr.data_customItemId = attrs.data_customItemId || null;
+    tblWallFlr.data_groupId = typeof attrs.data_groupId === 'string' ? attrs.data_groupId || null : null;
+    tblWallFlr.data_customItemId = typeof attrs.data_customItemId === 'string' ? attrs.data_customItemId || null : null;
 
     itemNodeData.applySettings(tblWallFlr, attrs);
 
-    if ('name' in attrs) {
+    if (typeof attrs.name === 'string') {
         tblWallFlr.name(attrs.name);
     } else {
         tblWallFlr.name(insertDevice.name);
@@ -1294,7 +1272,7 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
         }
 
         /* Bake scaleY into Group height + relayout chairs per frame (dimensionLine pattern: runs before the global tr transform handler, whose scaleY===1 guard then no-ops). */
-        if (e && e.target && isWallChairs(e.target.data_deviceid) && tr.nodes().length === 1) {
+        if (e && e.target && isWallChairs(e.target.data_deviceid ?? '') && tr.nodes().length === 1) {
             const sy = tblWallFlr.scaleY();
             if (sy !== 1) {
                 const newHeight = Math.max(1, (tblWallFlr.height() || 0) * sy);
@@ -1402,16 +1380,16 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
 
     tblWallFlr.on('transformstart', function tableOnTransformStart(e) {
         lastSelectedNodePosition = deepCopyNode(tblWallFlr);
-        if (isWallChairs(e.target.data_deviceid) && tr.nodes().length === 1) {
+        if (isWallChairs(e.target.data_deviceid ?? '') && tr.nodes().length === 1) {
             /* wallChairs is a Konva.Group; shadow* are Shape-only and throw on a Group, so use opacity() (Node-level) for the dim feedback. */
             tr.nodes()[0].opacity(0.4);
         }
     });
 
     tblWallFlr.on('transformend', function tableOnTransformed(e) {
-        let theDeviceId = e.target.data_deviceid;
+        const theDeviceId = e.target.data_deviceid;
         /* Snap the wallChairs row length DOWN (Math.floor + epsilon) to the largest spacing-multiple that fits the dragged height, so the rect ends flush against the last chair. Reads spacing from the node so a user-customised data_chairSpacing is honoured. */
-        if (isWallChairs(e.target.data_deviceid) && tr.nodes().length === 1) {
+        if (isWallChairs(e.target.data_deviceid ?? '') && tr.nodes().length === 1) {
             let chairs = tr.nodes()[0];
             let singleChairWidth = getChairSpacing(chairs, roomObj.unit);
             /* Restore the transformstart opacity dim (opacity() only — shadowEnabled throws on a Group). */
@@ -1433,11 +1411,11 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             );
             const height = count * slotPx;
 
-            document.getElementById('itemLength').value = height / scale;
+            document.querySelector<HTMLInputElement>('#itemLength')!.value = String(height / scale);
 
             /* Sync #itemNumChairs with the snapped count; the deferred updateItem() reads it to recompute height, so it MUST agree with #itemLength here or the row round-trips back to its pre-snap length. */
-            const itemNumChairsInput = document.getElementById('itemNumChairs');
-            if (itemNumChairsInput) itemNumChairsInput.value = count;
+            const itemNumChairsInput = document.querySelector<HTMLInputElement>('#itemNumChairs');
+            if (itemNumChairsInput) itemNumChairsInput.value = String(count);
 
             /* Konva setter (not attrs.height=) so the Group's bbox cache is invalidated for tr.forceUpdate() / getClientRect(). */
             chairs.height(height);
@@ -1456,16 +1434,14 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
         allGuideLines = [];
 
         if (tr.nodes().length === 1) {
-            updateTransformedWall(tblWallFlr);
-
-            setTimeout((theDeviceId) => {
+            setTimeout(() => {
 
                 /* dimensionLine is intentionally excluded: the live transform handler already keeps its children correct, and routing it through updateItem() would rebuild the Group and flash the Transformer to local 0,0. */
-                if (theDeviceId === 'tblShapeU' || theDeviceId === 'tblTrap' || isWallChairs(theDeviceId) || theDeviceId === 'couch' || theDeviceId === 'sphere' || theDeviceId === 'tblBullet') {
+                if (theDeviceId === 'tblShapeU' || theDeviceId === 'tblTrap' || isWallChairs(theDeviceId ?? '') || theDeviceId === 'couch' || theDeviceId === 'sphere' || theDeviceId === 'tblBullet') {
                     updateItem();
                 }
 
-            }, 100, theDeviceId);
+            }, 100);
         }
         // layerTransform.draw()
         /* Use updateItem so table is redrawn to proper shape on transformend. UpdateItem should be replaced with something not dependent on HTML fields */
@@ -1479,23 +1455,8 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
     canvasNodesMap.set(tblWallFlr.id(), tblWallFlr);
 }
 
-/* todo: fix slipping of when stretching walls or tables */
-function updateTransformedWall(node) {
-    return;
-
-    let fourCorners = findFourCornersOfNode(node);
-
-
-    let fourCornersOriginal = findFourCornersOfNode(lastSelectedNodePosition);
-
-    fourCorners.forEach((corner, index) => {
-
-    });
-
-}
-
 /* returns a clone of the node include the data_  items */
-function deepCopyNode(node) {
+function deepCopyNode(node: KonvaDrawNode) {
     let newNode = node.clone();
     let keys = Object.keys(node);
     keys.forEach(key => {
@@ -1510,8 +1471,8 @@ function deepCopyNode(node) {
 /* The wallChairs object needs to be resized by deleting and reinserting or the background image does not size correctly */
 function updatWallChairsOnResize() {
     let redoTrNodes = false;
-    VRC.state.roomItems.getItemsByParentGroup('tables', roomObj, allDeviceTypes).forEach((item) => {
-        if (isWallChairs(item.data_deviceid)) {
+    VRC.state.roomItems!.getItemsByParentGroup('tables', roomObj, allDeviceTypes).forEach((item) => {
+        if (item.data_deviceid && isWallChairs(item.data_deviceid)) {
             let node = groupTables.findOne('#' + item.id);
             redoTrNodes = true;
             if (node) {
@@ -1522,5 +1483,5 @@ function updatWallChairsOnResize() {
     });
 
     /* only redraw tr.nodes() if wallChairs were used */
-    if (redoTrNodes) trNodesFromUuids(roomObj.trNodes, false);
+    if (redoTrNodes) trNodesFromUuids(currentCanvasRoomState().trNodes ?? [], false);
 }

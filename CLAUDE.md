@@ -3259,9 +3259,9 @@ There are two distinct drag paths to keep in mind:
 
 **Why snapshot in `dragstart`, not `dragmove`?** By the first dragmove fires, Konva has already advanced the dragged node's `x()` / `y()` past their pre-drag values (the few-pixel jump it takes for Konva to recognise a drag). Snapshotting at that point bakes the offset into `startPos`, so every subsequent `dx = target.x() - startPos.x` underreports the true delta by exactly that initial jump — and the rect/siblings drift behind the dragged member by that amount for the rest of the drag. `dragstart` fires before any positional change, so capturing then keeps `startPos` at the true pre-drag value and the deltas stay accurate from the very first dragmove. `followGroupDragFromMember()` retains a fallback `beginGroupDragFollow()` call in case any code path skips the dragstart hook.
 
-The snapshot is cleared on each `dragend`. The image item handler lives in
-`src/js/render/deviceNodes.ts`. The table and Transformer handlers also call
-`endGroupDragFollow()`.
+The image item, procedural shape, and Transformer handlers clear the
+snapshot through `endGroupDragFollow()` on each `dragend`. The shape
+handler lives in `src/js/render/proceduralShapes.ts`.
 
 #### Snap to Objects on a Group bundle
 
@@ -4490,7 +4490,7 @@ Comment and wording rules are in `AGENTS.md` under "Every change".
 1. **Find the owning module** in `notes/MODULE_MAP.md`
 2. **Modify style.css** for styling changes
 3. **Modify RoomCalculator.html** for layout changes
-4. Refresh browser to see changes (no build step needed)
+4. Run `npm run build` for TypeScript changes, then refresh the locally served page.
 5. **Bump `BUILD_VERSION`** as `AGENTS.md` describes under "Every change".
 
 ### Key Areas for Common Modifications:
@@ -4503,7 +4503,7 @@ Comment and wording rules are in `AGENTS.md` under "Every change".
 
 ### Testing:
 
-- Open `RoomCalculator.html` directly in browser
+- Serve the checkout over HTTP and open `RoomCalculator.html` in the browser
 - Use browser DevTools for debugging
 - Check console for errors
 - Test on different screen sizes for responsive behavior
@@ -4536,11 +4536,10 @@ Konva methods used in VRC, and the VRC-specific Konva patterns.
 The Webex cloud storage proof of concept is owned by
 `src/js/pocLoginCloud.ts`. See [notes/DEPENDENCIES_AND_ISSUES.md](notes/DEPENDENCIES_AND_ISSUES.md).
 
-There are **no CDN dependencies** — every third-party library is
-vendored into `js/` and served same-origin (**DOMPurify** at
-`js/purify.min.js`, **Konva** at `js/konva.min.js`). There is no build
-step. See `notes/DEPENDENCIES_AND_ISSUES.md` for the script-load order
-and a short troubleshooting cheat sheet.
+Core browser libraries are vendored in `js/`. The TypeScript build
+emits classic scripts under `build/`, which the deployment preparer
+includes in the static site. See `notes/DEPENDENCIES_AND_ISSUES.md` for
+script loading and `notes/MODULE_MAP.md` for the startup shims.
 
 ---
 

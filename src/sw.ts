@@ -50,7 +50,7 @@ const PRECACHE_ASSETS = [
   './build/js/render/floorPlans.js',
   './build/js/render/itemGeometry.js',
   './build/js/render/itemImages.js',
-  './js/render/proceduralShapes.js',
+  './build/js/render/proceduralShapes.js',
   './build/js/render/roomCanvas.js',
   './build/js/state/bundles.js',
   './build/js/state/canvasSync.js',
