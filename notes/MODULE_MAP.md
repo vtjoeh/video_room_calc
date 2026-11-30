@@ -120,7 +120,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/input/canvasPointer.ts`](../src/js/input/canvasPointer.ts) | Canvas pointer, pan, scroll and zoom interactions. |
 | [`src/js/input/equipmentDrag.ts`](../src/js/input/equipmentDrag.ts) | Insert equipment from clicks, drags and touch gestures. |
 | [`src/js/input/keyboard.ts`](../src/js/input/keyboard.ts) | Strict keyboard shortcut dispatch with typed browser events and editor action contracts. Compiles to `build/js/input/keyboard.js`. |
-| [`js/input/shapeTools.js`](../js/input/shapeTools.js) | Polygon and path editing, measuring and Window Editor launch. |
+| [`src/js/input/shapeTools.ts`](../src/js/input/shapeTools.ts) | Polygon and path editing, measuring and Window Editor launch. |
 | [`src/js/input/snapping.ts`](../src/js/input/snapping.ts) | Snap placed items and selections to increments and guides. |
 | [`js/input/wallBuilder.js`](../js/input/wallBuilder.js) | Wall drawing and snapping at wall junctions. |
 
@@ -244,7 +244,7 @@ in sync when adding or moving an eager script.
 58. `build/js/input/canvasPointer.js`
 59. `build/js/input/equipmentDrag.js`
 60. `src/js/input/keyboard.ts` → `build/js/input/keyboard.js`
-61. `js/input/shapeTools.js`
+61. `build/js/input/shapeTools.js`
 62. `build/js/input/snapping.js`
 63. `js/input/wallBuilder.js`
 64. `build/js/io/dxfExport.js`

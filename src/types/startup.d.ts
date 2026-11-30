@@ -75,6 +75,8 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     clone(): this;
     getAbsoluteTransform(top?: KonvaStageLike): KonvaTransformLike;
     destroy(): void;
+    getTransform(): KonvaTransformLike;
+    off(events: string): this;
     on<T extends Event = Event>(event: string, listener: (event: KonvaCanvasEvent<T>) => void): this;
     show(): this;
     hide(): this;
@@ -122,11 +124,16 @@ interface KonvaPathLike extends KonvaDrawNode {
     getSelfRect(): { x: number; y: number; width: number; height: number };
 }
 
+interface KonvaTextLike extends KonvaDrawNode {
+    text(value: string): this;
+}
+
 interface KonvaCircleLike extends KonvaDrawNode {
     radius(radius: number): this;
 }
 
 interface KonvaLineLike extends KonvaDrawNode {
+    closed(closed: boolean): this;
     points(points: number[]): this;
     points(): number[];
 }
@@ -201,7 +208,7 @@ interface KonvaGlobal {
     Group: new(options?: KonvaNodeOptions) => KonvaGroupLike;
     Label: new(options: KonvaNodeOptions) => KonvaGroupLike;
     Tag: new(options: KonvaNodeOptions) => KonvaDrawNode;
-    Text: new(options: KonvaNodeOptions) => KonvaDrawNode;
+    Text: new(options: KonvaNodeOptions) => KonvaTextLike;
     Circle: new(options: KonvaNodeOptions) => KonvaCircleLike;
     Path: new(options: KonvaNodeOptions) => KonvaPathLike;
     Rect: new(options: KonvaNodeOptions) => KonvaDrawNode;
@@ -293,7 +300,6 @@ declare function getNodeCenter(node: KonvaDrawNode): GeometryPoint;
 declare function getCustomItemById(customItemId: string): BundleEntityRecord | null;
 declare function getLayerById(layerId: string): VrcLayerRecord | null;
 declare function insertShapeItem(deviceId: string, parent: CatalogCategory | string | undefined, attrs: Record<string, unknown>, id?: string, selectTrNode?: boolean): void;
-declare function hideSelect2PointsShapes(): void;
 declare function rotatePointAroundOrigin(pointX: number, pointY: number, originX: number, originY: number, angleInDegrees: number): GeometryPoint;
 declare function normalizeDegree(degree: number | string): number;
 interface SvgSanitizeAttribute {
@@ -317,16 +323,12 @@ declare function getDefaultLayerForNewItems(): string;
 declare function createRoomId(): string;
 declare function exportXConfigFile(): void;
 declare function downloadRoomObj(): void;
-declare function measuringToolOn(enabled: boolean): void;
 declare function splitViewToggle(): void;
 declare function changeWallBuilderWall(key: string): void;
-declare function hideMeasuringTool(): void;
-declare function hideSelect2PointsShapes(): void;
 declare function wallBuilderRestart(): void;
 declare function wallBuilderOn(enabled: boolean): void;
 declare function wallBuilderRestart2(): void;
 declare function wallBuilderOn2(enabled: boolean): void;
-declare function polyBuilderOn(enabled: boolean, kind?: 'polyRoom'): void;
 declare function undoLastWallBuilderWall(): boolean;
 declare function duplicateItems(): void;
 declare function copyItems(): void;
@@ -336,10 +338,7 @@ declare function drawRoomPartDefaultWallsPreviews(): void;
 
 /* Synchronous startup calls into classic scripts that load before the runtime. */
 declare function registerWallBuilderPointerHandlers(): void;
-declare function registerPolygonBuilderPointerHandlers(): void;
-declare function removePolyRoomEditPoints(): void;
 declare function registerWallWriterPointerHandlers(): void;
-declare function registerMeasurePointerHandlers(): void;
 declare function populateCustomItemsMenuContainer(): void;
 
 declare function isDimensionLine(deviceId: string): boolean;
@@ -351,7 +350,6 @@ declare function updateLabel(node: KonvaDrawNode, attrs: { data_labelField: stri
 declare function updateCustomItemItem(customItem: BundleEntityRecord): void;
 declare function clampChairSpacing(value: number, unit: RoomUnit): number;
 declare function getChairSpacing(item: Record<string, unknown>, unit: RoomUnit): number;
-declare function syncPolyRoomEditPoints(): void;
 declare function getActiveCustomItemSelection(nodes?: KonvaDrawNode[]): { rectNode: KonvaDrawNode; customItem: BundleEntityRecord; customItemId: string } | null;
 
 
@@ -369,7 +367,6 @@ declare function blurRoom(): void;
 /* The legacy Custom Item library view. */
 declare function loadCustomItemLibraryRecordsForQuickAdd(): Promise<Record<string, unknown>[]>;
 declare function buildCustomItemTile(record: Record<string, unknown>, options?: { onClick: 'insertCenter' }): HTMLElement;
-declare function openPathShapeDrawChooser(id: string): void;
 declare function openCreateCustomItemDialog(): void;
 declare function exportCustomItem(item: BundleEntityRecord): void;
 declare function removeCustomItemFromLibrary(item: BundleEntityRecord): void;
@@ -377,7 +374,4 @@ declare function addCustomItemToLibrary(item: BundleEntityRecord): void;
 declare function resolveItemAncestor(node: KonvaDrawNode): KonvaDrawNode | null;
 declare function applyWindowPatternToRect(rect: KonvaDrawNode, layer?: KonvaLayerLike): void;
 declare function updatWallChairsOnResize(): void;
-declare function applyMeasureToolZoomScale(): void;
-declare function applyPolyRoomEditZoomScale(): void;
-declare function refreshPolyRoomEditPointPositions(): void;
 declare function populateCustomItemDetails(node: KonvaDrawNode): void;

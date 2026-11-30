@@ -50,7 +50,7 @@ interface WindowEditorOpening {
     height: number;
     baseZ: number;
     data_fill?: string;
-    data_opacity?: number;
+    data_opacity?: number | string;
 }
 
 interface WindowEditorResult {
@@ -967,7 +967,7 @@ interface WindowEditorUi {
                 width: w.width,
                 height: w.height,
                 fill: fillForType(w),
-                opacity: opacityForType(w),
+                opacity: Number(opacityForType(w)),
                 stroke: (w.id === selId) ? SELECT_COLOR : '#333',
                 strokeWidth: ((w.id === selId) ? 2 : 1) / scale,
                 strokeScaleEnabled: false,

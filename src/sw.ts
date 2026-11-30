@@ -31,7 +31,7 @@ const PRECACHE_ASSETS = [
   './build/js/input/canvasPointer.js',
   './build/js/input/equipmentDrag.js',
   './build/js/input/keyboard.js',
-  './js/input/shapeTools.js',
+  './build/js/input/shapeTools.js',
   './build/js/input/snapping.js',
   './js/input/wallBuilder.js',
   './build/js/io/dxfExport.js',

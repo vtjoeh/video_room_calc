@@ -1871,7 +1871,7 @@ Lazy-loaded mini-app for editing `data_customWindows`, architecturally
 identical to the Path Editor: a `<dialog>`-based
 modal with its own Konva stage, `window.VRC.windowEditor = { open(opts)
 }`, loaded via `loadScriptOnce(VRC.constants.SCRIPT_WINDOW_EDITOR)`
-from `openWindowEditor()` in `js/input/shapeTools.js` (mirrors
+from `openWindowEditor()` in `src/js/input/shapeTools.ts` (mirrors
 `openSvgPathEditor()`: resolves the item, converts to meters going in,
 writes the result back through the Details-field + `updateItem()`
 pipeline — Wall Height into the existing `#itemVheight` field, the
@@ -2571,7 +2571,7 @@ There is no explicit mode button — the selection IS the mode. Zoomed
 into a Room Part, all Room Part nodes are hidden/unlistening, so
 editing is naturally impossible there.
 
-- **Module**: the `polyRoomEdit` functions in `js/input/shapeTools.js`. State in `src/js/app/runtime.ts`: `polyRoomEditNodeId` (re-resolved
+- **Module**: the `polyRoomEdit` functions in `src/js/input/shapeTools.ts`. State in `src/js/app/runtime.ts`: `polyRoomEditNodeId` (re-resolved
   via `stage.findOne` on every use — full redraws leave stale node refs
   in `tr.nodes()`), `_polyRoomEditSuppressed`,
   `_polyRoomEditPreDragPoints`.
@@ -2759,7 +2759,7 @@ for the dialog styling.
 
 `window.VRC.pathEditor.open(opts)` is the only surface, Konva (already
 global) the only dependency, and nothing in the module reads VRC
-globals. `openSvgPathEditor()` in `js/input/shapeTools.js` supplies `opts`.
+globals. `openSvgPathEditor()` in `src/js/input/shapeTools.ts` supplies `opts`.
 
 ### Entry points & modes
 
@@ -2846,7 +2846,7 @@ labelField JSON (path coords are meters; the Konva render multiplies
 by `scale × (feet ? 3.28084 : 1)`). (Center axis lines were removed
 per feedback — plain grid only.) The background image and the room
 wall outline are translated by **minus the item anchor** so they sit
-at their true positions relative to the path. `openSvgPathEditor()` (js/input/shapeTools.js) converts on
+at their true positions relative to the path. `openSvgPathEditor()` (src/js/input/shapeTools.ts) converts on
 the way in: item `x/y` (room units, floor coords) → anchor meters
 (passed for the bg/walls translation); labelField JSON `"scale"`
 multipliers and item `rotation` are **baked into the path

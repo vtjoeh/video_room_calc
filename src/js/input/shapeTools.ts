@@ -1,5 +1,10 @@
 /* Polygon and path editing, measuring and Window Editor launch. */
 
+function findShapeToolLine(selector: string): KonvaLineLike | null {
+    const node = stage.findOne(selector);
+    return node instanceof Konva.Line ? node : null;
+}
+
 /* Measure / Select-2-Points overlays live inside the zoom-scaled stage; counter-scale
  * the endpoint circles and the distance label so they keep a constant visual size. */
 function applyMeasureToolZoomScale() {
@@ -10,7 +15,7 @@ function applyMeasureToolZoomScale() {
 }
 
 /* Shift-drag axis lock for the poly builder (polyRoom + pathShape): snap the new point to a pure horizontal or vertical from the last committed vertex, whichever axis the mouse moved further along. Raw point when Shift is up or there's no prior vertex. */
-function constrainPolyPointToAxis(existingPoints, px, py, shiftHeld) {
+function constrainPolyPointToAxis(existingPoints: number[], px: number, py: number, shiftHeld: boolean) {
     if (!shiftHeld || existingPoints.length < 2) return { x: px, y: py };
     const lastX = existingPoints[existingPoints.length - 2];
     const lastY = existingPoints[existingPoints.length - 1];
@@ -21,8 +26,8 @@ function constrainPolyPointToAxis(existingPoints, px, py, shiftHeld) {
 }
 
 function finishPolyBuilder() {
-    let points;
-    let polyBuilderConnectorLine = stage.findOne('#polyBuilderConnectorLine');
+    let points: number[];
+    let polyBuilderConnectorLine = findShapeToolLine('#polyBuilderConnectorLine');
 
     if (polyBuilderConnectorLine) {
 
@@ -46,23 +51,22 @@ function finishPolyBuilder() {
             polyBuilderConnectorLine.closed(true);
 
             if (polyBuilderMode === 'polyRoom') {
-                let attrs = convertPointsToUnit(points);
-                delete attrs.pointsInMeters;
-                delete attrs.metersX;
-                delete attrs.metersY;
+                const geometry = convertPointsToUnit(points);
+                if (!geometry) return;
+                const { pointsInMeters, metersX, metersY, ...dimensions } = geometry;
+                const attrs: PlacedItemRecord = {
+                    ...dimensions, id: crypto.randomUUID(), data_deviceid: 'polyRoom',
+                };
                 /* New polyRoom goes into the user's selected "Add Items to:" layer */
                 attrs.data_layerId = getDefaultLayerForNewItems();
                 /* Inherit the floor's Default Software Experience (before insertShapeItem so the node mirror carries it). */
                 if (roomObj.software && !attrs.data_software) {
                     attrs.data_software = roomObj.software;
                 }
-                let uuid = crypto.randomUUID();
-                insertShapeItem('polyRoom', allDeviceTypes['polyRoom'].parentGroup, attrs, uuid, true);
+                insertShapeItem('polyRoom', allDeviceTypes['polyRoom'].parentGroup, attrs, attrs.id, true);
 
-                attrs.id = uuid;
-                attrs.data_deviceid = 'polyRoom';
                 roomObj.items.push(attrs);
-                roomObjItemsMap.set(uuid, attrs);
+                roomObjItemsMap.set(attrs.id, attrs);
 
                 enterRoomFloorPlanModeOnFirstRoomPart();
 
@@ -70,13 +74,14 @@ function finishPolyBuilder() {
 
             } else if (polyBuilderMode === 'customPathEditor') {
 
-                let attrs = convertPointsToUnit(points, true);
+                const attrs = convertPointsToUnit(points, true);
+                if (!attrs) return;
 
                 /* convertPointsToUnit returns floor coords (adds activeRoomX/Y); the Details X/Y fields are room-relative and updateItem() adds activeRoomX/Y back, so subtract them here to avoid a double offset when zoomed into a Room Part. */
-                document.getElementById('itemX').value = round(attrs.x - activeRoomX);
-                document.getElementById('itemY').value = round(attrs.y - activeRoomY);
-                document.getElementById('labelPath').value = attrs.path;
-                document.getElementById('itemRotation').value = '0';
+                document.querySelector<HTMLInputElement>('#itemX')!.value = String(round(attrs.x - activeRoomX));
+                document.querySelector<HTMLInputElement>('#itemY')!.value = String(round(attrs.y - activeRoomY));
+                document.querySelector<HTMLInputElement>('#labelPath')!.value = attrs.path;
+                document.querySelector<HTMLInputElement>('#itemRotation')!.value = '0';
 
                 polyBuilderOn(false);
 
@@ -88,7 +93,7 @@ function finishPolyBuilder() {
 
 }
 
-function convertPointsToUnit(points, xyCenter = false) {
+function convertPointsToUnit(points: number[], xyCenter = false) {
 
     if (!points || points.length < 2) {
         console.error('convertPointsToUnit() points array insufficient length. points:', points);
@@ -100,8 +105,8 @@ function convertPointsToUnit(points, xyCenter = false) {
     let maxX = -Infinity;
     let maxY = -Infinity;
     let x, y, metersX, metersY, width, height;
-    let newPoints = [];
-    let pointsInMeters = [];
+    let newPoints: number[] = [];
+    let pointsInMeters: number[] = [];
     let factor = (roomObj.unit === 'meters') ? 1 : 3.28084;
     /* convert the points to the local unit */
 
@@ -183,13 +188,13 @@ function convertPointsToUnit(points, xyCenter = false) {
     return { x: x, y: y, points: newPoints, pointsInMeters: pointsInMeters, metersX: x, metersY: y, path: path, width: width, height: height };
 }
 
-function convertPointsToPixel(points) {
+function convertPointsToPixel(points: number[]) {
     if (!points || points.length < 2) {
         console.error('convertPointsToPixel() points array insufficient length. points:', points);
         return;
     }
 
-    let newPoints = [];
+    let newPoints: number[] = [];
     /* convert the points to the local unit */
     points.forEach((point, i) => {
 
@@ -205,7 +210,7 @@ function convertPointsToPixel(points) {
 }
 
 function getPolyRoomEditNode() {
-    return polyRoomEditNodeId ? stage.findOne('#' + polyRoomEditNodeId) : null;
+    return polyRoomEditNodeId ? findShapeToolLine('#' + polyRoomEditNodeId) : null;
 }
 
 function removePolyRoomEditPoints() {
@@ -229,7 +234,7 @@ function syncPolyRoomEditPoints() {
     }
 
     /* Re-resolve by id — a full drawRoom rebuild leaves stale node refs in tr.nodes(). */
-    const node = stage.findOne('#' + trNodes[0].id());
+    const node = findShapeToolLine('#' + trNodes[0].id());
     if (!node) {
         removePolyRoomEditPoints();
         return;
@@ -267,11 +272,11 @@ function syncPolyRoomEditPoints() {
 
         circle.on('pointerover', () => {
             circle.radius(POLYROOM_EDIT_RADIUS_HOVER);
-            document.getElementById('canvasDiv').style.cursor = 'auto';
+            document.getElementById('canvasDiv')!.style.cursor = 'auto';
         });
         circle.on('pointerleave', () => {
             circle.radius(POLYROOM_EDIT_RADIUS);
-            document.getElementById('canvasDiv').style.cursor = 'auto';
+            document.getElementById('canvasDiv')!.style.cursor = 'auto';
         });
 
         circle.on('dragstart', () => {
@@ -297,18 +302,21 @@ function refreshPolyRoomEditPointPositions() {
     const pts = node.points();
     layerSelectionBox.find('.' + POLYROOM_EDIT_CIRCLE_NAME).forEach(circle => {
         const i = circle.data_pointIndex;
+        if (typeof i !== 'number') return;
         circle.position(t.point({ x: pts[i], y: pts[i + 1] }));
     });
 }
 
-function movePolyRoomEditPoint(circle) {
+function movePolyRoomEditPoint(circle: KonvaCircleLike) {
     const node = getPolyRoomEditNode();
     if (!node) return;
     const inv = node.getAbsoluteTransform(stage).copy().invert();
     const local = inv.point(circle.position());
     const pts = node.points().slice();
-    pts[circle.data_pointIndex] = local.x;
-    pts[circle.data_pointIndex + 1] = local.y;
+    const index = circle.data_pointIndex;
+    if (typeof index !== 'number') return;
+    pts[index] = local.x;
+    pts[index + 1] = local.y;
     node.points(pts);
 }
 
@@ -369,7 +377,7 @@ function applyPolyRoomEditZoomScale() {
 }
 
 /* Polyline self-intersection test. opts: closed, ignoreEndpointTouches (default true). */
-function polylineSelfIntersects(points, opts = {}) {
+function polylineSelfIntersects(points: number[], opts: { closed?: boolean; ignoreEndpointTouches?: boolean; eps?: number } = {}) {
     const {
         closed = false,
         ignoreEndpointTouches = true,
@@ -382,28 +390,29 @@ function polylineSelfIntersects(points, opts = {}) {
     const segCount = closed ? n : (n - 1);
     if (segCount < 2) return false;
 
-    const eq = (x1, y1, x2, y2) => Math.abs(x1 - x2) <= eps && Math.abs(y1 - y2) <= eps;
+    const eq = (x1: number, y1: number, x2: number, y2: number) => Math.abs(x1 - x2) <= eps && Math.abs(y1 - y2) <= eps;
 
-    const orient = (ax, ay, bx, by, cx, cy) => {
+    const orient = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number) => {
         const v = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
         if (Math.abs(v) <= eps) return 0;
         return v > 0 ? 1 : -1;
     };
 
-    const onSeg = (ax, ay, bx, by, px, py) =>
+    const onSeg = (ax: number, ay: number, bx: number, by: number, px: number, py: number) =>
         px >= Math.min(ax, bx) - eps && px <= Math.max(ax, bx) + eps &&
         py >= Math.min(ay, by) - eps && py <= Math.max(ay, by) + eps;
 
-    const isEndpointOf = (ax, ay, bx, by, px, py) => eq(px, py, ax, ay) || eq(px, py, bx, by);
+    const isEndpointOf = (ax: number, ay: number, bx: number, by: number, px: number, py: number) => eq(px, py, ax, ay) || eq(px, py, bx, by);
 
-    const pointOnSegmentInterior = (ax, ay, bx, by, px, py) =>
+    const pointOnSegmentInterior = (ax: number, ay: number, bx: number, by: number, px: number, py: number) =>
         onSeg(ax, ay, bx, by, px, py) && !isEndpointOf(ax, ay, bx, by, px, py);
 
     // If segments intersect, return:
     // - null if no intersection
     // - {type:'point', x, y} if they intersect at a point
     // - {type:'overlap'} if they overlap colinearly
-    function segmentIntersection(ax, ay, bx, by, cx, cy, dx, dy) {
+    function segmentIntersection(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number)
+        : ({ type: 'overlap' } | ({ type: 'point' } & GeometryPoint) | null) {
         const o1 = orient(ax, ay, bx, by, cx, cy);
         const o2 = orient(ax, ay, bx, by, dx, dy);
         const o3 = orient(cx, cy, dx, dy, ax, ay);
@@ -448,7 +457,7 @@ function polylineSelfIntersects(points, opts = {}) {
         return { type: "point", x: ax + t * rX, y: ay + t * rY };
     }
 
-    const getPt = (idx) => [points[2 * idx], points[2 * idx + 1]];
+    const getPt = (idx: number) => [points[2 * idx], points[2 * idx + 1]];
 
     for (let i = 0; i < segCount; i++) {
         const i2 = closed ? ((i + 1) % n) : (i + 1);
@@ -490,7 +499,7 @@ function polylineSelfIntersects(points, opts = {}) {
 function select2Points() {
     measuringToolOn(false);
     resetBackgroundImageFloorSettings();
-    document.getElementById("canvasDiv").style.cursor = "crosshair";
+    document.getElementById('canvasDiv')!.style.cursor = "crosshair";
     tr.nodes([]);
     enableCopyDelBtn();
     isSelectingTwoPointsOn = true;
@@ -498,7 +507,7 @@ function select2Points() {
     updateModeStatusBadge();
 }
 
-function measuringToolOn(event = true) {
+function measuringToolOn(event: boolean | Event = true) {
     let turnOn;
     tr.nodes([]);
 
@@ -507,7 +516,7 @@ function measuringToolOn(event = true) {
         turnOn = event;
     }
     else {
-        turnOn = event.target.checked;
+        turnOn = event.target instanceof HTMLInputElement && event.target.checked;
     }
 
     if (turnOn && mobileDevice === 'RoomOS') {
@@ -516,13 +525,13 @@ function measuringToolOn(event = true) {
 
     if (isSelectingTwoPointsOn && !isMeasuringToolOn && turnOn === true) {
         alert('Measuring Tool not allowed at this step. Use Select 2 Points button.');
-        document.getElementById('measureTool').checked = false;
+        document.querySelector<HTMLInputElement>('#measureTool')!.checked = false;
         return;
     }
 
     if (movingBackgroundImage) {
         alert('Measuring Tool not allowed at this step. Toggle off Move Room Floor Plan.');
-        document.getElementById('measureTool').checked = false;
+        document.querySelector<HTMLInputElement>('#measureTool')!.checked = false;
         return;
     }
 
@@ -530,17 +539,17 @@ function measuringToolOn(event = true) {
         if (isWallBuilderOn) wallBuilderOn(false);
         if (isWallWriterOn2) wallBuilderOn2(false);
         if (isPolyBuilderOn) polyBuilderOn(false);
-        document.getElementById("canvasDiv").style.cursor = "crosshair";
+        document.getElementById('canvasDiv')!.style.cursor = "crosshair";
         tr.nodes([]);
         isMeasuringToolOn = true;
         isSelectingTwoPointsOn = true;
         select2PointsRect.show();
-        document.getElementById('measureTool').checked = true;
+        document.querySelector<HTMLInputElement>('#measureTool')!.checked = true;
         toggleMoreMenu('close')
 
     } else {
         hideMeasuringTool();
-        document.getElementById('measureTool').checked = false;
+        document.querySelector<HTMLInputElement>('#measureTool')!.checked = false;
     }
 
     updateModeStatusBadge();
@@ -561,18 +570,18 @@ function hideSimplePathEditorId(hide = true) {
 }
 
 /* idOverride: optional uuid; when supplied, use it and write it back to #itemId so the close-path updateItem() targets the right node. Used by insertItemFromMenu() right after a fresh pathShape insert. */
-function simplePathEditor(idOverride) {
+function simplePathEditor(idOverride?: string) {
     let id = (typeof idOverride === 'string' && idOverride)
         ? idOverride
-        : document.getElementById('itemId').innerText;
+        : document.getElementById('itemId')!.innerText;
 
     let node = stage.findOne('#' + id);
     if (node) {
         node.hide();
         simplePathEditorId = id;
-        document.getElementById('itemId').innerText = id;
+        document.getElementById('itemId')!.innerText = id;
     } else {
-        alert('item.id not found', id);
+        alert('item.id not found');
     }
 
     polyBuilderOn(true, 'customPathEditor');
@@ -581,9 +590,9 @@ function simplePathEditor(idOverride) {
 /* Fresh-pathShape chooser (reuses the shared roleSelectionDialog, same pattern as
  * openCertifiedDisplayDialog): Draw Simple Path (poly builder) vs. the Path
  * Editor (opened in Draw mode). Shown only on first insert. */
-function openPathShapeDrawChooser(uuid) {
+function openPathShapeDrawChooser(uuid: string) {
     const dialogHeader = document.getElementById('headerRoleSelection');
-    const chooserDialog = document.getElementById('roleSelectionDialog');
+    const chooserDialog = document.querySelector<HTMLDialogElement>('#roleSelectionDialog');
     const innerDiv = document.getElementById('roleSelection');
 
     if (!dialogHeader || !chooserDialog || !innerDiv) {
@@ -628,16 +637,16 @@ function openPathShapeDrawChooser(uuid) {
  * builder uses, with rotation and JSON scale baked into the returned coordinates.
  * startMode 'draw' (fresh inserts — blank canvas, click to place points) or
  * 'edit' (default — reopening an existing shape). */
-function openSvgPathEditor(idOverride, startMode) {
+function openSvgPathEditor(idOverride?: string, startMode?: 'draw' | 'edit') {
     const id = (typeof idOverride === 'string' && idOverride)
         ? idOverride
-        : document.getElementById('itemId').innerText;
+        : document.getElementById('itemId')!.innerText;
 
     const node = stage.findOne('#' + id);
     const item = roomObjItemsMap.get(id) || roomObj.items.find(i => i.id === id);
     if (!node || !item || item.data_deviceid !== 'pathShape') return;
 
-    document.getElementById('itemId').innerText = id;
+    document.getElementById('itemId')!.innerText = id;
     tr.nodes([node]);
     enableCopyDelBtn();
     updateFormatDetails(id); /* populate every Details field so the close-path updateItem() carries the item's current values */
@@ -650,12 +659,13 @@ function openSvgPathEditor(idOverride, startMode) {
     const sm = labelStr.match(/"scale"\s*:\s*\[\s*([\-0-9.]+)\s*,\s*[\-0-9.]+\s*,\s*([\-0-9.]+)\s*\]/);
     if (sm) { scaleX = Number(sm[1]) || 1; scaleY = Number(sm[2]) || 1; }
 
-    let background = null;
+    let background: PathEditorBackground | null = null;
     const bgNode = getKonvaBackgroundImageFloor();
-    if (bgNode && typeof bgNode.image === 'function' && bgNode.image() && roomObj.backgroundImage) {
+    const image = bgNode?.image();
+    if (image && roomObj.backgroundImage) {
         const bg = roomObj.backgroundImage;
         background = {
-            image: bgNode.image(),
+            image,
             xM: (Number(bg.x) || 0) * toM,
             yM: (Number(bg.y) || 0) * toM,
             wM: (Number(bg.width) || 0) * toM,
@@ -666,7 +676,8 @@ function openSvgPathEditor(idOverride, startMode) {
     }
 
     /* Zoomed into a Room Part: fit the view to it; grey band for default walls, light blue outline for polyRoom / walls-removed parts. */
-    let roomPartCtx = {};
+    let roomPartCtx: Partial<Pick<PathEditorOptions,
+        'roomWM' | 'roomLM' | 'roomOffsetXM' | 'roomOffsetYM' | 'wallStyle' | 'roomPolyM'>> = {};
     if (isActiveRoomPart && activeRoomPartItem) {
         roomPartCtx = {
             roomWM: (Number(activeRoomWidth) || 0) * toM,
@@ -674,7 +685,7 @@ function openSvgPathEditor(idOverride, startMode) {
             roomOffsetXM: (Number(activeRoomX) || 0) * toM,
             roomOffsetYM: (Number(activeRoomY) || 0) * toM,
             wallStyle: (activeRoomPartItem.data_deviceid === 'boxRoomPart'
-                && !(activeRoomPartItem.data_workspace && activeRoomPartItem.data_workspace.removeDefaultWalls))
+                && !(isUploadedJsonRecord(activeRoomPartItem.data_workspace) && activeRoomPartItem.data_workspace.removeDefaultWalls))
                 ? 'walls' : 'line',
         };
         if (activeRoomPartItem.data_deviceid === 'polyRoom'
@@ -684,7 +695,7 @@ function openSvgPathEditor(idOverride, startMode) {
     }
 
     loadScriptOnce(VRC.constants.SCRIPT_PATH_EDITOR).then(() => {
-        return window.VRC.pathEditor.open({
+        return window.VRC.pathEditor!.open({
             path: lbl.path,
             startMode: startMode,
             scaleX: scaleX,
@@ -698,18 +709,18 @@ function openSvgPathEditor(idOverride, startMode) {
             ...roomPartCtx,
             onClose: (res) => {
                 if (!res) return;
-                document.getElementById('itemX').value = round(res.centerXM / toM - activeRoomX);
-                document.getElementById('itemY').value = round(res.centerYM / toM - activeRoomY);
-                document.getElementById('itemRotation').value = '0';
-                document.getElementById('labelPath').value = res.path;
+                document.querySelector<HTMLInputElement>('#itemX')!.value = String(round(res.centerXM / toM - activeRoomX));
+                document.querySelector<HTMLInputElement>('#itemY')!.value = String(round(res.centerYM / toM - activeRoomY));
+                document.querySelector<HTMLInputElement>('#itemRotation')!.value = '0';
+                document.querySelector<HTMLInputElement>('#labelPath')!.value = res.path;
                 /* Scale was baked into the returned coordinates — strip any "scale" key from
                  * the label JSON so combinePathShapeLabel() doesn't re-apply it on render. */
-                const lblInput = document.getElementById('labelField');
+                const lblInput = document.querySelector<HTMLInputElement>('#labelField')!;
                 const jsonPart = /{.*}/.exec(lblInput.value);
                 if (jsonPart) {
                     try {
-                        const obj = JSON.parse(jsonPart[0]);
-                        if ('scale' in obj) {
+                        const obj: unknown = JSON.parse(jsonPart[0]);
+                        if (isUploadedJsonRecord(obj) && 'scale' in obj) {
                             delete obj.scale;
                             const textPart = lblInput.value.replace(/{.*?}/g, '').trim();
                             lblInput.value = (textPart + (Object.keys(obj).length ? JSON.stringify(obj) : '')).trim();
@@ -739,16 +750,16 @@ function openSvgPathEditor(idOverride, startMode) {
  * the way in/out and writes the result back through the Details-field + updateItem()
  * pipeline (Wall Height into the existing #itemVheight field, the window list into the
  * hidden #customWindowsData JSON mirror updateItem() reads). */
-function openWindowEditor(idOverride) {
+function openWindowEditor(idOverride?: string) {
     const id = (typeof idOverride === 'string' && idOverride)
         ? idOverride
-        : document.getElementById('itemId').innerText;
+        : document.getElementById('itemId')!.innerText;
 
     const node = stage.findOne('#' + id);
     const item = roomObjItemsMap.get(id) || roomObj.items.find(i => i.id === id);
     if (!node || !item || item.data_deviceid !== 'wallCustomWindow') return;
 
-    document.getElementById('itemId').innerText = id;
+    document.getElementById('itemId')!.innerText = id;
     tr.nodes([node]);
     enableCopyDelBtn();
     updateFormatDetails(id);
@@ -759,35 +770,49 @@ function openWindowEditor(idOverride) {
         || (defaultWallHeight * (roomObj.unit === 'feet' ? 3.28084 : 1));
     const wallHeightM = (Number(item.data_vHeight) || ceilingFallback) * toM;
 
-    const windowsM = (item.data_customWindows || []).map(w => ({
-        id: w.id,
-        type: w.type,
-        distFromLeft: (Number(w.distFromLeft) || 0) * toM,
-        width: (Number(w.width) || 0) * toM,
-        height: (Number(w.height) || 0) * toM,
-        baseZ: (Number(w.baseZ) || 0) * toM,
-        data_fill: w.data_fill,
-        data_opacity: w.data_opacity,
-    }));
-
-    const toRoomUnits = (res) => res.windows.map(w => {
-        const out = {
-            id: w.id,
-            type: w.type,
-            distFromLeft: round(w.distFromLeft / toM),
-            width: round(w.width / toM),
-            height: round(w.height / toM),
-            baseZ: round(w.baseZ / toM),
-        };
-        if (w.type === 'window') {
-            out.data_fill = w.data_fill;
-            out.data_opacity = w.data_opacity;
+    const windowsM: WindowEditorOpening[] = [];
+    const legacyOpenings: unknown[] = [];
+    const sourceOpenings: unknown[] = Array.isArray(item.data_customWindows) ? item.data_customWindows : [];
+    for (const opening of sourceOpenings) {
+        if (!isUploadedJsonRecord(opening) || typeof opening.id !== 'string' ||
+            (opening.type !== 'window' && opening.type !== 'windowFrame' && opening.type !== 'doorFrame')) {
+            legacyOpenings.push(opening);
+            continue;
         }
-        return out;
-    });
+        windowsM.push({
+            id: opening.id,
+            type: opening.type,
+            distFromLeft: (Number(opening.distFromLeft) || 0) * toM,
+            width: (Number(opening.width) || 0) * toM,
+            height: (Number(opening.height) || 0) * toM,
+            baseZ: (Number(opening.baseZ) || 0) * toM,
+            data_fill: typeof opening.data_fill === 'string' ? opening.data_fill : undefined,
+            data_opacity: typeof opening.data_opacity === 'number' || typeof opening.data_opacity === 'string'
+                ? opening.data_opacity : undefined,
+        });
+    }
+
+    const toRoomUnits = (res: WindowEditorResult): unknown[] => [
+        ...res.windows.map(w => {
+            const out: WindowEditorOpening = {
+                id: w.id,
+                type: w.type,
+                distFromLeft: round(w.distFromLeft / toM),
+                width: round(w.width / toM),
+                height: round(w.height / toM),
+                baseZ: round(w.baseZ / toM),
+            };
+            if (w.type === 'window') {
+                out.data_fill = w.data_fill;
+                out.data_opacity = w.data_opacity;
+            }
+            return out;
+        }),
+        ...legacyOpenings,
+    ];
 
     loadScriptOnce(VRC.constants.SCRIPT_WINDOW_EDITOR).then(() => {
-        return window.VRC.windowEditor.open({
+        return window.VRC.windowEditor!.open({
             wallLengthM: wallLengthM,
             wallHeightM: wallHeightM,
             windows: windowsM,
@@ -807,14 +832,14 @@ function openWindowEditor(idOverride) {
                 live.data_customWindows = windowsOut;
                 if (liveNode) {
                     liveNode.data_customWindows = structuredClone(windowsOut);
-                    liveNode.getLayer() && liveNode.getLayer().batchDraw();
+                    liveNode.getLayer()?.batchDraw();
                 }
                 postMessageToWorkspace();
             },
             onClose: (res) => {
                 if (!res) return;
-                document.getElementById('itemVheight').value = round(res.wallHeightM / toM);
-                document.getElementById('customWindowsData').value = JSON.stringify(toRoomUnits(res));
+                document.querySelector<HTMLInputElement>('#itemVheight')!.value = String(round(res.wallHeightM / toM));
+                document.querySelector<HTMLInputElement>('#customWindowsData')!.value = JSON.stringify(toRoomUnits(res));
                 updateItem();
             },
         });
@@ -823,7 +848,7 @@ function openWindowEditor(idOverride) {
     });
 }
 
-function polyBuilderOn(event, mode = 'polyRoom') {
+function polyBuilderOn(event: boolean | Event, mode: 'polyRoom' | 'customPathEditor' = 'polyRoom') {
     let turnOn;
 
     polyBuilderMode = mode; /* 'polyRoom' or 'customPathEditor' */
@@ -833,7 +858,7 @@ function polyBuilderOn(event, mode = 'polyRoom') {
         turnOn = event;
     }
     else {
-        turnOn = event.target.checked;
+        turnOn = event.target instanceof HTMLInputElement && event.target.checked;
     }
 
     if (turnOn) {
@@ -841,9 +866,9 @@ function polyBuilderOn(event, mode = 'polyRoom') {
 
         polyBuilderRect.show();
         isPolyBuilderOn = true;
-        document.getElementById("canvasDiv").style.cursor = "crosshair";
+        document.getElementById('canvasDiv')!.style.cursor = "crosshair";
 
-        let polyBuilderToolCheckbox = document.getElementById('polyBuilderTool');
+        let polyBuilderToolCheckbox = document.querySelector<HTMLInputElement>('#polyBuilderTool');
 
         if (polyBuilderToolCheckbox) {
             polyBuilderToolCheckbox.checked = true;
@@ -879,13 +904,13 @@ function polyBuilderOn(event, mode = 'polyRoom') {
         isPolyBuilderOn = false;
         wallBuilderConnectorLine.hide();
         polyBuilderRect.hide();
-        document.getElementById("canvasDiv").style.cursor = "auto";
+        document.getElementById('canvasDiv')!.style.cursor = "auto";
 
         polyBuilderMode = 'none';
 
         simplePathEditorId = '';
 
-        let polyBuilderToolCheckbox = document.getElementById('polyBuilderTool');
+        let polyBuilderToolCheckbox = document.querySelector<HTMLInputElement>('#polyBuilderTool');
 
         if (polyBuilderToolCheckbox) {
             polyBuilderToolCheckbox.checked = false;
@@ -895,14 +920,14 @@ function polyBuilderOn(event, mode = 'polyRoom') {
         let polyBuilderConnectorLine = stage.find('#polyBuilderConnectorLine');
 
         polyBuilderConnectorLine.forEach(node => {
-            node.points([]);
+            if (node instanceof Konva.Line) node.points([]);
             node.destroy();
         });
 
         let polyBuilderNextLine = stage.find('#polyBuilderNextLine');
 
         polyBuilderNextLine.forEach(node => {
-            node.points([]);
+            if (node instanceof Konva.Line) node.points([]);
             node.destroy();
         });
 
@@ -929,8 +954,8 @@ function hideSelect2PointsShapes() {
     measuringToolLabel.hide();
     isSelectingTwoPointsOn = false;
     isMeasuringToolOn = false;
-    document.getElementById('measureTool').checked = false;
-    document.getElementById("canvasDiv").style.cursor = "auto";
+    document.querySelector<HTMLInputElement>('#measureTool')!.checked = false;
+    document.getElementById('canvasDiv')!.style.cursor = "auto";
     updateModeStatusBadge();
 }
 
@@ -941,14 +966,14 @@ function clearSelect2Points() {
         circleStart.hide();
         distanceLine.hide();
         measuringToolLabel.hide();
-        document.getElementById("canvasDiv").style.cursor = "auto";
+        document.getElementById('canvasDiv')!.style.cursor = "auto";
     }
 }
 
 function registerPolygonBuilderPointerHandlers() {
-    polyBuilderRect.on('pointerdown', function polyBuilderRectPointerDown(pointer) {
+    polyBuilderRect.on<PointerEvent>('pointerdown', function polyBuilderRectPointerDown(pointer) {
 
-        let polyBuilderConnectorLine = stage.findOne('#polyBuilderConnectorLine');
+        let polyBuilderConnectorLine = findShapeToolLine('#polyBuilderConnectorLine');
 
         if (!polyBuilderConnectorLine) {
             polyBuilderConnectorLine = new Konva.Line({
@@ -1013,7 +1038,7 @@ function registerPolygonBuilderPointerHandlers() {
 
             }
 
-            let polyBuilderNextLine = stage.findOne('#polyBuilderNextLine');
+            let polyBuilderNextLine = findShapeToolLine('#polyBuilderNextLine');
 
             if (polyBuilderNextLine) {
                 if (polylineSelfIntersects(points, { closed: true })) {
@@ -1025,9 +1050,9 @@ function registerPolygonBuilderPointerHandlers() {
         }
     });
 
-    polyBuilderRect.on('pointermove', function polyBuilderRectPointerDown(pointer) {
+    polyBuilderRect.on<PointerEvent>('pointermove', function polyBuilderRectPointerDown(pointer) {
 
-        let polyBuilderConnectorLine = stage.findOne('#polyBuilderConnectorLine');
+        let polyBuilderConnectorLine = findShapeToolLine('#polyBuilderConnectorLine');
 
         if (!polyBuilderConnectorLine) return;
 
@@ -1035,7 +1060,7 @@ function registerPolygonBuilderPointerHandlers() {
         let pointerX = canvasXY.canvasPixel.x;
         let pointerY = canvasXY.canvasPixel.y;
 
-        let polyBuilderNextLine = stage.findOne('#polyBuilderNextLine');
+        let polyBuilderNextLine = findShapeToolLine('#polyBuilderNextLine');
 
 
 
@@ -1111,8 +1136,8 @@ function registerMeasurePointerHandlers() {
             if (mouseUnit.x < 0) {
                 measuringToolLabel.x(pxOffset);
             }
-            else if (mouseUnit.x > roomObj.room.roomWidth) {
-                measuringToolLabel.x(pxOffset + roomObj.room.roomWidth * scale)
+            else if (mouseUnit.x > Number(roomObj.room.roomWidth)) {
+                measuringToolLabel.x(pxOffset + Number(roomObj.room.roomWidth) * scale)
             } else {
                 measuringToolLabel.x(endX);
             }
@@ -1124,8 +1149,8 @@ function registerMeasurePointerHandlers() {
             }
 
 
-            let lineDistance = Math.sqrt((circleStart.x() - endX) ** 2 + (circleStart.y() - endY) ** 2);
-            lineDistance = round(lineDistance / scale).toFixed(2);
+            const distance = Math.sqrt((circleStart.x() - endX) ** 2 + (circleStart.y() - endY) ** 2);
+            const lineDistance = round(distance / scale).toFixed(2);
             let txtUnit = 'ft';
             if (roomObj.unit === 'meters') {
                 txtUnit = 'm';
@@ -1161,8 +1186,8 @@ function registerMeasurePointerHandlers() {
         if (mouseUnit.x < 0) {
             measuringToolLabel.x(pxOffset);
         }
-        else if (mouseUnit.x > roomObj.room.roomWidth) {
-            measuringToolLabel.x(pxOffset + roomObj.room.roomWidth * scale)
+        else if (mouseUnit.x > Number(roomObj.room.roomWidth)) {
+            measuringToolLabel.x(pxOffset + Number(roomObj.room.roomWidth) * scale)
         } else {
             measuringToolLabel.x(endX);
         }
@@ -1183,7 +1208,7 @@ function registerMeasurePointerHandlers() {
 
 
         if (isSelectingTwoPointsOn && !isMeasuringToolOn) {
-            document.getElementById('btnUpdateImageScale').disabled = false;
+            document.querySelector<HTMLButtonElement>('#btnUpdateImageScale')!.disabled = false;
         }
 
     });
