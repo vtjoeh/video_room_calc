@@ -1,6 +1,6 @@
 /* Room drawing, grid, title and default wall previews. */
 
-function kAddCenteredText(text, x1, y1, x2, y2, groups = '') {
+function kAddCenteredText(text: string, x1: number, y1: number, x2: number, y2: number, groups: KonvaGroupLike) {
 
     let x = (x1 + (x2 - x1) / 2) - 6;
     let y = (y1 + (y2 - y1) / 2) - 9.5;
@@ -24,29 +24,30 @@ function kAddCenteredText(text, x1, y1, x2, y2, groups = '') {
 
 }
 
-function getDistanceA(degreeB, distanceB) {
+function getDistanceA(degreeB: number, distanceB: number) {
 
     return distanceB / (Math.tan((degreeB * Math.PI) / 180));
 }
 
 /* Preview fill per wall type (mirrors updateDefaultWallTypeOnCanvas). */
-function defaultWallTypeFill(type) {
+function defaultWallTypeFill(type: unknown) {
     if (type === 'glass') return 'lightblue';
     return '#cccccc';
 }
 
 /* Fill a wall rect with the window pattern, scaled to the wall thickness and tiled along its length. Async-safe; redraws on image load. */
-function applyWindowPatternToRect(rect, layer) {
+function applyWindowPatternToRect(rect: KonvaDrawNode, layer?: KonvaLayerLike) {
     if (!windowPatternImage) {
         windowPatternImage = new Image();
         windowPatternImage.src = './js/items/images/wallWindowBackground.png';
     }
+    const image = windowPatternImage;
     const apply = () => {
-        const imgW = windowPatternImage.naturalWidth || windowPatternImage.width || 1;
+        const imgW = image.naturalWidth || image.width || 1;
         const thickness = Math.min(rect.width(), rect.height()) || imgW;
         const patScale = thickness / imgW;
         rect.fill('');
-        rect.fillPatternImage(windowPatternImage);
+        rect.fillPatternImage(image);
         rect.fillPatternRepeat('repeat');
         rect.fillPatternScale({ x: patScale, y: patScale });
         rect.fillPatternOffset({ x: 0, y: 0 });
@@ -61,7 +62,7 @@ function applyWindowPatternToRect(rect, layer) {
 }
 
 /* Add a door opening + leaf indicator to a preview wall. wallGeom is in room-local (un-rotated) space; doorPosition is 'left'|'center'|'right'. */
-function addRoomPartDoorPreview(group, wallGeom, doorPosition, wallThickness) {
+function addRoomPartDoorPreview(group: KonvaGroupLike, wallGeom: { x: number; y: number; width: number; height: number; horizontal: boolean }, doorPosition: string) {
     const span = wallGeom.horizontal ? wallGeom.width : wallGeom.height;
     const margin = 0.15 * scale;
     const doorWidth = Math.min(0.9 * scale, Math.max(span - margin * 2, span * 0.4));
@@ -119,8 +120,8 @@ function drawRoomPartDefaultWallsPreviews() {
         const item = roomObjItemsMap.get(node.id());
         const surfaces = (item && item.data_roomSurfaces) || node.data_roomSurfaces;
         const ws = (item && item.data_workspace) || node.data_workspace;
-        if (!surfaces) return;
-        if (ws && ws.removeDefaultWalls) return;
+        if (!isUploadedJsonRecord(surfaces)) return;
+        if (isUploadedJsonRecord(ws) && ws.removeDefaultWalls) return;
 
         const w = node.width() * (node.scaleX() || 1);
         const h = node.height() * (node.scaleY() || 1);
@@ -143,9 +144,9 @@ function drawRoomPartDefaultWallsPreviews() {
             rightwall: { x: w, y: 0, width: wallThickness, height: h, horizontal: false },
         };
 
-        Object.keys(wallRects).forEach(wallName => {
-            const geom = wallRects[wallName];
-            const surface = surfaces[wallName] || {};
+        Object.entries(wallRects).forEach(([wallName, geom]) => {
+            const value = surfaces[wallName];
+            const surface = isUploadedJsonRecord(value) ? value : {};
             const wallRect = new Konva.Rect({
                 x: geom.x, y: geom.y, width: geom.width, height: geom.height,
                 fill: defaultWallTypeFill(surface.type),
@@ -156,8 +157,8 @@ function drawRoomPartDefaultWallsPreviews() {
 
             if (surface.type === 'window') {
                 applyWindowPatternToRect(wallRect, layerTransform);
-            } else if (surface.door && surface.door !== 'none') {
-                addRoomPartDoorPreview(previewGroup, geom, surface.door, wallThickness);
+            } else if (typeof surface.door === 'string' && surface.door && surface.door !== 'none') {
+                addRoomPartDoorPreview(previewGroup, geom, surface.door);
             }
         });
 
@@ -167,11 +168,11 @@ function drawRoomPartDefaultWallsPreviews() {
     layerTransform.batchDraw();
 }
 
-function drawOutsideWall(grOuterWall) {
+function drawOutsideWall(grOuterWall: KonvaGroupLike) {
 
     /* Room sub-mode: walls hug the active room's bbox. In normal/overview mode activeRoomWidth/Length equal roomWidth/Length (no-op). */
-    let roomWidth = activeRoomWidth;
-    let roomLength = activeRoomLength;
+    const roomWidth = Number(activeRoomWidth);
+    const roomLength = Number(activeRoomLength);
 
     let outsideWallThickness = 0.115;
 
@@ -276,13 +277,13 @@ function drawOutsideWall(grOuterWall) {
         addOutsideWallListeners(outsideWallUpper);
         addOutsideWallListeners(outsideWallLower);
 
-        ['leftwall', 'videowall', 'backwall', 'rightwall'].forEach(type => {
+        (['leftwall', 'videowall', 'backwall', 'rightwall'] as const).forEach(type => {
             updateDefaultWallTypeOnCanvas(type);
         })
 
         insertDefaultDoorsOnCanvas();
 
-        function addOutsideWallListeners(wallItem) {
+        function addOutsideWallListeners(wallItem: KonvaDrawNode) {
 
             wallItem.on('mousedown touchstart', function outsideWallOnMouseDownTouchstart(e) {
                 /* tempWall is just for flashing purple when the wall is selected */
@@ -308,9 +309,9 @@ function drawOutsideWall(grOuterWall) {
 
                 grOuterWall.add(tempWall);
 
-                document.getElementById("defaultOpenTab").click();
-                document.getElementById("subTabDefaultWalls").click();
-                //   document.getElementById("drpRoomSurfaces").value = e.target.name();
+                document.getElementById('defaultOpenTab')!.click();
+                document.getElementById('subTabDefaultWalls')!.click();
+                //   document.getElementById('drpRoomSurfaces')!.value = e.target.name();
                 updateDefaultWallsMenu(e.target.name());
 
                 clickedOnItemId = e.target.id();
@@ -363,7 +364,7 @@ function drawOutsideWall(grOuterWall) {
 
 }
 
-function kDrawGrid(startX, startY, endX, endY, scale, increment = 1) {
+function kDrawGrid(startX: number, startY: number, endX: number, endY: number, scale: number, increment = 1) {
 
     kGroupLines = new Konva.Group();
 
@@ -371,15 +372,9 @@ function kDrawGrid(startX, startY, endX, endY, scale, increment = 1) {
     let outerWallWidth = 0.1 * scale;
     if (roomObj.unit === 'feet') (outerWallWidth = outerWallWidth * 3.28084);
     let lineStyle;
-    let darkLine = {};
-    darkLine.stroke = "#808080";
-    darkLine.strokeWidth = 1.5;
-    darkLine.opacity = 0.3;
+    const darkLine = { stroke: "#808080", strokeWidth: 1.5, opacity: 0.3 };
 
-    let lightLine = {};
-    lightLine.stroke = '#808080';
-    lightLine.strokeWidth = 0.3;
-    lightLine.opacity = 0.4;
+    const lightLine = { stroke: '#808080', strokeWidth: 0.3, opacity: 0.4 };
 
     let measurementY = 0;
     let pxMeasurementY = 0;
@@ -478,7 +473,7 @@ function kDrawGrid(startX, startY, endX, endY, scale, increment = 1) {
 
 function updatePersonCropUnit() {
 
-    if (isNaN(onePersonCrop)) {
+    if (isNaN(Number(onePersonCrop))) {
         if (unit == 'feet') {
             onePersonCrop = Math.round(defaultOnePersonCrop * 3.2808 * 100) / 100;
 
@@ -487,10 +482,10 @@ function updatePersonCropUnit() {
             onePersonCrop = defaultOnePersonCrop;
 
         };
-        document.getElementById('onePersonCrop').value = onePersonCrop.toFixed(2);
+        document.querySelector<HTMLInputElement>('#onePersonCrop')!.value = onePersonCrop.toFixed(2);
     }
 
-    if (isNaN(twoPersonCrop)) {
+    if (isNaN(Number(twoPersonCrop))) {
         if (unit == 'feet') {
             /* feet */
             twoPersonCrop = Math.round(defaultTwoPersonCrop * 3.2808 * 100) / 100;
@@ -499,14 +494,14 @@ function updatePersonCropUnit() {
             /* meters */
             twoPersonCrop = 3.2;
         };
-        document.getElementById('twoPersonCrop').value = twoPersonCrop.toFixed(2);
+        document.querySelector<HTMLInputElement>('#twoPersonCrop')!.value = twoPersonCrop.toFixed(2);
 
     }
 
 }
 
 /* remove individual nodes from the stage EXCEPT for the 'tr' transformer node and layerSelectionBox */
-function clearShapeNodesFromStage(closeDetailsTab) {
+function clearShapeNodesFromStage(closeDetailsTab: boolean) {
 
     layerGrid.destroyChildren();
 
@@ -573,12 +568,13 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
 
 
     stage.off();
+    const state = currentCanvasRoomState();
 
     layerGrid.destroyChildren();
 
     unit = roomObj.unit;
 
-    document.getElementById('drpMetersFeet').value = unit;
+    document.querySelector<HTMLSelectElement>('#drpMetersFeet')!.value = unit;
 
     updateFeetMetersToggleBtn();
 
@@ -588,32 +584,32 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
         clearShapeNodesFromStage(dontCloseDetailsTab);
     }
 
-    document.getElementById('roomWidth').value = round(roomObj.room.roomWidth);
-    document.getElementById('roomLength').value = round(roomObj.room.roomLength);
+    document.querySelector<HTMLInputElement>('#roomWidth')!.value = String(round(Number(roomObj.room.roomWidth)));
+    document.querySelector<HTMLInputElement>('#roomLength')!.value = String(round(Number(roomObj.room.roomLength)));
 
-    document.getElementById('roomName').value = roomObj.name;
+    document.querySelector<HTMLInputElement>('#roomName')!.value = roomObj.name;
     /* Clear any inherited-height placeholder left over from a Room Part; populateRoomTabFromActiveRoomPart() re-sets it when zoomed in. */
-    document.getElementById('roomHeight').placeholder = '';
+    document.querySelector<HTMLInputElement>('#roomHeight')!.placeholder = '';
     if (roomObj.room.roomHeight) {
-        document.getElementById('roomHeight').value = round(roomObj.room.roomHeight);
+        document.querySelector<HTMLInputElement>('#roomHeight')!.value = String(round(Number(roomObj.room.roomHeight)));
     }
 
-    document.getElementById('authorVersion').value = roomObj.authorVersion;
+    document.querySelector<HTMLInputElement>('#authorVersion')!.value = String(roomObj.authorVersion ?? '');
 
     if ('software' in roomObj) {
         if (roomObj.software == 'webex') {
-            document.getElementById('drpSoftware').value = 'webex';
+            document.querySelector<HTMLSelectElement>('#drpSoftware')!.value = 'webex';
         }
         else if (roomObj.software == 'mtr') {
-            document.getElementById('drpSoftware').value = 'mtr';
+            document.querySelector<HTMLSelectElement>('#drpSoftware')!.value = 'mtr';
         } else if (roomObj.software == 'zoomRooms'){
-            document.getElementById('drpSoftware').value = 'zoomRooms';
+            document.querySelector<HTMLSelectElement>('#drpSoftware')!.value = 'zoomRooms';
         }
         else if (roomObj.software == 'google') {
-            document.getElementById('drpSoftware').value = 'google';
+            document.querySelector<HTMLSelectElement>('#drpSoftware')!.value = 'google';
         }
         else {
-            document.getElementById('drpSoftware').value = 'select';
+            document.querySelector<HTMLSelectElement>('#drpSoftware')!.value = 'select';
         }
     }
 
@@ -621,10 +617,10 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
 
 
 
-    let containerHeaderHeight = getFullHeightIncludingMargin(document.getElementById('ContainerHeader'));
+    let containerHeaderHeight = getFullHeightIncludingMargin(document.getElementById('ContainerHeader')!);
 
 
-    let ctrlBtnsBndHeight = getFullHeightIncludingMargin(document.getElementById('controlButtons'));
+    let ctrlBtnsBndHeight = getFullHeightIncludingMargin(document.getElementById('controlButtons')!);
 
     let canvasWindowHeight = window.innerHeight - ctrlBtnsBndHeight - containerHeaderHeight - 20;
 
@@ -661,19 +657,21 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
     /* Room sub-mode: override the displayed Room-tab values to show THIS room part. Must run AFTER the read-back above so roomObj.room keeps the floor's values. */
     populateRoomTabFromActiveRoomPart();
 
-    let divRmContainerDOMRect = document.getElementById('scroll-container').getBoundingClientRect();
+    const widthUnits = Number(activeRoomWidth);
+    const lengthUnits = Number(activeRoomLength);
+    let divRmContainerDOMRect = document.getElementById('scroll-container')!.getBoundingClientRect();
 
 
     updateDefaultWallsMenu(currentDefaultWall);
 
-    pxOffset = ((roomObj.unit === 'feet') ? 3.28084 : 1) * 68 / activeRoomWidth + ((roomObj.unit === 'feet') ? 0.115 : 0.115 * 3.284) + 40;
-    pyOffset = ((roomObj.unit === 'feet') ? 3.28084 : 1) * 68 / activeRoomLength + 40;
+    pxOffset = ((roomObj.unit === 'feet') ? 3.28084 : 1) * 68 / widthUnits + ((roomObj.unit === 'feet') ? 0.115 : 0.115 * 3.284) + 40;
+    pyOffset = ((roomObj.unit === 'feet') ? 3.28084 : 1) * 68 / lengthUnits + 40;
 
     pyOffset = pxOffset;
 
-    let xScale = (divRmContainerDOMRect.width - pxOffset * 2) / activeRoomWidth;
+    let xScale = (divRmContainerDOMRect.width - pxOffset * 2) / widthUnits;
 
-    let yScale = (canvasWindowHeight - pyOffset * 2) / activeRoomLength;
+    let yScale = (canvasWindowHeight - pyOffset * 2) / lengthUnits;
 
 
     if (xScale < yScale) {
@@ -687,9 +685,9 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
         pxOffset = (scale * ((roomObj.unit === 'feet') ? 0.397 : 0.1) * 3);
         pyOffset = pxOffset;
 
-        let xScale2 = (divRmContainerDOMRect.width - pxOffset * 2) / activeRoomWidth;
+        let xScale2 = (divRmContainerDOMRect.width - pxOffset * 2) / widthUnits;
 
-        let yScale2 = (canvasWindowHeight - pyOffset * 2) / activeRoomLength;
+        let yScale2 = (canvasWindowHeight - pyOffset * 2) / lengthUnits;
 
         if (xScale2 < yScale2) {
             scale = xScale;
@@ -700,8 +698,8 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
 
     clipShadingBorder.x = pxOffset;
     clipShadingBorder.y = pyOffset;
-    clipShadingBorder.width = (activeRoomWidth * scale);
-    clipShadingBorder.height = (activeRoomLength * scale);
+    clipShadingBorder.width = (widthUnits * scale);
+    clipShadingBorder.height = (lengthUnits * scale);
 
     microphoneCoverage.clip(clipShadingBorder);
     cameraCoverage.clip(clipShadingBorder);
@@ -736,15 +734,15 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
     let drpTvNum = getNumberValue('drpTvNum');
     roomObj.room.drpTvNum = drpTvNum;
 
-    document.getElementById('lblvDiag').innerText = tvDiag;
+    document.getElementById('lblvDiag')!.innerText = String(tvDiag);
 
     updatePersonCropUnit();
 
     roomObj.room.onePersonCrop = onePersonCrop;
     roomObj.room.twoPersoncrop = twoPersonCrop;
 
-    let canvasWidth = activeRoomWidth + (pxOffset * 2) / scale;
-    let canvasLength = activeRoomLength + (pxOffset * 2) / scale;
+    let canvasWidth = widthUnits + (pxOffset * 2) / scale;
+    let canvasLength = lengthUnits + (pxOffset * 2) / scale;
 
     stageOriginalWidth = canvasWidth * scale;
     stageOriginalLength = (canvasLength * scale);
@@ -801,8 +799,8 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
     let innerWall = new Konva.Rect({
         x: pxOffset,
         y: pyOffset,
-        width: activeRoomWidth * scale,
-        height: activeRoomLength * scale,
+        width: widthUnits * scale,
+        height: lengthUnits * scale,
         stroke: '#3e3d3d',
         strokeWidth: 2,
         id: 'cOuterWall',
@@ -834,7 +832,7 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
         increment = 0.25;
     }
 
-    let kGrid = kDrawGrid(pxOffset, pxOffset, (activeRoomWidth * scale) + pxOffset, (activeRoomLength * scale) + pxOffset, scale, increment);
+    let kGrid = kDrawGrid(pxOffset, pxOffset, (widthUnits * scale) + pxOffset, (lengthUnits * scale) + pxOffset, scale, increment);
 
     titleGroup = drawTitleGroup();
 
@@ -842,13 +840,13 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
 
     layerGrid.add(kGrid);
 
-    document.getElementById('keyTable').setAttribute('style', 'background: brown; opacity: 0.7; font-size: small; border-style: solid; border-color: lightgray; border-width: 1px; ');
+    document.getElementById('keyTable')!.setAttribute('style', 'background: brown; opacity: 0.7; font-size: small; border-style: solid; border-color: lightgray; border-width: 1px; ');
 
-    document.getElementById('keyWideZoom').setAttribute('style', 'background: yellow; opacity: 0.4; font-size: small; border-style: solid; border-color: lightgray; border-width: 1px;');
+    document.getElementById('keyWideZoom')!.setAttribute('style', 'background: yellow; opacity: 0.4; font-size: small; border-style: solid; border-color: lightgray; border-width: 1px;');
 
-    document.getElementById('keyOnePersonCrop').setAttribute('style', 'background: #8FBC8B; opacity: 1; font-size: small; border-style: solid; border-color: lightgray; border-width: 1px; ');
+    document.getElementById('keyOnePersonCrop')!.setAttribute('style', 'background: #8FBC8B; opacity: 1; font-size: small; border-style: solid; border-color: lightgray; border-width: 1px; ');
 
-    document.getElementById('keyTwoPersonCrop').setAttribute('style', 'background: #87aeed; opacity: 1; font-size: small; border-style: solid; border-color: lightgray; border-width: 1px;');
+    document.getElementById('keyTwoPersonCrop')!.setAttribute('style', 'background: #87aeed; opacity: 1; font-size: small; border-style: solid; border-color: lightgray; border-width: 1px;');
 
     layerGrid.draw();
 
@@ -856,12 +854,12 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
 
     stageAddLayers();
 
-    overlayLabelsVisible(roomObj.overlaysVisible.overlayLabels)
-    gridLinesVisible(roomObj.overlaysVisible.gridLines);
-    microphoneCoverageVisible(roomObj.overlaysVisible.microphoneCoverage);
-    displayDistanceCoverageVisible(roomObj.overlaysVisible.displayDistanceCoverage);
-    cameraCoverageVisible(roomObj.overlaysVisible.cameraCoverage);
-    speakerCoverageVisible(roomObj.overlaysVisible.speakerCoverage);
+    overlayLabelsVisible(state.overlaysVisible.overlayLabels)
+    gridLinesVisible(state.overlaysVisible.gridLines);
+    microphoneCoverageVisible(state.overlaysVisible.microphoneCoverage);
+    displayDistanceCoverageVisible(state.overlaysVisible.displayDistanceCoverage);
+    cameraCoverageVisible(state.overlaysVisible.cameraCoverage);
+    speakerCoverageVisible(state.overlaysVisible.speakerCoverage);
 
     /* MultiRoom overview: coverage is a per-room concern (its toggle buttons are disabled here). Force the four coverage groups hidden WITHOUT touching roomObj.overlaysVisible, so zooming into a room restores the user's settings. Group visibility cascades, so items inserted onto the floor while in overview stay uncovered too. */
     if (isMultiRoomOverviewMode()) {
@@ -885,7 +883,7 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
         if (isZoomingRoomPart) {
             roomObj.trNodes = [];
         } else {
-            trNodesFromUuids(roomObj.trNodes, false);
+            trNodesFromUuids(state.trNodes ?? [], false);
         }
 
 
@@ -903,7 +901,7 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
         if (isZoomingRoomPart) {
             roomObj.trNodes = [];
         } else {
-            trNodesFromUuids(roomObj.trNodes, false);
+            trNodesFromUuids(state.trNodes ?? [], false);
         }
 
         insertKonvaBackgroundImageFloor();
@@ -958,7 +956,7 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
             measuringToolOn(true);
         } else if (isSelectingTwoPointsOn) {
 
-            document.getElementById('btnUpdateImageScale').disabled = true;
+            document.querySelector<HTMLButtonElement>('#btnUpdateImageScale')!.disabled = true;
             select2Points();
         }
     }, 300);
@@ -967,14 +965,14 @@ function drawRoom(redrawShapes = false, dontCloseDetailsTab = false, dontSaveUnd
     hideSimplePathEditorId();
 
     if (isWallBuilderOn || isWallWriterOn2) {
-        document.getElementById("canvasDiv").style.cursor = "crosshair";
+        document.getElementById('canvasDiv')!.style.cursor = "crosshair";
     }
 
 
 
 }
 
-function getFullHeightIncludingMargin(element) {
+function getFullHeightIncludingMargin(element: HTMLElement) {
     const style = window.getComputedStyle(element);
     const marginTop = parseFloat(style.marginTop);
     const marginBottom = parseFloat(style.marginBottom);
@@ -1024,13 +1022,12 @@ function stageAddLayers() {
 
 /* Rescale layerTransform nodes when canvas scale changes. */
 function updateShapesBasedOnNewScale(layerSelectionBoxOnly = false) {
-    let oldScale, oldPxOffset, oldPyOffset;
     /* data_scale keeps track of the scale of the stage related to units of metric/feet */
 
     if (!('data_scale' in stage)) {
-        oldScale = layerTransform.data_scale;
-        oldPxOffset = layerTransform.data_pxOffset;
-        oldPyOffset = layerTransform.data_pyOffset;
+        const oldScale = Number(layerTransform.data_scale);
+        const oldPxOffset = Number(layerTransform.data_pxOffset);
+        const oldPyOffset = Number(layerTransform.data_pyOffset);
 
         if (isNaN(oldScale)) return;
 
@@ -1043,7 +1040,7 @@ function updateShapesBasedOnNewScale(layerSelectionBoxOnly = false) {
 
         updateLayerSelection(layerSelectionBox);
 
-        function updateNodeScaleLayer(layer) {
+        function updateNodeScaleLayer(layer: KonvaLayerLike) {
 
             layer.getChildren().forEach((parentGroup) => {
 
@@ -1057,7 +1054,7 @@ function updateShapesBasedOnNewScale(layerSelectionBoxOnly = false) {
             })
         }
 
-        function updateLayerSelection(layer) {
+        function updateLayerSelection(layer: KonvaLayerLike) {
 
             layer.getChildren().forEach(child => {
                 if ('name' in child && child !== wallBuilderRect && child !== wallWriterRect2 && child !== select2PointsRect && child !== panRectangle && child != polyBuilderRect) {
@@ -1068,7 +1065,7 @@ function updateShapesBasedOnNewScale(layerSelectionBoxOnly = false) {
             });
         }
 
-        function updateNode(node) {
+        function updateNode(node: KonvaDrawNode) {
 
             let attrs = node.attrs;
 
@@ -1082,14 +1079,15 @@ function updateShapesBasedOnNewScale(layerSelectionBoxOnly = false) {
             }
 
             /* Text items: recompute the Konva.Text child's fontSize for the new scale (computeWdTextKonvaFontSize); x/y reposition rides the standard branch below. */
-            if (isTextItem(node.data_deviceid)) {
-                const inner = node.findOne('Text');
-                if (inner) {
-                    const __deviceDef = allDeviceTypes[node.data_deviceid];
+            const deviceId = node.data_deviceid ?? '';
+            if (isTextItem(deviceId)) {
+                const inner = node.findOne?.('Text');
+                if (inner instanceof Konva.Text) {
+                    const __deviceDef = allDeviceTypes[deviceId];
                     const dataFs = (node.data_fontSize == null)
                         ? ((__deviceDef && __deviceDef.default_fontSize) || 20)
                         : Number(node.data_fontSize);
-                    inner.fontSize(computeWdTextKonvaFontSize(dataFs));
+                    inner.fontSize(computeWdTextKonvaFontSize(Number(dataFs)));
                 }
             }
 
@@ -1102,14 +1100,15 @@ function updateShapesBasedOnNewScale(layerSelectionBoxOnly = false) {
                 node.x(newX);
             }
 
-            if ('points' in attrs) {
-                let points = attrs.points;
+            if (Array.isArray(attrs.points) && node instanceof Konva.Line) {
+                const points: unknown[] = attrs.points;
 
                 /* Canvas items (polyRoom etc.) store NODE-LOCAL points — the x/y branches
                  * already move the origin, so points only rescale by ratio. The offset form
                  * is for layerSelectionBox overlays whose points are absolute layer coords. */
                 const isItemNode = 'data_deviceid' in node;
-                const newPoints = points.map(function (point, index) {
+                const newPoints = points.map(function (value, index) {
+                    let point = Number(value);
                     if (isItemNode) {
                         point = (scale / oldScale) * point;
                     } else if (index % 2 === 0) {
@@ -1156,12 +1155,12 @@ function updateShapesBasedOnNewScale(layerSelectionBoxOnly = false) {
                 node.height(newHeight);
             }
 
-            if ('radius' in attrs) {
-                let newRadius = scale / oldScale * node.radius();
+            if ('radius' in attrs && typeof node.radius === 'function') {
+                const newRadius = scale / oldScale * Number(node.radius());
                 node.radius(newRadius);
             }
 
-            if ('fillRadialGradientEndRadius' in attrs) {
+            if ('fillRadialGradientEndRadius' in attrs && typeof node.fillRadialGradientEndRadius === 'function') {
                 let newFillRadialGradientEndRadius = scale / oldScale * node.fillRadialGradientEndRadius();
                 node.fillRadialGradientEndRadius(newFillRadialGradientEndRadius);
             }
@@ -1171,17 +1170,17 @@ function updateShapesBasedOnNewScale(layerSelectionBoxOnly = false) {
             // }
 
             /* dimensionLine is a Konva.Group: the width/height branches above rescaled the Group attrs, but its inner children aren't iterated by this loop, so repaint them from the new node.width(). */
-            if (isDimensionLine(node.data_deviceid)) {
+            if (isDimensionLine(deviceId)) {
                 updateDimensionLineWidget(node);
             }
 
             /* Same reasoning as dimensionLine: repaint wallChairs' inner chair Images at the rescaled Group size. */
-            if (isWallChairs(node.data_deviceid)) {
+            if (isWallChairs(deviceId)) {
                 layoutWallChairsChildren(node);
             }
 
             /* Same reasoning: rebuild the EQX Group's base art + display overlay at the new scale. */
-            if (isRoomKitEqx(node.data_deviceid)) {
+            if (isRoomKitEqx(deviceId)) {
                 layoutRoomKitEqxChildren(node);
             }
 

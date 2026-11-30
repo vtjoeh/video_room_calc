@@ -76,7 +76,7 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     getAbsoluteTransform(top?: KonvaStageLike): KonvaTransformLike;
     destroy(): void;
     getTransform(): KonvaTransformLike;
-    off(events: string): this;
+    off(events?: string): this;
     on<T extends Event = Event>(event: string, listener: (event: KonvaCanvasEvent<T>) => void): this;
     show(): this;
     hide(): this;
@@ -96,6 +96,12 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     shadowBlur(radius: number): this;
     shadowEnabled(enabled: boolean): this;
     fillPatternImage(image: HTMLImageElement | null): this;
+    fillPatternRepeat(repeat: string): this;
+    fillPatternScale(scale: GeometryPoint): this;
+    fillPatternOffset(offset: GeometryPoint): this;
+    fillRadialGradientEndRadius(): number;
+    fillRadialGradientEndRadius(radius: number): this;
+    destroyChildren(): this;
     zIndex(index: number): this;
     moveToTop(): boolean;
     visible(): boolean;
@@ -126,9 +132,11 @@ interface KonvaPathLike extends KonvaDrawNode {
 
 interface KonvaTextLike extends KonvaDrawNode {
     text(value: string): this;
+    fontSize(value: number): this;
 }
 
 interface KonvaCircleLike extends KonvaDrawNode {
+    radius(): number;
     radius(radius: number): this;
 }
 
@@ -179,8 +187,6 @@ interface KonvaTransformerBox {
 
 interface KonvaTransformerAnchor extends KonvaDrawNode {
     cornerRadius(radius: number): this;
-    fillPatternOffset(offset: GeometryPoint): this;
-
 }
 
 interface KonvaTransformerLike extends KonvaGroupLike {
@@ -235,6 +241,7 @@ interface TransformableKonvaNode {
     data_deviceid?: string;
     data_zPosition?: number | string;
     id(): string;
+    id(value: string): this;
     x(): number;
     x(value: number): this;
     y(): number;
@@ -328,7 +335,6 @@ declare function duplicateItems(): void;
 declare function copyItems(): void;
 declare function pasteItems(fromClipboard: boolean): void;
 declare function cutItems(): void;
-declare function drawRoomPartDefaultWallsPreviews(): void;
 
 /* Synchronous startup calls into classic scripts that load before the runtime. */
 declare function populateCustomItemsMenuContainer(): void;
@@ -364,6 +370,9 @@ declare function exportCustomItem(item: BundleEntityRecord): void;
 declare function removeCustomItemFromLibrary(item: BundleEntityRecord): void;
 declare function addCustomItemToLibrary(item: BundleEntityRecord): void;
 declare function resolveItemAncestor(node: KonvaDrawNode): KonvaDrawNode | null;
-declare function applyWindowPatternToRect(rect: KonvaDrawNode, layer?: KonvaLayerLike): void;
 declare function updatWallChairsOnResize(): void;
 declare function populateCustomItemDetails(node: KonvaDrawNode): void;
+declare function computeWdTextKonvaFontSize(size: number): number;
+declare function updateDimensionLineWidget(group: KonvaDrawNode): void;
+declare function layoutWallChairsChildren(group: KonvaDrawNode): void;
+declare function layoutRoomKitEqxChildren(group: KonvaDrawNode): void;

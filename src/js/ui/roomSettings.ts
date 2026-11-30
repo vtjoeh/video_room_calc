@@ -665,7 +665,7 @@ function updateDefaultWallsMenuAndCanvas() {
 }
 
 /* roomSurfaces = leftwall, rightwall, videowall or backwall */
-function updateDefaultWallsMenu(event: Event | DefaultWallName) {
+function updateDefaultWallsMenu(event: Event | string) {
 
     let wall;
     let rotateSelectionDiv = 0;

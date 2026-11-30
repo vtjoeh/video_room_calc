@@ -90,7 +90,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/render/itemGeometry.ts`](../src/js/render/itemGeometry.ts) | Strict coordinate transforms and measurement for placed items. |
 | [`src/js/render/itemImages.ts`](../src/js/render/itemImages.ts) | Typed image caching, preload, and small item highlights. Compiles to `build/js/render/itemImages.js`. |
 | [`js/render/proceduralShapes.js`](../js/render/proceduralShapes.js) | Procedural item rendering and shape specific resize behavior. |
-| [`js/render/roomCanvas.js`](../js/render/roomCanvas.js) | Room drawing, grid, title and default wall previews. |
+| [`src/js/render/roomCanvas.ts`](../src/js/render/roomCanvas.ts) | Room drawing, grid, title and default wall previews. |
 
 ### User interface
 
@@ -264,7 +264,7 @@ in sync when adding or moving an eager script.
 78. `src/js/render/itemGeometry.ts` → `build/js/render/itemGeometry.js`
 79. `src/js/render/itemImages.ts` → `build/js/render/itemImages.js`
 80. `js/render/proceduralShapes.js`
-81. `js/render/roomCanvas.js`
+81. `build/js/render/roomCanvas.js`
 82. `src/js/state/bundles.ts` → `build/js/state/bundles.js`
 83. `src/js/state/canvasSync.ts` → `build/js/state/canvasSync.js`
 84. `src/js/state/clipboard.ts` → `build/js/state/clipboard.js`

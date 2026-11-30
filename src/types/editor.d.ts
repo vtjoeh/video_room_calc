@@ -370,6 +370,5 @@ interface ColorPickerConfig {
 
 declare function setItemForLocalStorage(key: string, value: string): void;
 declare function getNumberValue(id: string): number;
-declare function drawRoom(fullRedraw?: boolean, preserveSelection?: boolean, skipSomething?: boolean, keepRoomPartZoom?: boolean): void;
 declare function isWallChairs(deviceId: string): boolean;
 declare function isRoomPart(deviceId: string): boolean;

@@ -19,7 +19,6 @@ interface ThumbnailShape extends KonvaDrawNode {
     fillRadialGradientStartPoint(value: { x: number; y: number }): this;
     fillRadialGradientStartRadius(value: number): this;
     fillRadialGradientEndPoint(value: { x: number; y: number }): this;
-    fillRadialGradientEndRadius(value: number): this;
     fillRadialGradientColorStops(value: Array<string | number>): this;
 }
 interface ThumbnailLayer {
