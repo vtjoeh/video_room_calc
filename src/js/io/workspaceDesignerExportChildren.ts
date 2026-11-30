@@ -1,15 +1,58 @@
+type WorkspaceDesignerExportItem = PlacedItemRecord & {
+    data_deviceid: string;
+    x?: number;
+    y?: number;
+    width?: number;
+    height?: number;
+    rotation?: number;
+    data_zPosition?: number;
+};
+
+interface WorkspaceDesignerRoomPartExportItem extends WorkspaceDesignerExportItem {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    data_roomSurfaces?: Partial<CanvasSyncRoomState['roomSurfaces']>;
+    data_workspace?: Partial<CanvasRoomWorkspaceState>;
+}
+
+interface WorkspaceDesignerChildPart extends Record<string, unknown> {
+    data_deviceid: string;
+    x?: number;
+    y?: number;
+    width?: number;
+    height?: number;
+    rotation?: number;
+    data_zPosition?: number;
+}
+
+interface WorkspaceDesignerExportChildContext {
+    deviceTypes: Record<string, CatalogDefinition>;
+    roomLayers?: VrcLayerRecord[];
+    customObjects: Record<string, unknown>[];
+    defaultRoomSurfaces: CanvasSyncRoomState['roomSurfaces'];
+    roomHeight?: number;
+    defaultWallHeight: number;
+    round(value: number): number;
+    findNewTransformationCoordinate(shape: GeometryPoint & { rotation: number }, offsetX: number, offsetY: number): GeometryPoint;
+    computeSegments(run: number, windows: unknown): CustomWindowWallSegment[];
+    pushWall(item: WorkspaceDesignerExportItem): void;
+    pushDisplay(item: WorkspaceDesignerExportItem): void;
+}
+
 (function () {
     window.VRC = window.VRC || {};
     window.VRC.io = window.VRC.io || {};
 
-    function pushRoomPartDefaultWalls(part, context) {
+    function pushRoomPartDefaultWalls(part: WorkspaceDesignerRoomPartExportItem, context: WorkspaceDesignerExportChildContext) {
         const surfaces = part.data_roomSurfaces || context.defaultRoomSurfaces; /* ensureRoomPartWallDefaults safety net */
         if (part.data_workspace && part.data_workspace.removeDefaultWalls) return;
         if (!(part.width > 0) || !(part.height > 0)) return;
 
         const t = 0.10;
         const wallHeight = context.roomHeight || context.defaultWallHeight;
-        const typeToDevice = { regular: 'wallStd', glass: 'wallGlass', window: 'wallWindow' };
+        const typeToDevice: Record<string, string> = { regular: 'wallStd', glass: 'wallGlass', window: 'wallWindow' };
         const rot = part.rotation || 0;
 
         /* Top/bottom walls ride as -90-degree-rotated VERTICAL walls (width=thickness, height=run); a width/height-swapped rect would put the run in WD length and collapse glass walls. */
@@ -20,14 +63,14 @@
             rightwall: { x: part.width, y: 0, width: t, height: part.height, wallRot: 0 },
         };
 
-        Object.keys(localRects).forEach(wallName => {
+        (Object.keys(localRects) as Array<keyof typeof localRects>).forEach(wallName => {
             const surface = surfaces[wallName] || {};
             const geom = localRects[wallName];
             const worldUL = context.findNewTransformationCoordinate({ x: part.x, y: part.y, rotation: rot }, -geom.x, -geom.y);
 
-            const wall = {
+            const wall: WorkspaceDesignerExportItem = {
                 id: 'secondary-roomPartWall-' + wallName + '-' + part.id,
-                data_deviceid: typeToDevice[surface.type] || 'wallStd',
+                data_deviceid: (surface.type && typeToDevice[surface.type]) || 'wallStd',
                 x: worldUL.x,
                 y: worldUL.y,
                 width: geom.width,
@@ -50,8 +93,8 @@
     }
 
     /* Parent Item record and derived child builders. */
-    function buildParentItemExportRecord(item, context) {
-        const rec = {
+    function buildParentItemExportRecord(item: WorkspaceDesignerExportItem, context: WorkspaceDesignerExportChildContext) {
+        const rec: Record<string, unknown> = {
             itemId: item.id,
             data_deviceid: item.data_deviceid,
             name: item.name || (context.deviceTypes[item.data_deviceid] && context.deviceTypes[item.data_deviceid].name) || '',
@@ -78,17 +121,16 @@
         return rec;
     }
 
-    function pushParentItemChildren(parent, wsKey, context) {
+    function pushParentItemChildren(parent: WorkspaceDesignerExportItem, wsKey: WorkspaceDesignerKeyDefinition & { childItemParts: WorkspaceDesignerChildPart[] }, context: WorkspaceDesignerExportChildContext) {
         /* UL-vs-center anchor keys off the device CLASS (parentGroup), never off instance width/height (reload backfills them and would flip the anchor). See CLAUDE.md "Parent anchor heuristic". */
-        const dev = (typeof context.deviceTypes !== 'undefined'
-            ? context.deviceTypes[parent.data_deviceid] : null) || {};
-        const pg = dev.parentGroup;
+        const dev: CatalogDefinition | undefined = context.deviceTypes?.[parent.data_deviceid];
+        const pg = dev?.parentGroup;
         const parentIsUL = (pg === 'tables' || pg === 'stageFloors'
             || pg === 'boxes' || pg === 'rooms');
-        const hasW = (parent.width != null && parent.width !== '');
-        const hasH = (parent.height != null && parent.height !== '');
-        const parentEffW = hasW ? Number(parent.width) : ((dev.width || 0) / 1000);
-        const parentEffH = hasH ? Number(parent.height) : ((dev.depth || 0) / 1000);
+        const hasW = (parent.width != null && String(parent.width) !== '');
+        const hasH = (parent.height != null && String(parent.height) !== '');
+        const parentEffW = hasW ? Number(parent.width) : ((dev?.width || 0) / 1000);
+        const parentEffH = hasH ? Number(parent.height) : ((dev?.depth || 0) / 1000);
         /* Pivot + anchor-offset model: the anchor offset is part of the LOCAL vector and must rotate with it, or rotated parents misplace every child. See CLAUDE.md "Parent anchor heuristic". */
         const pivotX = Number(parent.x) || 0;
         const pivotY = Number(parent.y) || 0;
@@ -106,7 +148,7 @@
             const worldX = pivotX + localX * cos - localY * sin;
             const worldY = pivotY + localX * sin + localY * cos;
 
-            const synth = {
+            const synth: WorkspaceDesignerExportItem = {
                 /* Deterministic child id <parentDeviceId>~<parentUuid>~<index> keeps re-exports diff-stable. */
                 id: `${parent.data_deviceid}~${parent.id}~${idx}`,
                 data_deviceid: part.data_deviceid,
@@ -137,11 +179,10 @@
              * round-trip, and rotation conversions are reused untouched.
              * Extend this list as new child primitive types are added. */
             const lenBefore = context.customObjects.length;
-            const childDev = (typeof context.deviceTypes !== 'undefined'
-                ? context.deviceTypes[synth.data_deviceid] : null) || {};
+            const childDev: CatalogDefinition | undefined = context.deviceTypes?.[synth.data_deviceid];
             const supported = ['sphere', 'cylinder', 'cylinderPole', 'cone', 'box', 'wallStd', 'wallGlass',
                 'wallWindow', 'columnRect', 'floor', 'carpet', 'stageFloor'];
-            if (childDev.parentGroup === 'displays') {
+            if (childDev?.parentGroup === 'displays') {
                 /* Display-class children (screen/projector) size themselves
                  * from data_diagonalInches in context.pushDisplay, which
                  * ignores width/height. Default the diagonal to the device
@@ -177,7 +218,7 @@
      * opacity math is shared. parent is a meters-space item from
      * wdBuckets.boxes (UL-anchored, so its (x, y) is the upper-left and
      * also the rotation pivot, same as the parentItem UL-class case). */
-    function pushCeilingGridChildren(parent, context) {
+    function pushCeilingGridChildren(parent: WorkspaceDesignerExportItem, context: WorkspaceDesignerExportChildContext) {
 
         const W = Number(parent.width) || 0;
         const H = Number(parent.height) || 0;
@@ -201,15 +242,15 @@
          * explicit black pick reads as "no color" on export). data_opacity
          * rides along whenever set so transparency still round-trips. */
         const fill = parent.data_fill;
-        const isBlackFill = (c) => {
+        const isBlackFill = (c: unknown) => {
             if (!c) return true;
             const s = String(c).trim().toLowerCase();
             return s === 'black' || s === '#000' || s === '#000000' || s === '#000000ff';
         };
         const fillIsBlack = isBlackFill(fill);
 
-        const pushLine = (localULx, localULy, fw, fh, id) => {
-            const synth = {
+        const pushLine = (localULx: number, localULy: number, fw: number, fh: number, id: string) => {
+            const synth: WorkspaceDesignerExportItem = {
                 id: id,
                 data_deviceid: 'box',
                 x: pivotX + localULx * cos - localULy * sin,
@@ -266,7 +307,7 @@
      * Children are always colinear with the parent's own run axis (local thickness offset is
      * always 0 because the wall's thickness never varies), so this is the UL/pivot-only case of the
      * parentItem rotation formula (see pushParentItemChildren / pushCeilingGridChildren's pushLine). */
-    function pushCustomWindowWallChildren(parent, context) {
+    function pushCustomWindowWallChildren(parent: WorkspaceDesignerExportItem, context: WorkspaceDesignerExportChildContext) {
 
         const runTotal = Number(parent.height) || 0;
         if (runTotal <= 0) return;
@@ -279,11 +320,10 @@
         const rad = (parent.rotation || 0) * Math.PI / 180;
         const cos = Math.cos(rad), sin = Math.sin(rad);
         /* localX = across-thickness offset, localY = along-run offset, rotated together about the pivot (parentItem formula); worldFromLocalY is the flush localX=0 shorthand. */
-        const worldFromLocal = (localY, localX) => ({
+        const worldFromLocal = (localY: number, localX?: number) => ({
             x: pivotX + (localX || 0) * cos - localY * sin,
             y: pivotY + (localX || 0) * sin + localY * cos,
         });
-        const worldFromLocalY = (localY) => worldFromLocal(localY, 0);
 
         /* Window glass rides thinner than the wall and centered in its thickness (0.03 m
          * gap on the inside and outside face for the default 0.10 m wall), instead of
@@ -291,11 +331,11 @@
         const WINDOW_GLASS_WIDTH_M = 0.04;
 
         let idx = 0;
-        const pushPiece = (startY, spanH, zBase, zHeight, fill, opacity, boxWidth, localXOffset) => {
+        const pushPiece = (startY: number, spanH: number, zBase: number, zHeight: number, fill: unknown, opacity: unknown, boxWidth?: number, localXOffset?: number) => {
             if (spanH <= 1e-6 || zHeight <= 1e-6) return;
             const bw = (boxWidth != null) ? boxWidth : wallThickness;
             const world = worldFromLocal(startY, localXOffset);
-            const synth = {
+            const synth: WorkspaceDesignerExportItem = {
                 id: `customWindow~${idx}~${parent.id}`,
                 data_deviceid: 'wallStd',
                 x: world.x,
@@ -324,7 +364,7 @@
                 return;
             }
 
-            const w = seg.record || {};
+            const w = typeof seg.record === 'object' && seg.record !== null ? seg.record as Record<string, unknown> : {};
             const isDoor = (w.type === 'doorFrame');
             const baseZ = isDoor ? 0 : (Number(w.baseZ) || 0);
             const openHeight = Number(w.height) || 0;

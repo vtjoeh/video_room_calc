@@ -137,7 +137,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/io/shareableUrlValues.ts`](../src/js/io/shareableUrlValues.ts) | Encode and decode compound fields such as wall settings and custom windows. Compiles to `build/js/io/shareableUrlValues.js`. |
 | [`js/io/workspaceDesignerBridge.js`](../js/io/workspaceDesignerBridge.js) | Workspace Designer document workflows, messaging and live previews. |
 | [`js/io/workspaceDesignerExport.js`](../js/io/workspaceDesignerExport.js) | Encode individual Workspace Designer primitives. |
-| [`js/io/workspaceDesignerExportChildren.js`](../js/io/workspaceDesignerExportChildren.js) | Build derived Workspace Designer objects for parent devices, grids, custom walls, and Room Parts. |
+| [`src/js/io/workspaceDesignerExportChildren.ts`](../src/js/io/workspaceDesignerExportChildren.ts) | Build derived Workspace Designer objects for parent devices, grids, custom walls, and Room Parts. |
 | [`js/io/workspaceDesignerImport.js`](../js/io/workspaceDesignerImport.js) | Convert a Workspace Designer document into staged room data. |
 | [`js/io/workspaceDesignerRoomExport.js`](../js/io/workspaceDesignerRoomExport.js) | Build a Workspace Designer room document from the active design. |
 | [`src/js/io/workspaceDesignerRoomMetadata.ts`](../src/js/io/workspaceDesignerRoomMetadata.ts) | Append VRC metadata for Workspace Designer round trips. Compiles to `build/js/io/workspaceDesignerRoomMetadata.js`. |
@@ -227,7 +227,7 @@ in sync when adding or moving an eager script.
 46. `src/js/state/roomItems.ts` → `build/js/state/roomItems.js`
 47. `src/js/state/layers.ts` → `build/js/state/layers.js`
 48. `src/js/state/customWindowWalls.ts` → `build/js/state/customWindowWalls.js`
-49. `js/io/workspaceDesignerExportChildren.js`
+49. `src/js/io/workspaceDesignerExportChildren.ts` → `build/js/io/workspaceDesignerExportChildren.js`
 50. `src/js/render/customItemThumbnail.ts` → `build/js/render/customItemThumbnail.js`
 51. `src/js/render/customItemMenu.ts` → `build/js/render/customItemMenu.js`
 52. `src/js/util/units.ts` → `build/js/util/units.js`

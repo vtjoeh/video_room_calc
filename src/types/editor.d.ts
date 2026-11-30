@@ -255,6 +255,13 @@ interface VrcNamespace {
         shareableUrlState?: VrcShareableUrlStateApi;
         shareableUrlValues?: VrcShareableUrlValuesApi;
         workspaceDesignerRoomMetadata?: WorkspaceDesignerRoomMetadataApi;
+        workspaceDesignerExportChildren?: {
+            pushRoomPartDefaultWalls(part: WorkspaceDesignerRoomPartExportItem, context: WorkspaceDesignerExportChildContext): void;
+            buildParentItemExportRecord(item: WorkspaceDesignerExportItem, context: WorkspaceDesignerExportChildContext): Record<string, unknown>;
+            pushParentItemChildren(parent: WorkspaceDesignerExportItem, wsKey: WorkspaceDesignerKeyDefinition & { childItemParts: WorkspaceDesignerChildPart[] }, context: WorkspaceDesignerExportChildContext): void;
+            pushCeilingGridChildren(parent: WorkspaceDesignerExportItem, context: WorkspaceDesignerExportChildContext): void;
+            pushCustomWindowWallChildren(parent: WorkspaceDesignerExportItem, context: WorkspaceDesignerExportChildContext): void;
+        };
         [key: string]: unknown;
     };
     util: VrcUtilityApi;
@@ -317,7 +324,7 @@ interface WorkspaceDesignerKeyDefinition {
     aspect?: string;
     shareSettings?: Record<string, number>;
     parentItem?: boolean;
-    childItemParts?: Array<Record<string, unknown>>;
+    childItemParts?: WorkspaceDesignerChildPart[];
     [key: string]: unknown;
 }
 

@@ -25,7 +25,8 @@ SVG normalization, display child encoding, and layer/group attachment helpers.
 Room export orchestration and item dispatch live in `js/io/workspaceDesignerRoomExport.js`.
 Synthetic child builders for Parent Items, Ceiling Grids, Custom Window Walls,
 and Room Part default walls live in
-`js/io/workspaceDesignerExportChildren.js` and receive an explicit context.
+`src/js/io/workspaceDesignerExportChildren.ts` and receive a typed context for room geometry, catalog definitions,
+layer names, and the wall and display encoders.
 
 Companion files:
 - `../CLAUDE.md` — user-facing dev reference (has a short stub linking
