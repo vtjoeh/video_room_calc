@@ -318,7 +318,7 @@ function downloadJsonWorkpaceFile(workspaceObj: { title: string; [key: string]: 
 /* download native VRC file format */
 /* Build the serialized .vrc.json payload + the suggested file name for
  * the current roomObj. Shared by the local Save (downloadRoomObj) and
- * the Webex cloud-storage PoC (js/pocLoginCloud.js) so both paths emit
+ * the Webex cloud-storage PoC (src/js/pocLoginCloud.ts) so both paths emit
  * byte-identical files. Exposed via window.VRC.roomFile. */
 function buildRoomObjJsonPayload(): { content: string; fileName: string; roomName: string; roomId: string } {
     /* create a time stamp */

@@ -4525,6 +4525,9 @@ Konva methods used in VRC, and the VRC-specific Konva patterns.
 
 ## External Dependencies & Common Issues
 
+The Webex cloud storage proof of concept is owned by
+`src/js/pocLoginCloud.ts`. See [notes/DEPENDENCIES_AND_ISSUES.md](notes/DEPENDENCIES_AND_ISSUES.md).
+
 There are **no CDN dependencies** — every third-party library is
 vendored into `js/` and served same-origin (**DOMPurify** at
 `js/purify.min.js`, **Konva** at `js/konva.min.js`). There is no build

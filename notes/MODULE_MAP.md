@@ -126,6 +126,7 @@ is served; the browser still runs classic scripts without a server runtime.
 
 | Module | Owns |
 | --- | --- |
+| [`src/js/pocLoginCloud.ts`](../src/js/pocLoginCloud.ts) | Webex storage proof of concept, guarded by `?testLogin=1`. |
 | [`src/js/dxfWriter.ts`](../src/js/dxfWriter.ts) | Write AutoCAD R12 geometry and text. Loads on DXF export from `build/js/dxfWriter.js`. |
 | [`src/js/dxfBlockLibrary.ts`](../src/js/dxfBlockLibrary.ts) | Route DXF layers and define reusable device blocks. Loads on DXF export from `build/js/dxfBlockLibrary.js`. |
 | [`src/js/io/dxfExport.ts`](../src/js/io/dxfExport.ts) | DXF document generation and download. |
@@ -285,7 +286,7 @@ in sync when adding or moving an eager script.
 102. `src/js/util/values.ts` → `build/js/util/values.js`
 103. `src/js/app/runtime.ts` → `build/js/app/runtime.js`
 104. `src/main.ts` → `build/main.js`
-105. `js/pocLoginCloud.js`
+105. `build/js/pocLoginCloud.js`
 
 ## Updating agent context
 

@@ -39,14 +39,14 @@ window.VRC.constants = Object.freeze({
     QS_TEST_LOGIN: 'testLogin', /* for testing login feature */
     QS_SPLIT: 'split',
 
-    /* Webex cloud-storage proof of concept (js/pocLoginCloud.js).
+    /* Webex cloud-storage proof of concept (src/js/pocLoginCloud.ts).
      * Only used when the page is loaded with `?testLogin=1`. */
     WEBEX_API_BASE: 'https://webexapis.com/v1',
     WEBEX_OAUTH_AUTHORIZE_URL: 'https://webexapis.com/v1/authorize',  /* for testing only */
     /* UMD bundle for the Webex JavaScript SDK. webexapis.com refuses
      * direct browser fetch() (no CORS on /v1/people/me, /v1/contents/*,
      * etc.), so the PoC routes every Webex call through this SDK's
-     * own transport. Loaded lazily by pocLoginCloud.js on the first
+     * own transport. Loaded lazily by the cloud integration on the first
      * sign-in attempt, NOT eagerly from RoomCalculator.html. */
     WEBEX_SDK_URL: 'https://unpkg.com/webex@3/umd/webex.min.js',
     /* Override for the SDK's hydra (REST API gateway) service URL.
@@ -57,7 +57,7 @@ window.VRC.constants = Object.freeze({
      * the same API behind a CORS-friendly internal host — its
      * preflight echoes the page origin in Access-Control-Allow-Origin,
      * so browser fetch() works. Wired into Webex.init() under
-     * config.services.discovery.hydra by pocLoginCloud.js.
+     * config.services.discovery.hydra by the cloud integration.
      *
      * */
     WEBEX_HYDRA_URL: 'https://hydra-a.wbx2.com/v1',  /* for testing only */

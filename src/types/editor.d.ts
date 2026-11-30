@@ -253,6 +253,7 @@ interface VrcNamespace {
     debugDriftDetection?: boolean;
     _driftReports?: unknown[];
     roomFile?: { buildRoomObjJsonPayload?: typeof buildRoomObjJsonPayload };
+    pocLoginCloud?: WebexCloudApi;
     io: {
         shareableUrl?: VrcShareableUrlApi;
         shareableUrlState?: VrcShareableUrlStateApi;

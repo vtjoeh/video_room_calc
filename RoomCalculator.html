@@ -52,9 +52,9 @@
 
     <span class="spacer"></span>
 
-    <!-- Webex cloud-storage proof of concept (js/pocLoginCloud.js).
+    <!-- Webex cloud-storage proof of concept (src/js/pocLoginCloud.ts).
          These two buttons are hidden by default and ONLY revealed by
-         pocLoginCloud.js when the page is loaded with ?testLogin=1. -->
+         the cloud integration when the page is loaded with ?testLogin=1. -->
     <button id="btnPocCloudLogin" class="pocCloudLoginBtn" style="display:none;"
       title="Sign in to Webex (PoC cloud storage)">
       <span>Login</span>
@@ -3218,7 +3218,7 @@
   </dialog>
 
   <!--
-    Webex cloud-storage proof of concept (js/pocLoginCloud.js).
+    Webex cloud-storage proof of concept (src/js/pocLoginCloud.ts).
     Opened by clicking the avatar button in the header after a
     successful Webex sign-in. Only reachable when the page
     is loaded with ?testLogin=1.
@@ -3542,7 +3542,7 @@
   <!-- Webex cloud-storage proof of concept (only active when the page
        is loaded with ?testLogin=1). Loads after the compiled startup script so it can
        reach roomObj / routeUploadedFileText() etc. -->
-  <script defer src="./js/pocLoginCloud.js"></script>
+  <script defer src="./build/js/pocLoginCloud.js"></script>
   <!-- <script src="./build/js/ui/dropdownOverride.js"></script> -->
 
   <!--

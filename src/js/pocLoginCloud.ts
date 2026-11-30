@@ -73,11 +73,95 @@
  *     rooms saved there.
  */
 
+interface WebexCloudPerson {
+    displayName?: string;
+    nickName?: string;
+    emails?: string[];
+    avatar?: string;
+}
+
+interface WebexCloudSpace {
+    id: string;
+    title: string;
+}
+
+interface WebexCloudMessage {
+    id: string;
+    text?: string;
+    files?: string[];
+}
+
+interface WebexCloudClient {
+    canAuthorize?: boolean;
+    once(event: 'ready' | 'error', callback: (error?: unknown) => void): void;
+    people: { get(id: string): Promise<WebexCloudPerson> };
+    rooms: {
+        list(options: { type: string; max: number; sortBy: string }): Promise<{ items?: WebexCloudSpace[] }>;
+        create(options: { title: string }): Promise<WebexCloudSpace>;
+    };
+    messages: {
+        list(options: { roomId: string; max: number }): Promise<{ items?: WebexCloudMessage[] }>;
+        get(id: string): Promise<WebexCloudMessage>;
+        create(options: { roomId: string; text: string; files: Blob[] }): Promise<WebexCloudMessage>;
+    };
+}
+
+interface WebexCloudSdk {
+    init(options: {
+        credentials: { access_token: string };
+        config: { services: { discovery: { hydra: string } } };
+    }): WebexCloudClient;
+}
+
+interface WebexCloudRoomEntry extends Record<string, unknown> {
+    name?: unknown;
+    messageId?: unknown;
+    fileName?: unknown;
+    updatedAt?: unknown;
+    authorEmail?: unknown;
+}
+
+interface WebexCloudState {
+    enabled: boolean;
+    token: string | null;
+    tokenExpiresAt: number;
+    me: WebexCloudPerson | null;
+    spaceId: string | null;
+    roomMap: Record<string, WebexCloudRoomEntry>;
+    roomMapMessageId: string | null;
+    bootstrapInFlight: boolean;
+    lastSaveAt: Date | null;
+    webex: WebexCloudClient | null;
+    sdkReady: boolean;
+}
+
+interface WebexCloudApi {
+    openPatLoginDialog(): void;
+    submitPatFromDialog(): void;
+    signInWithPersonalAccessToken(token: string): void;
+    startWebexLogin(): void;
+    signOut(): Promise<void>;
+    saveCurrentRoomToWebex(): Promise<void>;
+    loadRoomFromMessage(id: string): Promise<void>;
+    deleteRoomFromMap(id: string): Promise<void>;
+    openModal(): void;
+    closeModal(): void;
+    _state: WebexCloudState;
+    _config: Record<string, string | string[]>;
+}
+
+interface Window {
+    Webex?: WebexCloudSdk;
+    loadScriptOnce?: typeof loadScriptOnce;
+    routeUploadedFileText?: typeof routeUploadedFileText;
+    roomObj?: RoomObject;
+}
+
 (function () {
     'use strict';
 
-    const VRC = window.VRC || (window.VRC = {});
-    const C = (VRC.constants || {});
+    const VRC = window.VRC;
+    const C = VRC.constants;
 
     const CONFIG = {
         /* PoC OAuth Client ID. Paste a Webex Integration's Client ID
@@ -117,7 +201,7 @@
         ],
     };
 
-    const STATE = {
+    const STATE: WebexCloudState = {
         enabled: false,
         token: null,
         tokenExpiresAt: 0,
@@ -138,11 +222,11 @@
      * Storage helpers (localStorage / sessionStorage, prefix-scoped)
      * ---------------------------------------------------------------- */
 
-    function storageKey(name) {
+    function storageKey(name: string) {
         return `${CONFIG.storagePrefix}_${name}`;
     }
 
-    function saveCredentials(token, expiresAt) {
+    function saveCredentials(token: string, expiresAt: number) {
         try {
             localStorage.setItem(storageKey('access_token'), token);
             localStorage.setItem(storageKey('expires_at'), String(expiresAt || ''));
@@ -178,7 +262,7 @@
         if (!CONFIG.clientId) {
             alert(
                 'Webex Cloud PoC is not configured.\n\n' +
-                'Open js/pocLoginCloud.js and paste your Webex Integration\n' +
+                'Open src/js/pocLoginCloud.ts and paste your Webex Integration\n' +
                 "Client ID into CONFIG.clientId."
             );
             return;
@@ -204,9 +288,9 @@
      * ---------------------------------------------------------------- */
 
     function openPatLoginDialog() {
-        const dlg = document.getElementById('dialogPocCloudPat');
+        const dlg = document.querySelector<HTMLDialogElement>('#dialogPocCloudPat');
         if (!dlg) return;
-        const input = document.getElementById('pocCloudPatInput');
+        const input = document.querySelector<HTMLInputElement>('#pocCloudPatInput');
         const err = document.getElementById('pocCloudPatError');
         if (input) input.value = '';
         if (err) err.textContent = '';
@@ -223,13 +307,13 @@
         }
     }
 
-    function setPatError(msg) {
+    function setPatError(msg: string) {
         const err = document.getElementById('pocCloudPatError');
         if (err) err.textContent = msg || '';
     }
 
     function submitPatFromDialog() {
-        const input = document.getElementById('pocCloudPatInput');
+        const input = document.querySelector<HTMLInputElement>('#pocCloudPatInput');
         const raw = (input && input.value) || '';
         const token = raw.trim();
         if (!token) {
@@ -245,7 +329,7 @@
         signInWithPersonalAccessToken(token);
     }
 
-    function signInWithPersonalAccessToken(token) {
+    function signInWithPersonalAccessToken(token: string) {
         /* 12 hours is the documented Personal Access Token lifetime.
          * We don't actually know when this specific token was issued
          * so pick the worst case; safeSdkCall() will clear the token
@@ -257,7 +341,7 @@
 
         /* Close the PAT dialog (if open) and reflect the logged-in
          * state in the header. */
-        const patDlg = document.getElementById('dialogPocCloudPat');
+        const patDlg = document.querySelector<HTMLDialogElement>('#dialogPocCloudPat');
         if (patDlg && typeof patDlg.close === 'function') {
             try { patDlg.close(); } catch (_) { /* ignore */ }
         }
@@ -273,7 +357,7 @@
         openModal();
         bootstrapAfterLogin().catch((e) => {
             console.error('[pocLoginCloud] Sign-in failed:', e);
-            alert(`Sign-in failed: ${e.message || e}`);
+            alert(`Sign-in failed: ${errorMessage(e)}`);
             signOut();
         });
     }
@@ -366,7 +450,7 @@
     async function ensureSdkLoaded() {
         if (window.Webex && typeof window.Webex.init === 'function') return;
         if (typeof window.loadScriptOnce !== 'function') {
-            throw new Error('loadScriptOnce() not available — the editor must load before pocLoginCloud.js.');
+            throw new Error('loadScriptOnce() not available — the editor must load before the Webex cloud integration.');
         }
         await window.loadScriptOnce(CONFIG.sdkUrl);
         if (!window.Webex || typeof window.Webex.init !== 'function') {
@@ -383,6 +467,7 @@
 
         await ensureSdkLoaded();
 
+        if (!STATE.token) throw new Error('Not signed in (no access token).');
         if (!STATE.webex) {
             /* CRITICAL: route hydra requests through the CORS-friendly
              * internal host. The SDK default is
@@ -393,7 +478,7 @@
              * (i.e. fetch threw at the CORS gate) without this
              * override. hydra-a.wbx2.com/v1 is the same API behind
              * a host that echoes the page origin. */
-            STATE.webex = window.Webex.init({
+            STATE.webex = window.Webex!.init({
                 credentials: { access_token: STATE.token },
                 config: {
                     services: {
@@ -413,9 +498,10 @@
             return STATE.webex;
         }
 
-        await new Promise((resolve, reject) => {
+        const client = STATE.webex;
+        await new Promise<void>((resolve, reject) => {
             let settled = false;
-            const finish = (err) => {
+            const finish = (err?: unknown) => {
                 if (settled) return;
                 settled = true;
                 if (err) reject(err); else resolve();
@@ -425,34 +511,41 @@
                 30000
             );
             try {
-                STATE.webex.once('ready', () => { clearTimeout(timer); finish(); });
-                STATE.webex.once('error', (err) => { clearTimeout(timer); finish(err); });
+                client.once('ready', () => { clearTimeout(timer); finish(); });
+                client.once('error', (err) => { clearTimeout(timer); finish(err); });
             } catch (e) {
                 clearTimeout(timer);
                 finish(e);
             }
         });
 
+        if (STATE.webex !== client || !STATE.token) throw new Error('The Webex session ended.');
         STATE.sdkReady = true;
-        return STATE.webex;
+        return client;
     }
 
     /* SDK errors carry status info on `.statusCode` or
      * `.response.statusCode`. Treat 401/403 as "token bad" — the
      * documented Webex contract for a revoked / expired PAT. */
-    function isAuthError(err) {
+    function errorMessage(error: unknown): string {
+        if (isUploadedJsonRecord(error) && error.message) return String(error.message);
+        return String(error);
+    }
+
+    function isAuthError(err: unknown) {
         if (!err) return false;
-        const code = err.statusCode
-            || (err.response && err.response.statusCode);
+        const code = isUploadedJsonRecord(err)
+            ? err.statusCode || (isUploadedJsonRecord(err.response) && err.response.statusCode)
+            : undefined;
         if (code === 401 || code === 403) return true;
-        const msg = String(err.message || err);
+        const msg = errorMessage(err);
         return /\b401\b|unauthori[sz]ed|invalid[ _]token|access[ _]token/i.test(msg);
     }
 
     /* Wrap an SDK call so that an auth failure scrubs the token and
      * surfaces a friendly error. Other errors propagate verbatim so
      * callers can decide how to render them. */
-    async function safeSdkCall(fn) {
+    async function safeSdkCall<T>(fn: () => Promise<T>): Promise<T> {
         try {
             return await fn();
         } catch (e) {
@@ -498,7 +591,7 @@
      * internal hydra host. /v1/contents/{id} is identical at both
      * hosts; hydra handles decryption server-side and returns the
      * cleartext bytes directly. */
-    function rewriteToInternalHydra(uri) {
+    function rewriteToInternalHydra(uri: string) {
         if (typeof uri !== 'string') return uri;
         return uri.replace(
             /^https:\/\/(api\.ciscospark\.com|webexapis\.com)(\/|$)/,
@@ -522,7 +615,7 @@
      * rewrite above makes sure we hit the CORS-friendly host
      * regardless of which alias host the SDK echoed back in the
      * message payload. */
-    async function downloadAttachmentText(fileUri) {
+    async function downloadAttachmentText(fileUri: string) {
         if (!STATE.token) throw new Error('Not signed in.');
         const url = rewriteToInternalHydra(fileUri);
         const res = await fetch(url, {
@@ -549,7 +642,9 @@
     /* Walk the most recent messages in the storage space looking for
      * an attachment named RoomMap.json. Returns { messageId, map } or
      * { messageId: null, map: {} } if the space is empty / has none. */
-    async function fetchLatestRoomMap(spaceId) {
+    async function fetchLatestRoomMap(spaceId: string): Promise<{
+        messageId: string | null; map: WebexCloudState['roomMap'];
+    }> {
         const wbx = await getWebexClient();
         const data = await safeSdkCall(() => wbx.messages.list({
             roomId: spaceId,
@@ -563,8 +658,12 @@
             if (!looksLikeMap) continue;
             try {
                 const text = await downloadAttachmentText(msg.files[0]);
-                const map = JSON.parse(text);
-                return { messageId: msg.id, map: (map && typeof map === 'object') ? map : {} };
+                const raw: unknown = JSON.parse(text);
+                const entries = isUploadedJsonRecord(raw) ? Object.entries(raw) : [];
+                const map = Object.fromEntries(entries.filter(
+                    (entry): entry is [string, WebexCloudRoomEntry] => isUploadedJsonRecord(entry[1]),
+                ));
+                return { messageId: msg.id, map };
             } catch (e) {
                 console.warn('[pocLoginCloud] Could not parse a RoomMap.json candidate:', e);
             }
@@ -575,19 +674,18 @@
     /* Post a message with a single file attachment via the SDK. The
      * SDK takes care of the multipart upload, the per-space
      * encryption key handshake, and the resulting message hydration. */
-    async function postMessageWithFile(spaceId, text, fileName, content, mimeType) {
+    async function postMessageWithFile(spaceId: string, text: string, fileName: string, content: string, mimeType: string) {
         const wbx = await getWebexClient();
         const mime = mimeType || 'application/octet-stream';
         /* Prefer File over Blob so the SDK has a filename to send in
          * the multipart Content-Disposition header. File is supported
          * in every modern browser; fall back to Blob in oddball
          * environments. */
-        let attachment;
+        let attachment: Blob;
         if (typeof window.File === 'function') {
             attachment = new window.File([content], fileName, { type: mime });
         } else {
-            attachment = new Blob([content], { type: mime });
-            attachment.name = fileName;
+            attachment = Object.assign(new Blob([content], { type: mime }), { name: fileName });
         }
 
         return safeSdkCall(() => wbx.messages.create({
@@ -652,11 +750,11 @@
             renderRoomsList();
         } catch (e) {
             console.error('[pocLoginCloud] Save failed:', e);
-            setSaveStatus(`Save failed: ${e.message || e}`, 'error');
+            setSaveStatus(`Save failed: ${errorMessage(e)}`, 'error');
         }
     }
 
-    async function loadRoomFromMessage(messageId) {
+    async function loadRoomFromMessage(messageId: string) {
         if (!STATE.token) return;
         try {
             const wbx = await getWebexClient();
@@ -669,7 +767,7 @@
 
             const entry = Object.values(STATE.roomMap)
                 .find(e => e && e.messageId === messageId);
-            const fileName = (entry && entry.fileName) || 'webex.vrc.json';
+            const fileName = typeof entry?.fileName === 'string' && entry.fileName ? entry.fileName : 'webex.vrc.json';
 
             if (typeof window.routeUploadedFileText === 'function') {
                 window.routeUploadedFileText(text, fileName);
@@ -680,7 +778,7 @@
             closeModal();
         } catch (e) {
             console.error('[pocLoginCloud] Load failed:', e);
-            alert(`Load failed: ${e.message || e}`);
+            alert(`Load failed: ${errorMessage(e)}`);
         }
     }
 
@@ -699,7 +797,7 @@
      * re-rendered BEFORE the network round-trip so the click feels
      * snappy. If the upload fails we restore the entry and re-render
      * so the row reappears. */
-    async function deleteRoomFromMap(roomId) {
+    async function deleteRoomFromMap(roomId: string) {
         if (!STATE.token || !STATE.spaceId) {
             setSaveStatus('Not connected to Webex.', 'error');
             return;
@@ -736,7 +834,7 @@
             console.error('[pocLoginCloud] Delete failed:', e);
             STATE.roomMap[roomId] = previousEntry;
             renderRoomsList();
-            setSaveStatus(`Delete failed: ${e.message || e}`, 'error');
+            setSaveStatus(`Delete failed: ${errorMessage(e)}`, 'error');
         }
     }
 
@@ -748,7 +846,7 @@
         if (!STATE.enabled) return;
         const btnLogin = document.getElementById('btnPocCloudLogin');
         const btnAvatar = document.getElementById('btnPocCloudAvatar');
-        const imgAvatar = document.getElementById('pocCloudAvatarImg');
+        const imgAvatar = document.querySelector<HTMLImageElement>('#pocCloudAvatarImg');
         if (!btnLogin || !btnAvatar) return;
 
         if (STATE.token) {
@@ -770,7 +868,7 @@
      * ---------------------------------------------------------------- */
 
     function openModal() {
-        const dlg = document.getElementById('dialogPocLoginCloud');
+        const dlg = document.querySelector<HTMLDialogElement>('#dialogPocLoginCloud');
         if (!dlg) return;
         renderModalContent();
         if (typeof dlg.showModal === 'function') dlg.showModal();
@@ -778,7 +876,7 @@
     }
 
     function closeModal() {
-        const dlg = document.getElementById('dialogPocLoginCloud');
+        const dlg = document.querySelector<HTMLDialogElement>('#dialogPocLoginCloud');
         if (!dlg) return;
         if (typeof dlg.close === 'function') {
             try { dlg.close(); } catch (_) { dlg.removeAttribute('open'); }
@@ -787,12 +885,12 @@
         }
     }
 
-    function setText(id, value) {
+    function setText(id: string, value: unknown) {
         const el = document.getElementById(id);
         if (el) el.textContent = value == null ? '' : String(value);
     }
 
-    function setSaveStatus(message, kind) {
+    function setSaveStatus(message: string, kind: 'error' | 'ok' | 'info') {
         const el = document.getElementById('pocCloudSaveStatus');
         if (!el) return;
         el.textContent = message || '';
@@ -804,7 +902,7 @@
         if (STATE.me) {
             setText('pocCloudUserName', STATE.me.displayName || STATE.me.nickName || '');
             setText('pocCloudUserEmail', (STATE.me.emails && STATE.me.emails[0]) || '');
-            const avatar = document.getElementById('pocCloudUserAvatar');
+            const avatar = document.querySelector<HTMLImageElement>('#pocCloudUserAvatar');
             if (avatar) {
                 if (STATE.me.avatar) avatar.src = STATE.me.avatar;
                 else avatar.removeAttribute('src');
@@ -876,12 +974,12 @@
 
             const name = document.createElement('div');
             name.className = 'pocCloudRoomName';
-            name.textContent = e.name || '(unnamed)';
+            name.textContent = String(e.name || '(unnamed)');
             info.appendChild(name);
 
             const meta = document.createElement('div');
             meta.className = 'pocCloudRoomMeta';
-            const when = e.updatedAt ? formatRelative(new Date(e.updatedAt)) : '';
+            const when = typeof e.updatedAt === 'string' || typeof e.updatedAt === 'number' ? formatRelative(new Date(e.updatedAt)) : '';
             const who = e.authorEmail || '';
             meta.textContent = [when, who].filter(Boolean).join(' · ');
             info.appendChild(meta);
@@ -892,9 +990,10 @@
             loadBtn.type = 'button';
             loadBtn.className = 'button dropDownBtnWhite pocCloudLoadBtn';
             loadBtn.textContent = 'Load';
-            loadBtn.addEventListener('click', () => {
-                loadRoomFromMessage(e.messageId);
-            });
+            const messageId = e.messageId;
+            if (typeof messageId === 'string') {
+                loadBtn.addEventListener('click', () => loadRoomFromMessage(messageId));
+            }
             row.appendChild(loadBtn);
 
             const deleteBtn = document.createElement('button');
@@ -915,12 +1014,12 @@
      * Misc helpers
      * ---------------------------------------------------------------- */
 
-    function formatTime(d) {
+    function formatTime(d: Date | null) {
         if (!d) return '';
         try { return d.toLocaleTimeString(); } catch (_) { return d.toISOString(); }
     }
 
-    function formatRelative(d) {
+    function formatRelative(d: Date | null) {
         if (!d || isNaN(d.getTime())) return '';
         const diffMs = Date.now() - d.getTime();
         const sec = Math.round(diffMs / 1000);
@@ -980,7 +1079,7 @@
      * same origin behave as if `?testLogin=1` were always present.
      * `?testLogin=0` (or any other explicit value) clears the latch.
      * Absent URL flag => use the latched value, if any. */
-    function readTestLoginEnabled(urlParams) {
+    function readTestLoginEnabled(urlParams: URLSearchParams) {
         const qsName = C.QS_TEST_LOGIN || 'testLogin';
         const latchKey = storageKey('test_login_enabled');
         const urlValue = urlParams.get(qsName);
@@ -1003,7 +1102,7 @@
     }
 
     function init() {
-        let urlParams;
+        let urlParams: URLSearchParams;
         try { urlParams = new URLSearchParams(window.location.search); }
         catch (_) { return; }
 

@@ -104,3 +104,10 @@ narrower: Application → Service Workers → Unregister, then Application
 | URL too long | Room has too many objects (>500), use JSON file instead |
 | Workspace Designer export fails | Check `workspaceKey` mapping exists |
 | App shows stale JS after a deploy | Bump `js/version.js`'s `APP_VERSION` (or just `BUILD_VERSION` to keep the visible version number). If it's already current, see "PWA / Service Worker caching" above for the manual cache-clear fallback |
+
+## Webex storage proof of concept
+
+`src/js/pocLoginCloud.ts` compiles to `build/js/pocLoginCloud.js`. The
+editor runs the integration behind `?testLogin=1` and loads the Webex SDK
+when a session needs it. Without the flag or its saved setting, startup
+requires no Webex SDK request.
