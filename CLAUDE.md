@@ -4405,7 +4405,7 @@ Exports the room as an AutoCAD R12 (AC1009) `.dxf` file via the
 **Save** dialog → **Export CAD DXF (meters)** menu item, or
 **`Ctrl/Cmd+Shift+D`**. Always meters, always AIA / NCS layer scheme.
 Implementation lives in `src/js/dxfWriter.ts`, `src/js/dxfBlockLibrary.ts`,
-and `exportDxfFile()` in `js/io/dxfExport.js`.
+and `exportDxfFile()` in `src/js/io/dxfExport.ts`.
 
 See `notes/DXF_EXPORT.md` for the full layer table, block library,
 coordinate transform, and instructions for adding a new device block.

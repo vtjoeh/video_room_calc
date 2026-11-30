@@ -14,7 +14,7 @@ Companion files:
 - `../CLAUDE.md` — user-facing dev reference (has a short stub linking
   here for the deep dive).
 - Source files: `src/js/dxfWriter.ts`, `src/js/dxfBlockLibrary.ts`,
-  `exportDxfFile()` in `js/io/dxfExport.js`.
+  `exportDxfFile()` in `src/js/io/dxfExport.ts`.
 
 ---
 
@@ -41,7 +41,7 @@ R12 limits the entity vocabulary; the writer adapts as follows:
 |------|---------|
 | `src/js/dxfWriter.ts` | Zero‑dependency text‑DXF writer. Owns handle allocation, HEADER vars, full TABLES section (VPORT, LTYPE, LAYER, STYLE, VIEW, UCS, APPID, DIMSTYLE), reserved `$Model_Space` / `$Paper_Space` blocks, user blocks and entities. Public API: `addLayer()`, `addLineType()`, `addBlock()`, plus `line()`, `lwpolyline()` / `polyline()`, `circle()`, `arc()`, `ellipse()`, `text()`, `insert()`, `toString()`. Also exposes static helpers `DxfWriter.tessellateSvgPath(d, samples)` and `DxfWriter.roundedRectPoints(w, h, r)`. |
 | `src/js/dxfBlockLibrary.ts` | AIA / NCS layer scheme, item‑category → layer mapping, and starter library of vector blocks. Each block is centered at the origin with the device's "front" facing **+Y**, so `dxf.insert(name, x, y, { rotation })` rotates around the centroid. |
-| `exportDxfFile()` in `js/io/dxfExport.js` | Orchestrator. Calls `canvasToJson()` first, then walks `roomObj`, emits the perimeter wall, registers VRC layer mirrors, and emits each item via `emitItem()` / `emitFootprintItem()` / `emitDisplay()` / `emitPathShape()`. |
+| `exportDxfFile()` in `src/js/io/dxfExport.ts` | Orchestrator. Calls `canvasToJson()` first, then walks `roomObj`, emits the perimeter wall, registers VRC layer mirrors, and emits each item via `emitItem()` / `emitFootprintItem()` / `emitDisplay()` / `emitPathShape()`. |
 
 ## Coordinate system
 

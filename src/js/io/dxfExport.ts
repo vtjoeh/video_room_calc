@@ -19,7 +19,7 @@ async function exportDxfFile() {
 
     /* Convert any VRC value (in user units) to meters. */
     const unitToM = (roomObj.unit === 'feet') ? (1 / 3.28084) : 1;
-    const toM = (v) => (typeof v === 'number' ? v * unitToM : 0);
+    const toM = (v: unknown) => (typeof v === 'number' ? v * unitToM : 0);
 
     const roomWidthM = toM(roomObj.room && roomObj.room.roomWidth);
     const roomLengthM = toM(roomObj.room && roomObj.room.roomLength);
@@ -35,21 +35,21 @@ async function exportDxfFile() {
     );
 
     /* Coordinate-frame helpers. */
-    const flipY = (vrcYM) => roomLengthM - vrcYM;
-    const flipRot = (deg) => -(deg || 0);
-    function rotatePoint(x, y, deg) {
+    const flipY = (vrcYM: number) => roomLengthM - vrcYM;
+    const flipRot = (deg: LooseMeasurement) => -Number(deg || 0);
+    function rotatePoint(x: number, y: number, deg: number): DxfPoint {
         const rad = deg * Math.PI / 180;
         const c = Math.cos(rad), s = Math.sin(rad);
         return [x * c - y * s, x * s + y * c];
     }
-    function rotatedRectCorners(w, h, rotDeg) {
+    function rotatedRectCorners(w: number, h: number, rotDeg: number) {
         const halfW = w / 2, halfH = h / 2;
         return [[-halfW, -halfH], [halfW, -halfH], [halfW, halfH], [-halfW, halfH]]
             .map(([px, py]) => rotatePoint(px, py, rotDeg));
     }
 
     /** Resolve the CAD layer name for an item, honoring hidden VRC layers. */
-    function layerNameForItem(item, group) {
+    function layerNameForItem(item: PlacedItemRecord, group: string) {
         const lid = (item && item.data_layerId) ? String(item.data_layerId) : '0';
         if (hiddenLayerIds.has(lid)) {
             return mirrorMap[lid] || lib.useLayer(DxfBlockLibrary.LAYER.EQPM);
@@ -58,14 +58,14 @@ async function exportDxfFile() {
     }
 
     /* DXF-only device-name overrides — shorter/differently-cased forms so the auto-label fits next to the symbol. Only used when the user hasn't set their own data_labelField. */
-    const DXF_DISPLAY_NAME_OVERRIDES = {
+    const DXF_DISPLAY_NAME_OVERRIDES: Record<string, string> = {
         ptzVision2: 'Room Vision PTZ & bracket'
     };
 
     /** TEXT label for an item, stripping `{...}` metadata tokens like on-canvas addLabel() (those carry xConfig/WD hints that shouldn't print). */
-    function labelTextFor(item) {
-        const id = item && item.data_deviceid;
-        const rawLabel = (item && item.data_labelField) || '';
+    function labelTextFor(item: PlacedItemRecord) {
+        const id = item.data_deviceid ?? '';
+        const rawLabel = typeof item.data_labelField === 'string' ? item.data_labelField : '';
         const userLabel = rawLabel.replace(/{.*?}/g, '').trim();
         if (DxfBlockLibrary.ALWAYS_LABELLED_DEVICE_IDS.has(id)) {
             if (userLabel) return userLabel;
@@ -81,7 +81,7 @@ async function exportDxfFile() {
     /* Room Part names print larger than device labels: they are the space names Cisco Spaces' Digital Map reads, and 8 cm text disappears at floor scale. */
     const ROOM_NAME_TEXT_HEIGHT_M = 0.25;
 
-    function maybeLabel(item, group, cxCad, cyCad, rotCad, textHeightM) {
+    function maybeLabel(item: PlacedItemRecord, group: string, cxCad: number, cyCad: number, rotCad: number, textHeightM?: number) {
         const text = labelTextFor(item);
         if (!text) return;
         const labelLayer = lib.useLayer(lib.labelLayerForItem(item, group));
@@ -98,7 +98,7 @@ async function exportDxfFile() {
      * both perimeters (10cm-thick section); removeDefaultWalls emits only the outer one (WD convention, user supplies their own walls). */
     const WALL_THICKNESS_M = 0.10;
     const wallLayer = lib.useLayer(DxfBlockLibrary.LAYER.WALL_EXTR);
-    const removeDefaultWalls = !!(roomObj.workspace && roomObj.workspace.removeDefaultWalls);
+    const removeDefaultWalls = !!currentCanvasRoomState().workspace.removeDefaultWalls;
 
     /* Outer perimeter — always emitted; offset outward so interior stays (0,0)→(roomWidthM, roomLengthM). */
     dxf.lwpolyline([
@@ -116,7 +116,7 @@ async function exportDxfFile() {
     }
 
     /* --- Walk every item category ---------------------------------- */
-    const buckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj, allDeviceTypes);
+    const buckets = VRC.state.roomItems!.bucketItemsByParentGroup(roomObj, allDeviceTypes);
     const groups = ['videoDevices', 'microphones', 'chairs', 'tables', 'displays', 'stageFloors', 'boxes', 'rooms'];
 
     for (const group of groups) {
@@ -129,9 +129,9 @@ async function exportDxfFile() {
     }
 
     /* --- Per-item dispatch ----------------------------------------- */
-    function emitItem(item, group) {
+    function emitItem(item: PlacedItemRecord, group: string) {
         if (!item || !item.data_deviceid) return;
-        if (DxfBlockLibrary.SKIP_DEVICE_IDS.has(item.data_deviceid)) return;
+        if (item.data_deviceid && DxfBlockLibrary.SKIP_DEVICE_IDS.has(item.data_deviceid)) return;
 
         /* Row-of-chairs: explode into individual chair INSERTs (matches the WD export). Each chair gets its own block on the chairs layer but inherits the row's VRC layer so hide/lock covers the whole row. */
         if (isWallChairs(item.data_deviceid)) {
@@ -164,15 +164,15 @@ async function exportDxfFile() {
     }
 
     /** Expand a wallChairs row into N chair INSERTs (mirrors the WD export's expandChairs(item, 'meters')) so spacing math stays in meters. The row label goes only on the first chair. */
-    function emitWallChairsRow(item) {
+    function emitWallChairsRow(item: PlacedItemRecord) {
         /* Meters-unit shadow of the row (geometry fields only) so expandChairs() works in consistent units. */
-        const itemM = {
+        const itemM: PlacedItemRecord & { data_deviceid: string; x: number; y: number } = {
             x: toM(item.x),
             y: toM(item.y),
             width: toM(item.width),
             height: toM(item.height),
             rotation: item.rotation,
-            data_deviceid: item.data_deviceid,
+            data_deviceid: item.data_deviceid ?? '',
             id: item.id
         };
         if ('data_zPosition' in item) itemM.data_zPosition = item.data_zPosition;
@@ -208,13 +208,13 @@ async function exportDxfFile() {
     }
 
     /* --- Footprint items (tables / walls / columns / stages / boxes / rooms) --- */
-    function emitFootprintItem(item, group, layerName) {
-        const id = item.data_deviceid;
+    function emitFootprintItem(item: PlacedItemRecord, group: string, layerName: string) {
+        const id = item.data_deviceid ?? '';
         const widthM = toM(item.width);
         const heightM = toM(item.height != null ? item.height : item.length);
         const tlxM = toM(item.x);
         const tlyM = toM(item.y);
-        const rotDeg = item.rotation || 0;
+        const rotDeg = Number(item.rotation) || 0;
 
         if (id === 'pathShape') {
             emitPathShape(item, layerName, tlxM, tlyM, rotDeg);
@@ -222,8 +222,8 @@ async function exportDxfFile() {
         }
         if (id === 'polyRoom') {
             /* points are node-local: rotate about the node origin, translate by the item's x/y, then flip into the CAD frame. The room name goes at the outline's bbox center, unrotated, so the space label reads level. */
-            const pts = (item.points || []);
-            const polyPts = [];
+            const pts: unknown[] = Array.isArray(item.points) ? item.points : [];
+            const polyPts: DxfPoint[] = [];
             for (let i = 0; i + 1 < pts.length; i += 2) {
                 const [rx, ry] = rotatePoint(toM(pts[i]), toM(pts[i + 1]), rotDeg);
                 polyPts.push([tlxM + rx, flipY(tlyM + ry)]);
@@ -301,7 +301,7 @@ async function exportDxfFile() {
                 [-halfN, -halfH], [halfN, -halfH],   /* narrow at -Y (CAD bottom) */
                 [halfW, halfH], [-halfW, halfH]      /* wide at +Y (CAD top)      */
             ];
-            const points = local.map(([px, py]) => {
+            const points = local.map(([px, py]): DxfPoint => {
                 const [rx, ry] = rotatePoint(px, py, rotCad);
                 return [cxCad + rx, cyCad + ry];
             });
@@ -320,7 +320,7 @@ async function exportDxfFile() {
                 [halfW - armW, -halfH + armW], [-halfW + armW, -halfH + armW],
                 [-halfW + armW, halfH], [-halfW, halfH]
             ];
-            const points = local.map(([px, py]) => {
+            const points = local.map(([px, py]): DxfPoint => {
                 const [rx, ry] = rotatePoint(px, py, rotCad);
                 return [cxCad + rx, cyCad + ry];
             });
@@ -333,11 +333,11 @@ async function exportDxfFile() {
             /* Rectangle (data_role.index===1) or rect + half-circle on the -Y end (radius = width/2; Konva puts the rounded end at bbox bottom → -Y in CAD). */
             const halfW = widthM / 2;
             let halfH = heightM / 2;
-            const isRect = item.data_role && item.data_role.index === 1;
-            let local;
+            const isRect = isUploadedJsonRecord(item.data_role) && item.data_role.index === 1;
+            let local: DxfPoint[];
             if (isRect) {
                 local = [[-halfW, -halfH], [halfW, -halfH], [halfW, halfH], [-halfW, halfH]];
-                const pts = local.map(([px, py]) => {
+                const pts = local.map(([px, py]): DxfPoint => {
                     const [rx, ry] = rotatePoint(px, py, rotCad);
                     return [cxCad + rx, cyCad + ry];
                 });
@@ -352,7 +352,7 @@ async function exportDxfFile() {
                     [halfW, arcChord, -1],
                     [-halfW, arcChord, 0]
                 ];
-                const pts = local2.map(p => {
+                const pts = local2.map((p): DxfPoint => {
                     const [rx, ry] = rotatePoint(p[0], p[1], rotCad);
                     return [cxCad + rx, cyCad + ry, p[2]];
                 });
@@ -366,7 +366,7 @@ async function exportDxfFile() {
             /* Outer rect + an interior horizontal split line. */
             const halfW = widthM / 2, halfH = heightM / 2;
             const corners = [[-halfW, -halfH], [halfW, -halfH], [halfW, halfH], [-halfW, halfH]];
-            const pts = corners.map(([px, py]) => {
+            const pts = corners.map(([px, py]): DxfPoint => {
                 const [rx, ry] = rotatePoint(px, py, rotCad);
                 return [cxCad + rx, cyCad + ry];
             });
@@ -390,14 +390,14 @@ async function exportDxfFile() {
 
         if (cornerR > 0) {
             const local = DxfWriter.roundedRectPoints(widthM, heightM, cornerR);
-            const pts = local.map(p => {
+            const pts = local.map((p): DxfPoint => {
                 const [rx, ry] = rotatePoint(p[0], p[1], rotCad);
                 return p.length >= 3 ? [cxCad + rx, cyCad + ry, p[2]] : [cxCad + rx, cyCad + ry];
             });
             dxf.lwpolyline(pts, { closed: true, layer: layerName });
         } else {
             const corners = rotatedRectCorners(widthM, heightM, rotCad);
-            const pts = corners.map(([px, py]) => [cxCad + px, cyCad + py]);
+            const pts = corners.map(([px, py]): DxfPoint => [cxCad + px, cyCad + py]);
             dxf.lwpolyline(pts, { closed: true, layer: layerName });
         }
         maybeLabel(item, group, cxCad, cyCad, rotCad,
@@ -406,30 +406,31 @@ async function exportDxfFile() {
     }
 
     /* A walled boxRoomPart exports its default walls as 4 wall rects on the OUTSIDE of the part, each on the layer its data_roomSurfaces type names. Mirror of the WD export's VRC.io.workspaceDesignerExportChildren.pushRoomPartDefaultWalls; polyRoom parts have hand-drawn walls, so only boxRoomPart gets these. */
-    function emitRoomPartDefaultWalls(part) {
-        if (part.data_workspace && part.data_workspace.removeDefaultWalls) return;
-        if (!(part.width > 0) || !(part.height > 0)) return;
+    function emitRoomPartDefaultWalls(part: PlacedItemRecord) {
+        if (isUploadedJsonRecord(part.data_workspace) && part.data_workspace.removeDefaultWalls) return;
+        if (!(Number(part.width) > 0) || !(Number(part.height) > 0)) return;
         const t = WALL_THICKNESS_M;
         const w = toM(part.width);
         const h = toM(part.height);
         const tlxM = toM(part.x);
         const tlyM = toM(part.y);
-        const rotDeg = part.rotation || 0;
-        const surfaces = part.data_roomSurfaces || {};
-        const typeToDevice = { regular: 'wallStd', glass: 'wallGlass', window: 'wallWindow' };
-        const localRects = {
+        const rotDeg = Number(part.rotation || 0);
+        const surfaces = isUploadedJsonRecord(part.data_roomSurfaces) ? part.data_roomSurfaces : {};
+        const typeToDevice: Record<string, string> = { regular: 'wallStd', glass: 'wallGlass', window: 'wallWindow' };
+        const localRects: Record<string, [number, number, number, number]> = {
             videowall: [-t, -t, w + t, 0],
             backwall: [-t, h, w + t, h + t],
             leftwall: [-t, 0, 0, h],
             rightwall: [w, 0, w + t, h]
         };
         Object.keys(localRects).forEach(wallName => {
-            const surface = surfaces[wallName] || {};
-            const wallShadow = { data_deviceid: typeToDevice[surface.type] || 'wallStd' };
+            const surface = surfaces[wallName];
+            const type = isUploadedJsonRecord(surface) && typeof surface.type === 'string' ? surface.type : '';
+            const wallShadow: PlacedItemRecord = { id: wallName, data_deviceid: typeToDevice[type] || 'wallStd' };
             if (part.data_layerId) wallShadow.data_layerId = part.data_layerId;
             const wallLayerName = layerNameForItem(wallShadow, 'tables');
             const [x1, y1, x2, y2] = localRects[wallName];
-            const pts = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]].map(([px, py]) => {
+            const pts = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]].map(([px, py]): DxfPoint => {
                 const [rx, ry] = rotatePoint(px, py, rotDeg);
                 return [tlxM + rx, flipY(tlyM + ry)];
             });
@@ -439,7 +440,7 @@ async function exportDxfFile() {
     }
 
     /* Emit a (possibly rotated) ELLIPSE entity. halfW/halfH are un-rotated semi-axes; the larger is the major axis. */
-    function emitEllipse(cxCad, cyCad, halfW, halfH, rotCad, layerName) {
+    function emitEllipse(cxCad: number, cyCad: number, halfW: number, halfH: number, rotCad: number, layerName: string) {
         const isMajorH = halfH > halfW;
         const major = isMajorH ? halfH : halfW;
         const minor = isMajorH ? halfW : halfH;
@@ -449,8 +450,8 @@ async function exportDxfFile() {
         dxf.ellipse(cxCad, cyCad, ax, ay, minor / Math.max(major, 1e-6), { layer: layerName });
     }
 
-    function emitDisplay(item, layerName) {
-        const id = item.data_deviceid;
+    function emitDisplay(item: PlacedItemRecord, layerName: string) {
+        const id = item.data_deviceid ?? '';
         const widthM = toM(item.width);
         let depthM = toM(item.length);
         if (!(depthM > 0)) {
@@ -466,7 +467,7 @@ async function exportDxfFile() {
             [widthM / 2, depthM / 2],
             [-widthM / 2, depthM / 2]
         ];
-        const pts = local.map(([px, py]) => {
+        const pts = local.map(([px, py]): DxfPoint => {
             const [rx, ry] = rotatePoint(px, py, rotCad);
             return [cxCad + rx, cyCad + ry];
         });
@@ -480,12 +481,12 @@ async function exportDxfFile() {
     }
 
     /* SVG path tessellation. Path JSON in item.data_labelField: { "path":"...", "scale":[sx,sy]? }. Curves sampled to polylines via DxfWriter.tessellateSvgPath. */
-    function emitPathShape(item, layerName, tlxM, tlyM, rotDeg) {
-        let json;
-        try { json = JSON.parse(item.data_labelField || '{}'); }
+    function emitPathShape(item: PlacedItemRecord, layerName: string, tlxM: number, tlyM: number, rotDeg: number) {
+        let json: unknown;
+        try { json = JSON.parse(typeof item.data_labelField === 'string' ? item.data_labelField : '{}'); }
         catch (_) { return; }
-        const path = json && json.path;
-        if (!path) return;
+        if (!isUploadedJsonRecord(json) || typeof json.path !== 'string' || !json.path) return;
+        const path = json.path;
         /* Path coords are METERS whatever the room unit (the canvas scales them by pixels-per-meter), so no unit conversion here — applying unitToM shrank every shape 3.28x in feet rooms. A stored scale is the WD-style [x, y, z] triple; the canvas reads elements 0 and 2, so this does too. */
         const scaleArr = Array.isArray(json.scale) ? json.scale : null;
         const sx = (scaleArr && scaleArr.length >= 3) ? (Number(scaleArr[0]) || 1) : 1;
@@ -494,7 +495,7 @@ async function exportDxfFile() {
         const subpaths = DxfWriter.tessellateSvgPath(path, 24);
         for (const pts of subpaths) {
             if (pts.length < 2) continue;
-            const transformed = pts.map(([px, py]) => {
+            const transformed = pts.map(([px, py]): DxfPoint => {
                 /* SVG Y is also down — rotate in VRC space, then flip final Y for the room frame. */
                 const [rx, ry] = rotatePoint(px * sx, py * sy, rotDeg);
                 return [tlxM + rx, flipY(tlyM + ry)];

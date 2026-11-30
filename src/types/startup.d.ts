@@ -273,7 +273,6 @@ declare function fillInTopElevationDisplay(display: PlacedItemRecord | KonvaDraw
 declare function createRoomId(): string;
 declare function closeNewRoomDialog(): void;
 declare function exportXConfigFile(): void;
-declare function exportDxfFile(): void;
 declare function downloadRoomObj(): void;
 declare function measuringToolOn(enabled: boolean): void;
 declare function splitViewToggle(): void;
@@ -341,6 +340,7 @@ declare function setDefaultBlankElements(): void;
 
 
 declare function expandChairs(item: WorkspaceDesignerPrimitiveItem, unit?: RoomUnit): WorkspaceDesignerPrimitiveItem[];
+declare function expandChairs(item: PlacedItemRecord & { data_deviceid: string; x: number; y: number }, unit?: RoomUnit): (PlacedItemRecord & { x: number; y: number })[];
 
 declare function openNewRoomDialog(): void;
 declare function qrcode(version: number, errorCorrection: 'L' | 'M' | 'Q' | 'H'): {
