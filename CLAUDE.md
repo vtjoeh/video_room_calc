@@ -3348,6 +3348,8 @@ This rule is enforced at three places, summarized here:
 
 #### Create-action enable matrix
 
+The canvas and Item Details menus are built in `src/js/ui/dialogs.ts`.
+
 | Selection state | Create Group | Create Custom Item |
 |-----------------|--------------|--------------------|
 | 2+ items, no shared bundle | enabled → creates Group | enabled → creates CustomItem |

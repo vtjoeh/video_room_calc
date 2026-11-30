@@ -12,6 +12,7 @@ interface KonvaContainerLike {
 }
 
 interface KonvaStageLike extends KonvaContainerLike {
+    getPointerPosition(): GeometryPoint | null;
     toDataURL(options?: { pixelRatio?: number }): string;
     width(): number;
     width(value: number): this;
@@ -68,6 +69,7 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     offsetY(value: number): this;
     listening(): boolean;
     listening(value: boolean): this;
+    draggable(): boolean;
     draggable(value: boolean): this;
     moveTo(layer: KonvaGroupLike): this;
 }
@@ -84,6 +86,7 @@ interface KonvaGroupLike extends KonvaDrawNode, KonvaContainerLike {
 }
 
 interface KonvaLayerLike extends KonvaGroupLike {
+    getIntersection(point: GeometryPoint): KonvaDrawNode | null;
     draw(): this;
     data_scale?: number;
     data_pxOffset?: number;
@@ -205,11 +208,9 @@ interface SplitViewRuntimeState {
 }
 declare function splitViewClose(fromDrag?: boolean): void;
 declare function splitViewSetWidth(pct: number, forceExact?: boolean): void;
-declare function showToast(message: string): void;
 declare function windowResizeEventName(): void;
 declare function updateRoomDetails(): void;
 declare function resetBackgroundImageFloorSettings(): void;
-declare function ensureTemplatesPopulated(): void;
 declare function resetRoomObj(): void;
 declare function redirectToCollabExpereince(): void;
 declare function updateSelectVideoDeviceOptions(): void;
@@ -219,8 +220,6 @@ declare function addEventUpdateItemsDropDown(): void;
 declare function makeButtonsVisible(): void;
 declare function updateRemoveDefaultWallsCheckBox(): void;
 declare function applyRoomObjDelta(previous: RoomObject, next: RoomObject): void;
-declare function closeAllDialogModals(): void;
-declare function showUndoRedoRoomOs(): void;
 declare function enableBtnUndoRedo(): void;
 declare function canvasToJson(): void;
 
@@ -260,7 +259,6 @@ declare const DOMPurify: {
     removed?: unknown[];
 };
 declare function downloadWithFallback(content: string | Blob, fileName: string, mimeType: string): Promise<void>;
-declare function alertDialog(title: string, message: string, dontShowAgainKey?: string): void;
 declare function getBoundingBoxInUnit(node: InventoryCanvasNode): { x: number; y: number; width: number; height: number; corners: GeometryPoint[] } | null;
 declare function findFourCorners(item: PlacedItemRecord): GeometryPoint[];
 declare function isRoomPart(deviceId: string): boolean;
@@ -269,7 +267,6 @@ declare function drpVideoDeviceChange(isQuickSetup: boolean): void;
 declare function getDefaultLayerForNewItems(): string;
 declare function fillInTopElevationDisplay(display: PlacedItemRecord | KonvaDrawNode, draw?: boolean): number;
 declare function createRoomId(): string;
-declare function closeNewRoomDialog(): void;
 declare function exportXConfigFile(): void;
 declare function downloadRoomObj(): void;
 declare function measuringToolOn(enabled: boolean): void;
@@ -313,11 +310,7 @@ declare function setMouseEventListeners(): void;
 declare function populateCustomItemsMenuContainer(): void;
 declare function addButtonListeners(): void;
 declare function repositionStage(): void;
-declare function tooltipTitleHover(): void;
-declare function tooltip2Hover(): void;
 declare function logMouseMovements(event: Pick<MouseEvent, 'clientX' | 'clientY'>): void;
-declare function closeRightClickMenu(): void;
-declare function registerSaveMenuControls(): void;
 
 declare function isDimensionLine(deviceId: string): boolean;
 declare function isRoomKitEqx(deviceId: string): boolean;
@@ -337,19 +330,21 @@ declare function setDefaultBlankElements(): void;
 declare function expandChairs(item: WorkspaceDesignerPrimitiveItem, unit?: RoomUnit): WorkspaceDesignerPrimitiveItem[];
 declare function expandChairs(item: PlacedItemRecord & { data_deviceid: string; x: number; y: number }, unit?: RoomUnit): (PlacedItemRecord & { x: number; y: number })[];
 
-declare function openNewRoomDialog(): void;
 declare function qrcode(version: number, errorCorrection: 'L' | 'M' | 'Q' | 'H'): {
     addData(data: string): void;
     make(): void;
     createImgTag(): string;
 };
 
-declare function vrcConfirm(title: string, message: string, button: string, confirm: () => void, cancel?: () => void): void;
 declare function blurRoom(): void;
-declare function closeTooltipTitleText2(): void;
 
 /* The legacy Custom Item library view. */
 declare function loadCustomItemLibraryRecordsForQuickAdd(): Promise<Record<string, unknown>[]>;
 declare function buildCustomItemTile(record: Record<string, unknown>, options?: { onClick: 'insertCenter' }): HTMLElement;
 declare function openTextInsertDialog(deviceId: string, attrs: EquipmentInsertAttributes): void;
 declare function openPathShapeDrawChooser(id: string): void;
+declare function openCreateCustomItemDialog(): void;
+declare function exportCustomItem(item: BundleEntityRecord): void;
+declare function removeCustomItemFromLibrary(item: BundleEntityRecord): void;
+declare function addCustomItemToLibrary(item: BundleEntityRecord): void;
+declare function resolveItemAncestor(node: KonvaDrawNode): KonvaDrawNode | null;

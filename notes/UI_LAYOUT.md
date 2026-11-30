@@ -77,6 +77,8 @@ room-level panels need `defaultOpenTab.click()` + the sub-tab button's
 | `modalWorkspace` | Workspace Designer preview |
 | `dialogQuickAdd` | Quick add search (spacebar) |
 
+`src/js/ui/dialogs.ts` owns the common dialogs, Save dropdowns, and the canvas and Details action menus.
+
 ---
 
 ## Key CSS Classes

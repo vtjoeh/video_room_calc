@@ -8,31 +8,30 @@ function showUndoRedoRoomOs() {
 
     if (mobileDevice === 'RoomOS') {
         undoTime = 500;
-        document.getElementById('dialogUndoRedo').style.display = '';
+        document.querySelector<HTMLDialogElement>('#dialogUndoRedo')!.style.display = '';
     } else {
-        document.getElementById('dialogUndoRedo').style.display = 'none';
+        document.querySelector<HTMLDialogElement>('#dialogUndoRedo')!.style.display = 'none';
     }
 
-    document.getElementById('dialogUndoRedo').showModal();
+    document.querySelector<HTMLDialogElement>('#dialogUndoRedo')!.showModal();
 
     setTimeout(() => {
-        document.getElementById('dialogUndoRedo').close();
+        document.querySelector<HTMLDialogElement>('#dialogUndoRedo')!.close();
     }, undoTime);
 }
 
-function showNewRoomSection(sectionId) {
+function showNewRoomSection(sectionId: string) {
     const showTemplates = sectionId === 'room-templates';
-    document.querySelector('#room-templates').style.display = showTemplates ? '' : 'none'
-    document.querySelector('#quick-setup').style.display = !showTemplates ? 'flex' : 'none'
+    document.querySelector<HTMLElement>('#room-templates')!.style.display = showTemplates ? '' : 'none'
+    document.querySelector<HTMLElement>('#quick-setup')!.style.display = !showTemplates ? 'flex' : 'none'
 
-    document.querySelector('#roomTemplateBtn').className = showTemplates ? 'buttonHighlight' : '';
-    document.querySelector('#quickSetupBtn').className = !showTemplates ? 'buttonHighlight' : '';
+    document.querySelector<HTMLElement>('#roomTemplateBtn')!.className = showTemplates ? 'buttonHighlight' : '';
+    document.querySelector<HTMLElement>('#quickSetupBtn')!.className = !showTemplates ? 'buttonHighlight' : '';
 
 }
 
-function onDialogClick(e) {
-    const clickedOutside = e.target.tagName === 'DIALOG' && dialogPointerDownOnBackdrop;
-    if (clickedOutside) {
+function onDialogClick(e: MouseEvent) {
+    if (e.target instanceof HTMLDialogElement && dialogPointerDownOnBackdrop) {
         e.target.close()
         closeAllDialogModals();
     }
@@ -47,7 +46,7 @@ function updateDownloadButtonLabelForPwa() {
     if (!span) return;
     const isPWA = ['standalone', 'minimal-ui', 'fullscreen', 'window-controls-overlay']
         .some(mode => window.matchMedia('(display-mode: ' + mode + ')').matches)
-        || window.navigator.standalone === true;
+        || ('standalone' in window.navigator && window.navigator.standalone === true);
     if ('showSaveFilePicker' in window && isPWA) {
         span.innerHTML = span.innerHTML.replace('Download File', 'Save File');
     } else {
@@ -57,9 +56,9 @@ function updateDownloadButtonLabelForPwa() {
 
 function openSaveDialog() {
     updateDownloadButtonLabelForPwa();
-    document.getElementById('dialogSave').showModal();
+    document.querySelector<HTMLDialogElement>('#dialogSave')!.showModal();
 
-    let qrCodeDiv = document.getElementById('qrCode');
+    let qrCodeDiv = document.getElementById('qrCode')!;
     if ((mobileDevice === 'RoomOS' || qrCodeAlwaysOn || mobileDevice === 'Tesla')) {
 
         if (!qrCodeDiv.hasChildNodes()) {
@@ -73,9 +72,9 @@ function openSaveDialog() {
 }
 
 function openNewRoomDialog() {
-    document.getElementById('roomWidth2').value = roomObj.room.roomWidth;
-    document.getElementById('roomLength2').value = roomObj.room.roomLength;
-    document.getElementById('roomName2').value = roomObj.name;
+    document.querySelector<HTMLInputElement>('#roomWidth2')!.value = String(roomObj.room.roomWidth);
+    document.querySelector<HTMLInputElement>('#roomLength2')!.value = String(roomObj.room.roomLength);
+    document.querySelector<HTMLInputElement>('#roomName2')!.value = roomObj.name;
     /* "Reload last design" tile only on first dialog open this session. */
     newRoomDialogOpenCount++;
     const populated = ensureTemplatesPopulated();
@@ -83,19 +82,19 @@ function openNewRoomDialog() {
     populated.then(() => {
         syncReloadLastDesignButton();
     });
-    document.getElementById('newRoomDialog').showModal();
+    document.querySelector<HTMLDialogElement>('#newRoomDialog')!.showModal();
 }
 
 function closeNewRoomDialog() {
-    document.getElementById('newRoomDialog').close();
+    document.querySelector<HTMLDialogElement>('#newRoomDialog')!.close();
 }
 
 function openQuestionDialog() {
-    document.getElementById('dialogQuestions').showModal();
+    document.querySelector<HTMLDialogElement>('#dialogQuestions')!.showModal();
 }
 
 function blockAndMessage(message = 'Please Wait', time = 2000) {
-    let dialog = document.getElementById('waitMessageDialog');
+    let dialog = document.querySelector<HTMLDialogElement>('#waitMessageDialog')!;
 
     dialog.textContent = message;
 
@@ -112,10 +111,10 @@ function blockAndMessage(message = 'Please Wait', time = 2000) {
 /* Optional dontShowAgainKey: shows a "Don't show this again" checkbox; a checked
  * close persists `dontShowAgain~<key>` to localStorage and future calls with the
  * same key skip the dialog entirely. */
-function alertDialog(headerHtml, mainHtml, dontShowAgainKey) {
-    let dialogAlertModal = document.getElementById('dialogAlertModal');
-    let dialogAlertHeader = document.getElementById('dialogAlertHeader');
-    let dialogAlertMain = document.getElementById('dialogAlertMain');
+function alertDialog(headerHtml: string, mainHtml: string, dontShowAgainKey?: string) {
+    let dialogAlertModal = document.querySelector<HTMLDialogElement>('#dialogAlertModal')!;
+    let dialogAlertHeader = document.getElementById('dialogAlertHeader')!;
+    let dialogAlertMain = document.getElementById('dialogAlertMain')!;
 
     if (dontShowAgainKey && localStorage.getItem('dontShowAgain~' + dontShowAgainKey) === 'true') {
         return;
@@ -123,7 +122,7 @@ function alertDialog(headerHtml, mainHtml, dontShowAgainKey) {
 
     _alertDialogDontShowKey = dontShowAgainKey || null;
     const dontShowRow = document.getElementById('dialogAlertDontShowRow');
-    const dontShowCheck = document.getElementById('dialogAlertDontShowCheck');
+    const dontShowCheck = document.querySelector<HTMLInputElement>('#dialogAlertDontShowCheck');
     if (dontShowRow && dontShowCheck) {
         dontShowRow.style.display = dontShowAgainKey ? '' : 'none';
         dontShowCheck.checked = false;
@@ -147,13 +146,13 @@ function alertDialog(headerHtml, mainHtml, dontShowAgainKey) {
 }
 
 /* Reusable confirm modal (Cancel / OK). onConfirm runs only when OK is clicked; Cancel / close run onCancel (if given) and never onConfirm. */
-function vrcConfirm(headerHtml, mainHtml, okLabel, onConfirm, onCancel) {
-    let dialog = document.getElementById('dialogVrcConfirm');
+function vrcConfirm(headerHtml: string, mainHtml: string, okLabel: string, onConfirm: () => void, onCancel?: () => void) {
+    let dialog = document.querySelector<HTMLDialogElement>('#dialogVrcConfirm');
     let header = document.getElementById('dialogVrcConfirmHeader');
     let main = document.getElementById('dialogVrcConfirmMain');
     let okBtn = document.getElementById('dialogVrcConfirmOkBtn');
     let cancelBtn = document.getElementById('dialogVrcConfirmCancelBtn');
-    if (!dialog || !okBtn) return;
+    if (!dialog || !header || !main || !okBtn || !cancelBtn) return;
 
     header.innerHTML = headerHtml || '';
     main.innerHTML = mainHtml || '';
@@ -191,7 +190,7 @@ function vrcConfirm(headerHtml, mainHtml, okLabel, onConfirm, onCancel) {
 }
 
 /* Non-blocking toast. Container created lazily and reused; toasts stack. msg is plain text (never HTML); durationMs defaults 3000, fade 180ms. */
-function showToast(msg, durationMs) {
+function showToast(msg: unknown, durationMs?: number) {
     if (msg == null) return;
     const text = String(msg);
     const visibleMs = (typeof durationMs === 'number' && durationMs > 0) ? durationMs : 3000;
@@ -238,7 +237,8 @@ function tooltipTitleHover() {
             const x = boundingRect.left;
             const y = boundingRect.top;
 
-            let tip = tooltipTitle.querySelector('.tooltiptextTitle');
+            const tip = tooltipTitle.querySelector<HTMLElement>('.tooltiptextTitle');
+            if (!tip) return;
             let tipLeft = x - 40;
             let tipTop = y - 40;
 
@@ -264,7 +264,7 @@ function tooltipTitleHover() {
 }
 
 function closeTooltipTitleText() {
-    const tooltipTextTitles = document.querySelectorAll('.tooltiptextTitle');
+    const tooltipTextTitles = document.querySelectorAll<HTMLElement>('.tooltiptextTitle');
     clearTimeout(toolTipTextTimeout);
 
     tooltipTextTitles.forEach(tip => {
@@ -280,11 +280,11 @@ function tooltip2Hover() {
     tooltipTitles.forEach(tooltipTitle => {
         tooltipTitle.addEventListener('pointerenter', function mouseover() {
 
-            let tips = tooltipTitle.querySelectorAll('.tooltiptext, .tooltiptextIcon, .tooltiptextBottom');
+            let tips = tooltipTitle.querySelectorAll<HTMLElement>('.tooltiptext, .tooltiptextIcon, .tooltiptextBottom');
             toolTipTextTimeout2 = setTimeout(() => {
                 tips.forEach(tip => {
                     tip.style.visibility = 'visible';
-                    tip.style.opacity = 1;
+                    tip.style.opacity = '1';
                 });
             }
                 , 1000);
@@ -292,7 +292,7 @@ function tooltip2Hover() {
 
         });
 
-        let tips2 = tooltipTitle.querySelectorAll('.tooltiptext, .tooltiptextIcon, .tooltiptextBottom');
+        let tips2 = tooltipTitle.querySelectorAll<HTMLElement>('.tooltiptext, .tooltiptextIcon, .tooltiptextBottom');
 
         tips2.forEach(tip => {
             tip.addEventListener('pointerenter', function pointenter() {
@@ -309,11 +309,11 @@ function tooltip2Hover() {
 }
 
 function closeTooltipTitleText2() {
-    const tooltipTextTitles2 = document.querySelectorAll('.tooltiptext, .tooltiptextIcon, .tooltiptextBottom');
+    const tooltipTextTitles2 = document.querySelectorAll<HTMLElement>('.tooltiptext, .tooltiptextIcon, .tooltiptextBottom');
     clearTimeout(toolTipTextTimeout2);
     tooltipTextTitles2.forEach(tip => {
         tip.style.visibility = 'hidden';
-        tip.style.opacity = 0;
+        tip.style.opacity = '0';
     })
 }
 
@@ -331,21 +331,21 @@ function closeItemActionsMenu() {
     document.removeEventListener('keydown', _itemActionsMenuKeydown, true);
 }
 
-function _itemActionsMenuOutsideClick(e) {
+function _itemActionsMenuOutsideClick(e: MouseEvent) {
     const el = document.getElementById(ITEM_ACTIONS_MENU_ID);
     if (!el) return;
     /* Don't close when the user clicks the menu itself or one of the
      * ellipse buttons (the button's own onclick handles toggle). */
-    if (el.contains(e.target)) return;
-    if (e.target.closest && e.target.closest('.itemEllipseBtn')) return;
+    if (e.target instanceof Node && el.contains(e.target)) return;
+    if (e.target instanceof Element && e.target.closest('.itemEllipseBtn')) return;
     closeItemActionsMenu();
 }
 
-function _itemActionsMenuKeydown(e) {
+function _itemActionsMenuKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') closeItemActionsMenu();
 }
 
-function toggleItemActionsMenu(event, mode) {
+function toggleItemActionsMenu(event?: MouseEvent | null, mode?: 'multi' | 'single') {
     if (event) {
         event.preventDefault();
         event.stopPropagation();
@@ -357,7 +357,7 @@ function toggleItemActionsMenu(event, mode) {
         return;
     }
 
-    const anchorBtn = (event && event.currentTarget) ||
+    const anchorBtn = event?.currentTarget instanceof HTMLElement ? event.currentTarget :
         (mode === 'multi'
             ? document.getElementById('btnMultiUpdateItemEllipse')
             : document.getElementById('btnUpdateItemEllipse'));
@@ -388,7 +388,7 @@ function toggleItemActionsMenu(event, mode) {
 
     /* Group disabled for: <2 real items, all already one Group, or exactly one lone CustomItem bundle — see CLAUDE.md "Create-action enable matrix". */
     const canGroup = itemsOnly.length >= 2 && !allSameExistingGroup && !singleCustomItemBundleSelected;
-    const canUngroup = trNodes.some(n => n.data_deviceid === 'group' || n.data_groupId);
+    const canUngroup = trNodes.some(n => n.data_deviceid === 'group' || Boolean(n.data_groupId));
 
     /* CustomItem rules: 2+ items (or a single pathShape) not already all one CustomItem; Groups never block creation because createCustomItem() dissolves them. */
     const isSinglePathShape =
@@ -409,7 +409,7 @@ function toggleItemActionsMenu(event, mode) {
     const menu = document.createElement('div');
     menu.id = ITEM_ACTIONS_MENU_ID;
 
-    const addItem = (label, disabled, onClick) => {
+    const addItem = (label: string, disabled: boolean, onClick: () => void) => {
         const div = document.createElement('div');
         div.className = disabled ? 'itemActionsMenuItemDisable' : 'itemActionsMenuItem';
         div.textContent = label;
@@ -488,7 +488,6 @@ function createRightClickMenu(usePreviousPosition = false) {
 
     if (isMeasuringToolOn) return;
 
-    let previousXY = {};
     quickAddMouse.x = mouseUnit.x;
     quickAddMouse.y = mouseUnit.y;
 
@@ -496,7 +495,7 @@ function createRightClickMenu(usePreviousPosition = false) {
 
     let element = document.getElementById(rightClickMenuDialogId);
 
-    if (element && element.open) {
+    if (element instanceof HTMLDialogElement && element.open) {
 
         element.close();
         return;
@@ -549,8 +548,8 @@ function createRightClickMenu(usePreviousPosition = false) {
     let newY = mouseY;
 
     if (usePreviousPosition) {
-        newX = rightClickMenuDialogLastPosition.x;
-        newY = rightClickMenuDialogLastPosition.y;
+        newX = rightClickMenuDialogLastPosition.x ?? mouseX;
+        newY = rightClickMenuDialogLastPosition.y ?? mouseY;
     }
 
     const pos = stage.getPointerPosition();
@@ -588,7 +587,7 @@ function createRightClickMenu(usePreviousPosition = false) {
 
     if (!isMeasuringToolOn) {
         createMenuItem('copyMenuDiv', 'Copy', 'ctrl+c', tr.nodes().length < 1);
-        createMenuItem('pasteMenuDiv', 'Paste', 'ctrl+p', !Object.keys(canvasClipBoard).length || false);
+        createMenuItem('pasteMenuDiv', 'Paste', 'ctrl+p', !Object.keys(canvasClipBoard).length);
         createMenuItem('deleteMenuDiv', 'Delete', 'delete', tr.nodes().length < 1);
         createMenuItem('duplicateMenuDiv', 'Duplicate', 'ctrl+d', tr.nodes().length < 1);
         rightClickMenuDiv.appendChild(hr.cloneNode(true));
@@ -612,7 +611,7 @@ function createRightClickMenu(usePreviousPosition = false) {
         const activeCustomItemSelRC = getActiveCustomItemSelection(trNodesRC);
         const singleCustomItemBundleSelectedRC = !!activeCustomItemSelRC;
         const canGroup = itemsOnly.length >= 2 && !allSameExistingGroup && !singleCustomItemBundleSelectedRC;
-        const canUngroup = trNodesRC.some(n => n.data_deviceid === 'group' || n.data_groupId);
+        const canUngroup = trNodesRC.some(n => n.data_deviceid === 'group' || Boolean(n.data_groupId));
         const isSinglePathShape =
             itemsOnly.length === 1 && itemsOnly[0].data_deviceid === 'pathShape';
         const canCustomItem =
@@ -660,7 +659,7 @@ function createRightClickMenu(usePreviousPosition = false) {
         event.preventDefault();
 
         if (mouseUnit.x < 0 || mouseUnit.y < 0) {
-            rightClickMenuDialog.close();
+            rightClickMenuDialog.remove();
             return;
         }
 
@@ -669,7 +668,7 @@ function createRightClickMenu(usePreviousPosition = false) {
     });
 
 
-    function createMenuItem(menuId, menuText, shortCut, disableDiv = false) {
+    function createMenuItem(menuId: string, menuText: string, shortCut: string, disableDiv = false) {
         let mainDivClass = 'rightClickMenuItem';
 
         if (disableDiv) {
@@ -692,6 +691,7 @@ function createRightClickMenu(usePreviousPosition = false) {
         menuItem.addEventListener('click', function menuItemClick(e) {
 
             closeRightClickMenu();
+            if (!(e.target instanceof Element)) return;
             if (e.target.id === 'copyMenuDiv') {
                 copyItems();
             }
@@ -733,7 +733,7 @@ function createRightClickMenu(usePreviousPosition = false) {
             else if (e.target.id === 'ungroupMenuDiv') {
                 ungroupSelectedItems();
             }
-            else if (e.target.id === 'enterRoomMenuDiv') {
+            else if (e.target.id === 'enterRoomMenuDiv' && enterRoomTarget) {
                 zoomRoomPart(enterRoomTarget);
             }
         });
@@ -754,22 +754,22 @@ function closeAllDialogModals() {
 
 function toggleMoreMenu(action = '') {
 
-    const rect = document.getElementById('btnMoreMenu').getBoundingClientRect();
-    let menuMoreDiv = document.getElementById('menuMoreDiv')
+    const rect = document.getElementById('btnMoreMenu')!.getBoundingClientRect();
+    let menuMoreDiv = document.getElementById('menuMoreDiv')!
 
-    let iconBtnMoreMenu = document.getElementById('iconBtnMoreMenu');
+    let iconBtnMoreMenu = document.getElementById('iconBtnMoreMenu')!;
 
     if (iconBtnMoreMenu.classList.contains('icon-more-adr-bold') || action === 'close') {
 
         iconBtnMoreMenu.classList.remove('icon-more-adr-bold');
         iconBtnMoreMenu.classList.add('icon-more-bold');
-        menuMoreDiv.style = 'display: none';
+        menuMoreDiv.style.cssText = 'display: none';
 
     } else {
 
         iconBtnMoreMenu.classList.remove('icon-more-bold');
         iconBtnMoreMenu.classList.add('icon-more-adr-bold');
-        menuMoreDiv.style = `
+        menuMoreDiv.style.cssText = `
         top: ${rect.bottom + window.scrollY + 7}px;
         left: ${rect.left + window.scrollX - 245}px;
         width: 281px;
@@ -778,7 +778,7 @@ function toggleMoreMenu(action = '') {
 
         document.addEventListener('pointerdown', event => {
 
-            if (menuMoreDiv && !menuMoreDiv.contains(event.target) && !document.getElementById('btnMoreMenu').contains(event.target)) {
+            if (event.target instanceof Node && !menuMoreDiv.contains(event.target) && !document.getElementById('btnMoreMenu')!.contains(event.target)) {
                 toggleMoreMenu('close');
             }
 
@@ -791,8 +791,8 @@ function toggleMoreMenu(action = '') {
 function registerSaveMenuControls() {
     document.addEventListener("DOMContentLoaded", () => {
 
-        const jsonArrowBtn = document.getElementById("drpDownBtnArrowJSON");
-        const jsonMenu = document.getElementById("drpDownJSONContent");
+        const jsonArrowBtn = document.getElementById("drpDownBtnArrowJSON")!;
+        const jsonMenu = document.getElementById("drpDownJSONContent")!;
         const jsonItems = jsonMenu.querySelectorAll(".dropDownMenuItem");
 
         updateDownloadButtonLabelForPwa();
@@ -806,11 +806,11 @@ function registerSaveMenuControls() {
         //
         // PNG split-button
         //
-        const pngArrowBtn = document.getElementById("drpDownBtnArrowPNG");
-        const pngMenu = document.getElementById("drpDownPNGContent");
+        const pngArrowBtn = document.getElementById("drpDownBtnArrowPNG")!;
+        const pngMenu = document.getElementById("drpDownPNGContent")!;
         const pngItems = pngMenu.querySelectorAll(".dropDownMenuItem");
 
-        const pngDownloadPNGMenuItem = document.getElementById("downloadPNGMenuItem");
+        const pngDownloadPNGMenuItem = document.getElementById("downloadPNGMenuItem")!;
 
         jsonArrowBtn.addEventListener("click", (e) => {
             e.stopPropagation(); // don’t let this click close it immediately
@@ -820,7 +820,7 @@ function registerSaveMenuControls() {
 
         //  Clicking anywhere else closes the JSON menu
         document.addEventListener("click", (e) => {
-            if (!jsonArrowBtn.contains(e.target) && !jsonMenu.contains(e.target)) {
+            if (e.target instanceof Node && !jsonArrowBtn.contains(e.target) && !jsonMenu.contains(e.target)) {
                 jsonMenu.classList.remove("showJSONDropDown");
             }
         });
@@ -849,7 +849,7 @@ function registerSaveMenuControls() {
 
         //  Clicking anywhere else closes the PNG menu
         document.addEventListener("click", (e) => {
-            if (!pngArrowBtn.contains(e.target) && !pngMenu.contains(e.target)) {
+            if (e.target instanceof Node && !pngArrowBtn.contains(e.target) && !pngMenu.contains(e.target)) {
                 pngMenu.classList.remove("showPNGDropDown");
             }
         });
@@ -866,9 +866,8 @@ function registerSaveMenuControls() {
         //
         const shareLinkArrowBtn = document.getElementById("drpDownBtnArrowShareLink");
         const shareLinkMenu = document.getElementById("drpDownShareLinkContent");
-        const shareLinkItems = shareLinkMenu.querySelectorAll(".dropDownMenuItem");
-
         if (shareLinkArrowBtn && shareLinkMenu) {
+            const shareLinkItems = shareLinkMenu.querySelectorAll(".dropDownMenuItem");
             shareLinkArrowBtn.addEventListener("click", (e) => {
                 e.stopPropagation();
                 jsonMenu.classList.remove("showJSONDropDown");
@@ -877,7 +876,7 @@ function registerSaveMenuControls() {
             });
 
             document.addEventListener("click", (e) => {
-                if (!shareLinkArrowBtn.contains(e.target) && !shareLinkMenu.contains(e.target)) {
+                if (e.target instanceof Node && !shareLinkArrowBtn.contains(e.target) && !shareLinkMenu.contains(e.target)) {
                     shareLinkMenu.classList.remove("showShareLinkDropDown");
                 }
             });
@@ -903,7 +902,7 @@ function registerSaveMenuControls() {
             });
 
             document.addEventListener("click", function (e) {
-                if (!wsdArrowBtn.contains(e.target) && !wsdMenu.contains(e.target)) {
+                if (e.target instanceof Node && !wsdArrowBtn.contains(e.target) && !wsdMenu.contains(e.target)) {
                     wsdMenu.classList.remove("showJSONDropDown");
                 }
             });

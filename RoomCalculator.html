@@ -3063,7 +3063,7 @@
   <!--
     Reusable confirm modal used by Multi-Room Floor Plan Mode (entry prompt
     on first roomPart insert, and the warn-before-off toggle in Settings).
-    Header / body / confirm-label are set by vrcConfirm() in js/ui/dialogs.js,
+    Header / body / confirm-label are set by vrcConfirm() in src/js/ui/dialogs.ts,
     which also wires the confirm button's onConfirm callback per call.
   -->
   <dialog id="dialogVrcConfirm" class='dialogWhiteBox dialogAlertModal' onclick="onDialogClick(event)">
@@ -3523,7 +3523,7 @@
   <script defer src="./build/js/state/roomHistory.js"></script>
   <script defer src="./build/js/state/roomParts.js"></script>
   <script defer src="./js/ui/customItems.js"></script>
-  <script defer src="./js/ui/dialogs.js"></script>
+  <script defer src="./build/js/ui/dialogs.js"></script>
   <script defer src="./build/js/ui/equipment.js"></script>
   <script defer src="./js/ui/itemDetails.js"></script>
   <script defer src="./build/js/ui/layerPanel.js"></script>

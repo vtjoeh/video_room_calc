@@ -97,7 +97,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | Module | Owns |
 | --- | --- |
 | [`js/ui/customItems.js`](../js/ui/customItems.js) | Custom Item editing, library persistence and insertion. |
-| [`js/ui/dialogs.js`](../js/ui/dialogs.js) | Common dialogs, action menus and status messages. |
+| [`src/js/ui/dialogs.ts`](../src/js/ui/dialogs.ts) | Common dialogs, action menus and status messages. |
 | [`src/js/ui/equipment.ts`](../src/js/ui/equipment.ts) | Equipment sidebar and Quick Add picker. |
 | [`js/ui/itemDetails.js`](../js/ui/itemDetails.js) | Item Details fields, type changes and formatting controls. |
 | [`src/js/colorPicker.ts`](../src/js/colorPicker.ts) | Lazily render and apply shared color and opacity controls. Compiles to `build/js/colorPicker.js`. |
@@ -269,7 +269,7 @@ in sync when adding or moving an eager script.
 86. `src/js/state/roomHistory.ts` → `build/js/state/roomHistory.js`
 87. `src/js/state/roomParts.ts` → `build/js/state/roomParts.js`
 88. `js/ui/customItems.js`
-89. `js/ui/dialogs.js`
+89. `build/js/ui/dialogs.js`
 90. `build/js/ui/equipment.js`
 91. `js/ui/itemDetails.js`
 92. `src/js/ui/layerPanel.ts` → `build/js/ui/layerPanel.js`
