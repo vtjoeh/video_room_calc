@@ -332,7 +332,6 @@ declare function persistCustomItemToLibrary(item: BundleEntityRecord): Promise<s
 
 declare function updateLabel(node: KonvaDrawNode, attrs: { data_labelField: string }): void;
 declare function updateCustomItemItem(customItem: BundleEntityRecord): void;
-declare function applyCertifiedDisplayIndexToAttrs(attrs: PlacedItemRecord, index: number): void;
 declare function clampChairSpacing(value: number, unit: RoomUnit): number;
 declare function getChairSpacing(item: PlacedItemRecord, unit: RoomUnit): number;
 declare function syncPolyRoomEditPoints(): void;

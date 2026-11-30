@@ -1,5 +1,7 @@
 # Speaker Reach: improvement plan
 
+The speaker reach settings and dialog live in `src/js/ui/reachDialogs.ts`.
+
 Implementation brief for the hidden Speaker Reach feature. Everything here
 stays behind `isAudioTestMode()` (`?audio` / `?test`); a user without the
 flag must see no change at all. Written after a verification pass on the

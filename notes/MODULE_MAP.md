@@ -104,7 +104,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/ui/layerPanel.ts`](../src/js/ui/layerPanel.ts) | Manage VRC layer records and apply visibility and lock state to Konva nodes. Compiles to `build/js/ui/layerPanel.js`. |
 | [`src/js/ui/quickSetup.ts`](../src/js/ui/quickSetup.ts) | Type checked Quick Setup device and layout creation. Compiles to `build/js/ui/quickSetup.js`. |
 | [`src/js/ui/dropdownOverride.ts`](../src/js/ui/dropdownOverride.ts) | Lazy RoomOS dropdown dialog fallback. Compiles to `build/js/ui/dropdownOverride.js`. |
-| [`js/ui/reachDialogs.js`](../js/ui/reachDialogs.js) | Certified displays, display reach and speaker reach settings. |
+| [`src/js/ui/reachDialogs.ts`](../src/js/ui/reachDialogs.ts) | Certified displays, display reach and speaker reach settings. Compiles to `build/js/ui/reachDialogs.js`. |
 | [`js/ui/roomSettings.js`](../js/ui/roomSettings.js) | Room dimensions, units and default wall controls. |
 | [`src/js/ui/shell.ts`](../src/js/ui/shell.ts) | Strictly typed tabs, sidebar controls, and scroll hints. Compiles to `build/js/ui/shell.js`. |
 | [`src/js/ui/splitView.ts`](../src/js/ui/splitView.ts) | Manage Workspace Designer split view controls, sizing, and drag behavior. Compiles to `build/js/ui/splitView.js`. |
@@ -272,7 +272,7 @@ in sync when adding or moving an eager script.
 91. `js/ui/itemDetails.js`
 92. `src/js/ui/layerPanel.ts` → `build/js/ui/layerPanel.js`
 93. `src/js/ui/quickSetup.ts` → `build/js/ui/quickSetup.js`
-94. `js/ui/reachDialogs.js`
+94. `src/js/ui/reachDialogs.ts` → `build/js/ui/reachDialogs.js`
 95. `js/ui/roomSettings.js`
 96. `src/js/ui/shell.ts` → `build/js/ui/shell.js`
 97. `src/js/ui/splitView.ts` → `build/js/ui/splitView.js`

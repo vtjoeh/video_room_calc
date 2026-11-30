@@ -2336,7 +2336,7 @@ edges.
 | Image Height | `IH = diagonal / √(1 + aspect²)` (inches → current unit) |
 
 All math lives in `discasResolveSettings()` / `discasComputeGeometry()`
-in `js/ui/reachDialogs.js`. Numbers were
+in `src/js/ui/reachDialogs.ts`. Numbers were
 validated against AVIXA's published example: 75″ 16:9 → IH 36.8″, FV
 18.4 ft @3 %EH, CV 63.7″ (IO = 0).
 

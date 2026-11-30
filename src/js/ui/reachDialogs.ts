@@ -1,31 +1,37 @@
 /* Certified displays, display reach and speaker reach settings. */
 
+function reachControl<T extends HTMLElement>(id: string, type: new() => T): T {
+    const element = document.getElementById(id);
+    if (!(element instanceof type)) throw new Error(`Unexpected element #${id}`);
+    return element;
+}
+
 /* User-facing label for a certifiedDisplays[] entry: name||model with aspect ratio appended, e.g. `Samsung QMC 43" (16:9)`. */
-function certifiedDisplayLabel(entry) {
+function certifiedDisplayLabel(entry?: CertifiedDisplayDefinition) {
     if (!entry) return '';
     const base = entry.name || entry.model || ('Display ' + entry.index);
     return entry.aspect ? (base + ' (' + entry.aspect + ')') : base;
 }
 
 /* Fill a <select> with one <option> per certifiedDisplays[] entry; optionally pre-selects an index. Used by the Details-panel dropdown. */
-function populateCertifiedDisplaySelect(selectEl, selectedIndex) {
+function populateCertifiedDisplaySelect(selectEl: HTMLSelectElement | null, selectedIndex?: LooseMeasurement) {
     if (!selectEl) return;
     selectEl.options.length = 0;
     certifiedDisplays.forEach((entry) => {
         const opt = document.createElement('option');
-        opt.value = entry.index;
+        opt.value = String(entry.index);
         opt.text = certifiedDisplayLabel(entry);
         selectEl.add(opt);
     });
     if (selectedIndex != null && selectedIndex !== '') {
-        selectEl.value = selectedIndex;
+        selectEl.value = String(selectedIndex);
     }
 }
 
 /* Insertion-time picker for certifiedDisplay (reuses roleSelectionDialog button-list) so the user picks the model BEFORE it lands; closing aborts. */
-function openCertifiedDisplayDialog(attrs) {
+function openCertifiedDisplayDialog(attrs: Record<string, unknown>) {
     const dialogHeader = document.getElementById('headerRoleSelection');
-    const roleSelectionDialog = document.getElementById('roleSelectionDialog');
+    const roleSelectionDialog = document.querySelector<HTMLDialogElement>('#roleSelectionDialog');
     const innerDiv = document.getElementById('roleSelection');
 
     /* Defensive: missing dialog markup or empty catalogue — insert the first entry so the item still lands. */
@@ -66,7 +72,7 @@ function openCertifiedDisplayDialog(attrs) {
 /* Stamp the picked certifiedDisplays index + locked diagonal size onto an
  * attrs/item object. Shared by the insert dialog, the Details-panel
  * dropdown, and the WD import override. */
-function applyCertifiedDisplayIndexToAttrs(attrs, index) {
+function applyCertifiedDisplayIndexToAttrs(attrs: Record<string, unknown>, index: LooseMeasurement) {
     const entry = certifiedDisplays.find(d => d.index === Number(index)) || certifiedDisplays[0];
     if (!entry) return;
     attrs.data_certifiedDisplayIndex = entry.index;
@@ -75,16 +81,15 @@ function applyCertifiedDisplayIndexToAttrs(attrs, index) {
 
 /* Complete a fresh certifiedDisplay insert (mirror of the non-roles
  * branch of insertItemFromMenu()). Defaults data_role to Single Screen. */
-function finishCertifiedDisplayInsert(attrs) {
+function finishCertifiedDisplayInsert(attrs: Record<string, unknown>) {
     if (!attrs.data_role) {
         attrs.data_role = { value: 'singleScreen', index: 0 };
     }
-    attrs.data_deviceid = 'certifiedDisplay';
     const uuid = crypto.randomUUID();
-    attrs.id = uuid;
-    insertShapeItem('certifiedDisplay', allDeviceTypes['certifiedDisplay'].parentGroup, attrs, uuid, true);
-    roomObj.items.push(attrs);
-    roomObjItemsMap.set(attrs.id, attrs);
+    const item: PlacedItemRecord = { ...attrs, data_deviceid: 'certifiedDisplay', id: uuid };
+    insertShapeItem('certifiedDisplay', allDeviceTypes['certifiedDisplay'].parentGroup, item, uuid, true);
+    roomObj.items.push(item);
+    roomObjItemsMap.set(uuid, item);
     setTimeout(() => { canvasToJson() }, 100);
     canvasToJson();
 }
@@ -98,7 +103,7 @@ function discasEyeLevelStanding() {
 }
 
 /* Effective DISCAS inputs for an item/attrs object, defaults applied. All lengths in the current unit. */
-function discasResolveSettings(src) {
+function discasResolveSettings(src: Record<string, unknown>) {
     const unitFactor = (roomObj.unit === 'feet') ? 3.28084 : 1;
     return {
         diag: Number(src.data_diagonalInches) || 55,
@@ -110,7 +115,7 @@ function discasResolveSettings(src) {
 }
 
 /* Derived DISCAS geometry in the current unit: image height/width, closest viewer, farthest viewer. */
-function discasComputeGeometry(src) {
+function discasComputeGeometry(src: Record<string, unknown>) {
     const s = discasResolveSettings(src);
     const inchesPerUnit = (roomObj.unit === 'feet') ? 12 : 39.3701;
     const ih = (s.diag / Math.sqrt(1 + s.aspect * s.aspect)) / inchesPerUnit;
@@ -122,14 +127,14 @@ function discasComputeGeometry(src) {
 }
 
 /* Insertion-time DISCAS dialog. Closing without Apply inserts with the standard defaults (never aborts). */
-function openDiscasDialog(attrs) {
-    const dlg = document.getElementById('dialogDiscas');
+function openDiscasDialog(attrs: Record<string, unknown>) {
+    const dlg = document.querySelector<HTMLDialogElement>('#dialogDiscas');
     if (!dlg) { finishDiscasInsert(attrs); return; }
     _discasDialogMode = 'insert';
     _discasPendingAttrs = attrs;
     _discasEditItemId = null;
     _discasConfirmed = false;
-    document.getElementById('discasApplyBtn').innerText = 'Insert Display';
+    reachControl('discasApplyBtn', HTMLButtonElement).innerText = 'Insert Display';
     populateDiscasDialog(attrs);
     wireDiscasDialogClose(dlg);
     dlg.showModal();
@@ -137,22 +142,22 @@ function openDiscasDialog(attrs) {
 
 /* Details-panel entry point: edit the currently selected displayCustom. */
 function openDiscasDialogForSelected() {
-    const id = document.getElementById('itemId').innerText;
+    const id = reachControl('itemId', HTMLElement).innerText;
     const item = roomObjItemsMap.get(id);
     if (!item || item.data_deviceid !== 'displayCustom') return;
-    const dlg = document.getElementById('dialogDiscas');
+    const dlg = document.querySelector<HTMLDialogElement>('#dialogDiscas');
     if (!dlg) return;
     _discasDialogMode = 'edit';
     _discasPendingAttrs = null;
     _discasEditItemId = id;
     _discasConfirmed = false;
-    document.getElementById('discasApplyBtn').innerText = 'Update Display';
+    reachControl('discasApplyBtn', HTMLButtonElement).innerText = 'Update Display';
     populateDiscasDialog(item);
     wireDiscasDialogClose(dlg);
     dlg.showModal();
 }
 
-function wireDiscasDialogClose(dlg) {
+function wireDiscasDialogClose(dlg: HTMLDialogElement) {
     if (_discasCloseWired) return;
     _discasCloseWired = true;
     dlg.addEventListener('close', () => {
@@ -165,16 +170,16 @@ function wireDiscasDialogClose(dlg) {
     });
 }
 
-function populateDiscasDialog(src) {
+function populateDiscasDialog(src: Record<string, unknown>) {
     const s = discasResolveSettings(src);
     const abbr = (roomObj.unit === 'feet') ? 'ft' : 'm';
-    document.getElementById('discasDiagonalInput').value = s.diag;
-    document.getElementById('discasAspectSelect').value = String(s.aspect);
-    document.getElementById('discasPercentElInput').value = s.pe;
-    document.getElementById('discasMountInput').value = round(s.zPos);
+    reachControl('discasDiagonalInput', HTMLInputElement).value = String(s.diag);
+    reachControl('discasAspectSelect', HTMLSelectElement).value = String(s.aspect);
+    reachControl('discasPercentElInput', HTMLInputElement).value = String(s.pe);
+    reachControl('discasMountInput', HTMLInputElement).value = String(round(s.zPos));
 
-    const eyeSel = document.getElementById('discasEyeLevelSelect');
-    const eyeCustom = document.getElementById('discasEyeLevelCustomInput');
+    const eyeSel = reachControl('discasEyeLevelSelect', HTMLSelectElement);
+    const eyeCustom = reachControl('discasEyeLevelCustomInput', HTMLInputElement);
     if (Math.abs(s.eyeLevel - discasEyeLevelDefault()) < 0.005) {
         eyeSel.value = 'seated';
     } else if (Math.abs(s.eyeLevel - discasEyeLevelStanding()) < 0.005) {
@@ -182,25 +187,25 @@ function populateDiscasDialog(src) {
     } else {
         eyeSel.value = 'custom';
     }
-    eyeCustom.value = round(s.eyeLevel);
+    eyeCustom.value = String(round(s.eyeLevel));
 
-    document.querySelectorAll('.discasUnitLbl').forEach(el => { el.innerText = abbr; });
+    document.querySelectorAll<HTMLElement>('.discasUnitLbl').forEach(el => { el.innerText = abbr; });
     discasRecalcOutputs();
 }
 
 /* Read the dialog fields into a plain values object (lengths in current unit). */
 function discasDialogValues() {
-    const eyeSel = document.getElementById('discasEyeLevelSelect').value;
+    const eyeSel = reachControl('discasEyeLevelSelect', HTMLSelectElement).value;
     let eyeLevel;
     if (eyeSel === 'seated') eyeLevel = discasEyeLevelDefault();
     else if (eyeSel === 'standing') eyeLevel = discasEyeLevelStanding();
-    else eyeLevel = Number(document.getElementById('discasEyeLevelCustomInput').value) || discasEyeLevelDefault();
+    else eyeLevel = Number(reachControl('discasEyeLevelCustomInput', HTMLInputElement).value) || discasEyeLevelDefault();
     return {
-        diag: Number(document.getElementById('discasDiagonalInput').value) || 55,
-        aspect: Number(document.getElementById('discasAspectSelect').value) || DISCAS_DEFAULT_ASPECT,
-        pe: Number(document.getElementById('discasPercentElInput').value) || DISCAS_DEFAULT_PERCENT_EL,
+        diag: Number(reachControl('discasDiagonalInput', HTMLInputElement).value) || 55,
+        aspect: Number(reachControl('discasAspectSelect', HTMLSelectElement).value) || DISCAS_DEFAULT_ASPECT,
+        pe: Number(reachControl('discasPercentElInput', HTMLInputElement).value) || DISCAS_DEFAULT_PERCENT_EL,
         eyeLevel: eyeLevel,
-        zPos: Number(document.getElementById('discasMountInput').value) || 0,
+        zPos: Number(reachControl('discasMountInput', HTMLInputElement).value) || 0,
     };
 }
 
@@ -208,8 +213,8 @@ function discasDialogValues() {
 function discasRecalcOutputs() {
     const v = discasDialogValues();
     const abbr = (roomObj.unit === 'feet') ? 'ft' : 'm';
-    document.getElementById('discasEyeLevelCustomWrap').style.display =
-        (document.getElementById('discasEyeLevelSelect').value === 'custom') ? 'flex' : 'none';
+    reachControl('discasEyeLevelCustomWrap', HTMLElement).style.display =
+        (reachControl('discasEyeLevelSelect', HTMLSelectElement).value === 'custom') ? 'flex' : 'none';
 
     const g = discasComputeGeometry({
         data_diagonalInches: v.diag,
@@ -218,10 +223,10 @@ function discasRecalcOutputs() {
         data_eyeLevel: v.eyeLevel,
         data_zPosition: v.zPos,
     });
-    document.getElementById('discasOutImage').innerText =
+    reachControl('discasOutImage', HTMLElement).innerText =
         round(g.iw) + ' x ' + round(g.ih) + ' ' + abbr + ' (image W x H)';
-    document.getElementById('discasOutClosest').innerText = round(g.cv) + ' ' + abbr;
-    document.getElementById('discasOutFarthest').innerText = round(g.fv) + ' ' + abbr;
+    reachControl('discasOutClosest', HTMLElement).innerText = round(g.cv) + ' ' + abbr;
+    reachControl('discasOutFarthest', HTMLElement).innerText = round(g.fv) + ' ' + abbr;
 
     /* Mirror of the canvas hasArea test: warn when the two-arc conformance region is empty
      * (e.g. a very small %Element Height on a wide display -- FV drops below half the image width). */
@@ -234,7 +239,7 @@ function discasRecalcOutputs() {
 }
 
 /* Write dialog values onto an item/attrs object. Defaults are DELETED, not stored (minimum-storage rule). */
-function applyDiscasValuesToTarget(target, v) {
+function applyDiscasValuesToTarget(target: Record<string, unknown>, v: ReturnType<typeof discasDialogValues>) {
     target.data_diagonalInches = v.diag;
     if (Math.abs(v.aspect - DISCAS_DEFAULT_ASPECT) > 0.001) target.data_aspectRatio = v.aspect;
     else delete target.data_aspectRatio;
@@ -253,14 +258,14 @@ function confirmDiscasDialog() {
         applyDiscasValuesToTarget(_discasPendingAttrs, v);
         const attrs = _discasPendingAttrs;
         _discasPendingAttrs = null;
-        document.getElementById('dialogDiscas').close();
+        reachControl('dialogDiscas', HTMLDialogElement).close();
         finishDiscasInsert(attrs);
         return;
     }
 
     if (_discasDialogMode === 'edit' && _discasEditItemId) {
         const item = roomObjItemsMap.get(_discasEditItemId);
-        document.getElementById('dialogDiscas').close();
+        reachControl('dialogDiscas', HTMLDialogElement).close();
         if (item) {
             applyDiscasValuesToTarget(item, v);
             /* Destroy-and-reinsert (same pattern as updateItem/applyRoomObjDelta) so the node mirror and the DISCAS coverage rebuild from the new attrs. */
@@ -282,39 +287,38 @@ function confirmDiscasDialog() {
 }
 
 /* Complete a fresh displayCustom insert (mirror of finishCertifiedDisplayInsert). */
-function finishDiscasInsert(attrs) {
+function finishDiscasInsert(attrs: Record<string, unknown>) {
     if (!attrs.data_role) {
         attrs.data_role = { value: 'singleScreen', index: 0 };
     }
-    attrs.data_deviceid = 'displayCustom';
     const uuid = crypto.randomUUID();
-    attrs.id = uuid;
-    insertShapeItem('displayCustom', allDeviceTypes['displayCustom'].parentGroup, attrs, uuid, true);
-    roomObj.items.push(attrs);
-    roomObjItemsMap.set(attrs.id, attrs);
+    const item: PlacedItemRecord = { ...attrs, data_deviceid: 'displayCustom', id: uuid };
+    insertShapeItem('displayCustom', allDeviceTypes['displayCustom'].parentGroup, item, uuid, true);
+    roomObj.items.push(item);
+    roomObjItemsMap.set(uuid, item);
     setTimeout(() => { canvasToJson() }, 100);
     canvasToJson();
 }
 
-function speakerMountOf(deviceDef) {
+function speakerMountOf(deviceDef: CatalogDefinition | undefined) {
     if (!deviceDef) return 'front';
-    if (deviceDef.speakerMount) return deviceDef.speakerMount;
+    if (typeof deviceDef.speakerMount === 'string' && deviceDef.speakerMount) return deviceDef.speakerMount;
     return deviceDef.speakerDeg === 360 ? 'ceiling' : 'front';
 }
 
 /* Effective speaker inputs for an item/attrs object, defaults applied. Lengths in the current unit. */
-function speakerResolveSettings(src) {
+function speakerResolveSettings(src: Record<string, unknown>) {
     const unitFactor = (roomObj.unit === 'feet') ? 3.28084 : 1;
-    const dev = allDeviceTypes[src.data_deviceid] || {};
-    const specRadius = (Number(dev.speakerRadius) || 1500) / 1000 * unitFactor;
-    const defaultZ = (('defaultVert' in dev) ? dev.defaultVert / 1000 : 2.5) * unitFactor;
+    const dev = typeof src.data_deviceid === 'string' ? allDeviceTypes[src.data_deviceid] : undefined;
+    const specRadius = (Number(dev?.speakerRadius) || 1500) / 1000 * unitFactor;
+    const defaultZ = ((dev && 'defaultVert' in dev) ? Number(dev.defaultVert) / 1000 : 2.5) * unitFactor;
     return {
         mount: speakerMountOf(dev),
         specRadius: specRadius,
-        specDeg: Number(dev.speakerDeg) || 360,
+        specDeg: Number(dev?.speakerDeg) || 360,
         calc: (src.data_speakerCalc === 'cone' || src.data_speakerCalc === 'spl') ? src.data_speakerCalc : 'simple',
         radius: (src.data_speakerRadius != null && src.data_speakerRadius !== '') ? Number(src.data_speakerRadius) : specRadius,
-        deg: (src.data_speakerDeg != null && src.data_speakerDeg !== '') ? Number(src.data_speakerDeg) : (Number(dev.speakerDeg) || 360),
+        deg: (src.data_speakerDeg != null && src.data_speakerDeg !== '') ? Number(src.data_speakerDeg) : (Number(dev?.speakerDeg) || 360),
         coneAngle: Number(src.data_speakerConeAngle) || SPKR_DEFAULT_CONE_ANGLE,
         earLevel: (src.data_speakerEarLevel != null && src.data_speakerEarLevel !== '') ? Number(src.data_speakerEarLevel) : discasEyeLevelDefault(),
         zPos: (src.data_zPosition != null && src.data_zPosition !== '') ? Number(src.data_zPosition) : defaultZ,
@@ -325,7 +329,7 @@ function speakerResolveSettings(src) {
 }
 
 /* Drawn coverage in the current unit: { radius, deg, ... }. */
-function speakerComputeGeometry(src) {
+function speakerComputeGeometry(src: Record<string, unknown>) {
     const s = speakerResolveSettings(src);
     const unitFactor = (roomObj.unit === 'feet') ? 3.28084 : 1;
     if (s.calc === 'cone') {
@@ -341,22 +345,22 @@ function speakerComputeGeometry(src) {
 
 /* Details-panel entry point: edit the currently selected speaker-capable item. */
 function openSpeakerReachDialogForSelected() {
-    const id = document.getElementById('itemId').innerText;
+    const id = reachControl('itemId', HTMLElement).innerText;
     const item = roomObjItemsMap.get(id);
     if (!item) return;
-    const dev = allDeviceTypes[item.data_deviceid];
+    const dev = item.data_deviceid ? allDeviceTypes[item.data_deviceid] : undefined;
     if (!dev || !('speakerRadius' in dev)) return;
-    const dlg = document.getElementById('dialogSpeakerReach');
+    const dlg = document.querySelector<HTMLDialogElement>('#dialogSpeakerReach');
     if (!dlg) return;
     _spkrEditItemId = id;
     populateSpeakerReachDialog(item);
     dlg.showModal();
 }
 
-function populateSpeakerReachDialog(src) {
+function populateSpeakerReachDialog(src: Record<string, unknown>) {
     const s = speakerResolveSettings(src);
     const abbr = (roomObj.unit === 'feet') ? 'ft' : 'm';
-    const avixaOpt = document.getElementById('spkrMethodAvixaOpt');
+    const avixaOpt = reachControl('spkrMethodAvixaOpt', HTMLOptionElement);
     if (s.mount === 'ceiling') {
         avixaOpt.value = 'cone';
         avixaOpt.innerText = 'AVIXA Coverage Cone (ceiling)';
@@ -364,46 +368,46 @@ function populateSpeakerReachDialog(src) {
         avixaOpt.value = 'spl';
         avixaOpt.innerText = 'AVIXA SPL (loudness)';
     }
-    document.getElementById('spkrMethodSelect').value = (s.calc === 'simple') ? 'simple' : avixaOpt.value;
+    reachControl('spkrMethodSelect', HTMLSelectElement).value = (s.calc === 'simple') ? 'simple' : avixaOpt.value;
 
-    document.getElementById('spkrRadiusInput').value = round(s.radius);
-    document.getElementById('spkrDegInput').value = s.deg;
-    document.getElementById('spkrConeAngleInput').value = s.coneAngle;
-    document.getElementById('spkrMountHeightInput').value = round(s.zPos);
-    const earSel = document.getElementById('spkrEarLevelSelect');
+    reachControl('spkrRadiusInput', HTMLInputElement).value = String(round(s.radius));
+    reachControl('spkrDegInput', HTMLInputElement).value = String(s.deg);
+    reachControl('spkrConeAngleInput', HTMLInputElement).value = String(s.coneAngle);
+    reachControl('spkrMountHeightInput', HTMLInputElement).value = String(round(s.zPos));
+    const earSel = reachControl('spkrEarLevelSelect', HTMLSelectElement);
     if (Math.abs(s.earLevel - discasEyeLevelDefault()) < 0.005) earSel.value = 'seated';
     else if (Math.abs(s.earLevel - discasEyeLevelStanding()) < 0.005) earSel.value = 'standing';
     else earSel.value = 'custom';
-    document.getElementById('spkrEarLevelCustomInput').value = round(s.earLevel);
-    document.getElementById('spkrSensInput').value = s.sens;
-    document.getElementById('spkrPowerInput').value = s.power;
-    document.getElementById('spkrTargetInput').value = s.target;
-    document.querySelectorAll('.spkrUnitLbl').forEach(el => { el.innerText = abbr; });
+    reachControl('spkrEarLevelCustomInput', HTMLInputElement).value = String(round(s.earLevel));
+    reachControl('spkrSensInput', HTMLInputElement).value = String(s.sens);
+    reachControl('spkrPowerInput', HTMLInputElement).value = String(s.power);
+    reachControl('spkrTargetInput', HTMLInputElement).value = String(s.target);
+    document.querySelectorAll<HTMLElement>('.spkrUnitLbl').forEach(el => { el.innerText = abbr; });
     spkrRecalcOutputs();
 }
 
 /* Read the dialog fields into a plain values object (lengths in current unit). */
 function spkrDialogValues() {
-    const item = roomObjItemsMap.get(_spkrEditItemId) || {};
+    const item = (_spkrEditItemId && roomObjItemsMap.get(_spkrEditItemId)) || {};
     const s = speakerResolveSettings(item);
-    const earSel = document.getElementById('spkrEarLevelSelect').value;
+    const earSel = reachControl('spkrEarLevelSelect', HTMLSelectElement).value;
     let earLevel;
     if (earSel === 'seated') earLevel = discasEyeLevelDefault();
     else if (earSel === 'standing') earLevel = discasEyeLevelStanding();
-    else earLevel = Number(document.getElementById('spkrEarLevelCustomInput').value) || discasEyeLevelDefault();
+    else earLevel = Number(reachControl('spkrEarLevelCustomInput', HTMLInputElement).value) || discasEyeLevelDefault();
     return {
         mount: s.mount,
         specRadius: s.specRadius,
         specDeg: s.specDeg,
-        calc: document.getElementById('spkrMethodSelect').value,
-        radius: Number(document.getElementById('spkrRadiusInput').value) || s.specRadius,
-        deg: Number(document.getElementById('spkrDegInput').value) || s.specDeg,
-        coneAngle: Number(document.getElementById('spkrConeAngleInput').value) || SPKR_DEFAULT_CONE_ANGLE,
+        calc: reachControl('spkrMethodSelect', HTMLSelectElement).value,
+        radius: Number(reachControl('spkrRadiusInput', HTMLInputElement).value) || s.specRadius,
+        deg: Number(reachControl('spkrDegInput', HTMLInputElement).value) || s.specDeg,
+        coneAngle: Number(reachControl('spkrConeAngleInput', HTMLInputElement).value) || SPKR_DEFAULT_CONE_ANGLE,
         earLevel: earLevel,
-        zPos: Number(document.getElementById('spkrMountHeightInput').value) || 0,
-        sens: Number(document.getElementById('spkrSensInput').value) || SPKR_DEFAULT_SENSITIVITY,
-        power: Number(document.getElementById('spkrPowerInput').value) || SPKR_DEFAULT_POWER,
-        target: Number(document.getElementById('spkrTargetInput').value) || SPKR_DEFAULT_TARGET_SPL,
+        zPos: Number(reachControl('spkrMountHeightInput', HTMLInputElement).value) || 0,
+        sens: Number(reachControl('spkrSensInput', HTMLInputElement).value) || SPKR_DEFAULT_SENSITIVITY,
+        power: Number(reachControl('spkrPowerInput', HTMLInputElement).value) || SPKR_DEFAULT_POWER,
+        target: Number(reachControl('spkrTargetInput', HTMLInputElement).value) || SPKR_DEFAULT_TARGET_SPL,
     };
 }
 
@@ -413,13 +417,13 @@ function spkrRecalcOutputs() {
     const abbr = (roomObj.unit === 'feet') ? 'ft' : 'm';
     const method = v.calc;
 
-    document.getElementById('spkrSimpleSection').style.display = (method === 'simple') ? '' : 'none';
-    document.getElementById('spkrConeSection').style.display = (method === 'cone') ? '' : 'none';
-    document.getElementById('spkrSplSection').style.display = (method === 'spl') ? '' : 'none';
+    reachControl('spkrSimpleSection', HTMLElement).style.display = (method === 'simple') ? '' : 'none';
+    reachControl('spkrConeSection', HTMLElement).style.display = (method === 'cone') ? '' : 'none';
+    reachControl('spkrSplSection', HTMLElement).style.display = (method === 'spl') ? '' : 'none';
     /* ceiling speakers radiate a full circle — no dispersion-angle input for them */
-    document.getElementById('spkrDegRow').style.display = (v.mount === 'ceiling') ? 'none' : '';
-    document.getElementById('spkrEarLevelCustomWrap').style.display =
-        (document.getElementById('spkrEarLevelSelect').value === 'custom') ? 'flex' : 'none';
+    reachControl('spkrDegRow', HTMLElement).style.display = (v.mount === 'ceiling') ? 'none' : '';
+    reachControl('spkrEarLevelCustomWrap', HTMLElement).style.display =
+        (reachControl('spkrEarLevelSelect', HTMLSelectElement).value === 'custom') ? 'flex' : 'none';
 
     let radius, deg;
     if (method === 'cone') {
@@ -434,9 +438,9 @@ function spkrRecalcOutputs() {
         deg = (v.mount === 'ceiling') ? 360 : v.deg;
     }
 
-    document.getElementById('spkrOutReach').innerText = round(radius) + ' ' + abbr
+    reachControl('spkrOutReach', HTMLElement).innerText = round(radius) + ' ' + abbr
         + ((deg === 360) ? ' radius (full circle)' : ' at ' + deg + '°');
-    const spacing = document.getElementById('spkrOutSpacing');
+    const spacing = reachControl('spkrOutSpacing', HTMLElement);
     if (method === 'cone') {
         spacing.style.display = '';
         spacing.innerHTML = 'Ceiling spacing guides: edge-to-edge <b>' + round(radius * 2) + ' ' + abbr
@@ -448,7 +452,7 @@ function spkrRecalcOutputs() {
 }
 
 /* Write dialog values onto the item. Defaults are DELETED, not stored (minimum-storage rule). */
-function applySpeakerValuesToTarget(target, v) {
+function applySpeakerValuesToTarget(target: Record<string, unknown>, v: ReturnType<typeof spkrDialogValues>) {
     if (v.calc === 'cone' || v.calc === 'spl') target.data_speakerCalc = v.calc;
     else delete target.data_speakerCalc;
 
@@ -485,8 +489,8 @@ function applySpeakerValuesToTarget(target, v) {
 
 function confirmSpeakerReachDialog() {
     const v = spkrDialogValues();
-    const item = roomObjItemsMap.get(_spkrEditItemId);
-    document.getElementById('dialogSpeakerReach').close();
+    const item = _spkrEditItemId ? roomObjItemsMap.get(_spkrEditItemId) : undefined;
+    reachControl('dialogSpeakerReach', HTMLDialogElement).close();
     if (!item) return;
     applySpeakerValuesToTarget(item, v);
     /* Destroy-and-reinsert (same pattern as confirmDiscasDialog) so the speaker~ coverage rebuilds from the new attrs. */
