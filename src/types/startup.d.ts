@@ -324,12 +324,6 @@ declare function createRoomId(): string;
 declare function exportXConfigFile(): void;
 declare function downloadRoomObj(): void;
 declare function splitViewToggle(): void;
-declare function changeWallBuilderWall(key: string): void;
-declare function wallBuilderRestart(): void;
-declare function wallBuilderOn(enabled: boolean): void;
-declare function wallBuilderRestart2(): void;
-declare function wallBuilderOn2(enabled: boolean): void;
-declare function undoLastWallBuilderWall(): boolean;
 declare function duplicateItems(): void;
 declare function copyItems(): void;
 declare function pasteItems(fromClipboard: boolean): void;
@@ -337,8 +331,6 @@ declare function cutItems(): void;
 declare function drawRoomPartDefaultWallsPreviews(): void;
 
 /* Synchronous startup calls into classic scripts that load before the runtime. */
-declare function registerWallBuilderPointerHandlers(): void;
-declare function registerWallWriterPointerHandlers(): void;
 declare function populateCustomItemsMenuContainer(): void;
 
 declare function isDimensionLine(deviceId: string): boolean;

@@ -238,6 +238,9 @@ Rules for future temp stages: always `stage.destroy()` when done
 
 ## 8. Wall Builder snap-to-wall
 
+`src/js/input/wallBuilder.ts` owns wall placement and junction snapping.
+Undo redraws the selection layer, which owns the Wall Builder guides.
+
 `findWallBuilderSnap(px, py)` finds the nearest wall to snap a new wall's
 start/end onto, in canvas-pixel space (`convertMouseToCanvasPixel`). It is
 called from the `wallBuilderRect` pointerdown (start point) and pointermove

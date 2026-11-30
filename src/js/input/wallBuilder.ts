@@ -11,7 +11,7 @@ function setWallBuilderHelperDefaults() {
     lastWallBuilderNode.radius(3);
 }
 
-function changeWallBuilderWall(key) {
+function changeWallBuilderWall(key: string) {
 
     let btnWallBuilderWall = document.querySelectorAll('.btnWallBuilderWall');
 
@@ -24,33 +24,33 @@ function changeWallBuilderWall(key) {
         wallBuilderConnectorLine.stroke('grey');
         wallBuilderConnectorLine.dash([]);
         wallBuilderLabelField = '';
-        document.getElementById('btnWallBuilderStd').classList.add('wallBuilderWallSelected');
-        document.getElementById('fillDiv2').style.display = '';
+        document.getElementById('btnWallBuilderStd')!.classList.add('wallBuilderWallSelected');
+        document.getElementById('fillDiv2')!.style.display = '';
     }
     else if (key === 'w') {
         wallBuilderType = 'wallWindow';
         wallBuilderConnectorLine.stroke('#8993ff');
         wallBuilderLabelField = '';
-        document.getElementById('btnWallBuilderWindow').classList.add('wallBuilderWallSelected');
-        document.getElementById('fillDiv2').style.display = 'none';
+        document.getElementById('btnWallBuilderWindow')!.classList.add('wallBuilderWallSelected');
+        document.getElementById('fillDiv2')!.style.display = 'none';
     } else if (key === 'g') {
         wallBuilderType = 'wallGlass';
         wallBuilderConnectorLine.stroke('#ADD8E6');
         wallBuilderConnectorLine.dash([]);
         wallBuilderLabelField = '';
-        document.getElementById('btnWallBuilderGlass').classList.add('wallBuilderWallSelected');
-        document.getElementById('fillDiv2').style.display = 'none';
+        document.getElementById('btnWallBuilderGlass')!.classList.add('wallBuilderWallSelected');
+        document.getElementById('fillDiv2')!.style.display = 'none';
     } else if (key === 'c') {
         wallBuilderType = 'wallStd';
         wallBuilderConnectorLine.stroke('#5e3b50cc');
         wallBuilderConnectorLine.dash([]);
         wallBuilderLabelField = `{"color":"#9DD9F3", "opacity":"0.4"}`;
-        document.getElementById('btnWallBuilderCustom').classList.add('wallBuilderWallSelected');
+        document.getElementById('btnWallBuilderCustom')!.classList.add('wallBuilderWallSelected');
     }
 
 }
 
-function insertWallBasedOnPixelXY(startX, startY, endX, endY) {
+function insertWallBasedOnPixelXY(startX: number, startY: number, endX: number, endY: number) {
 
     let x1 = ((startX - pxOffset) / scale) + activeRoomX;
     let y1 = ((startY - pyOffset) / scale) + activeRoomY;
@@ -69,14 +69,14 @@ function insertWallBasedOnPixelXY(startX, startY, endX, endY) {
 
     let XY = findEndPointCoordinates(x2, y2, width / 2, rotation);
 
-    let attrs = { x: XY.x, y: XY.y, rotation: rotation - 180, height: height, width: width, data_labelField: wallBuilderLabelField, data_layerId: getDefaultLayerForNewItems() };
+    const attrs: PlacedItemRecord = { id: crypto.randomUUID(), data_deviceid: wallBuilderType, x: XY.x, y: XY.y, rotation: rotation - 180, height: height, width: width, data_labelField: wallBuilderLabelField, data_layerId: getDefaultLayerForNewItems() };
 
     if (wallBuilderType === 'wallStd'){
-        const opacityValue = document.getElementById('itemOpacity2').value;
+        const opacityValue = document.querySelector<HTMLInputElement>('#itemOpacity2')!.value;
         if (opacityValue && opacityValue !== '1') {
             attrs.data_opacity = opacityValue;
         }
-        const fillColor = document.getElementById('itemFill2').value;
+        const fillColor = document.querySelector<HTMLInputElement>('#itemFill2')!.value;
         if (fillColor && fillColor.toUpperCase() !== '#FFFFFF') {
             attrs.data_fill = fillColor.toUpperCase();
         }
@@ -84,41 +84,36 @@ function insertWallBasedOnPixelXY(startX, startY, endX, endY) {
 
     wallCounter = wallCounter + 1;
 
-    let uuid = crypto.randomUUID();
-
     if (!isNaN(width) && width > 0.01 && !isNaN(height) && (height > 0.01)) {
 
-        insertShapeItem(wallBuilderType, 'tables', attrs, uuid, false);
-
-        attrs.id = uuid;
-        attrs.data_deviceid = wallBuilderType;
+        insertShapeItem(wallBuilderType, 'tables', attrs, attrs.id, false);
 
         roomObj.items.push(attrs);
-        roomObjItemsMap.set(uuid, attrs);
+        roomObjItemsMap.set(attrs.id, attrs);
 
-        lastInsertedWallId = uuid;
-        wallBuilderCreatedWallIds.push(uuid);
+        lastInsertedWallId = attrs.id;
+        wallBuilderCreatedWallIds.push(attrs.id);
     }
 
 
 
 }
 
-function pointAtDistanceFromP2TowardP1(x1, y1, x2, y2, D) {
+function pointAtDistanceFromP2TowardP1(x1: number, y1: number, x2: number, y2: number, distance: number) {
     const dx = x1 - x2, dy = y1 - y2;
     const s = Math.hypot(dx, dy);
     if (s === 0) return null; // direction undefined if P1==P2
-    const t = D / s;
+    const t = distance / s;
     return { x: x2 + dx * t, y: y2 + dy * t };
 }
 
-function lineAngleDegrees(x1, y1, x2, y2) {
+function lineAngleDegrees(x1: number, y1: number, x2: number, y2: number) {
     const dy = y2 - y1;
     const dx = x2 - x1;
     return (Math.atan2(dy, dx) * (180 / Math.PI)) - 90;
 }
 
-function findEndPointCoordinates(x1, y1, length, angleDegrees) {
+function findEndPointCoordinates(x1: number, y1: number, length: number, angleDegrees: number) {
     const angleRadians = (angleDegrees * (Math.PI / 180));
     const x2 = x1 + length * Math.cos(angleRadians);
     const y2 = y1 + length * Math.sin(angleRadians);
@@ -127,14 +122,14 @@ function findEndPointCoordinates(x1, y1, length, angleDegrees) {
 }
 
 /* convert a length in meters to Wall Builder canvas pixels (handles feet unit) */
-function metersToWallBuilderPixels(meters) {
+function metersToWallBuilderPixels(meters: number) {
     let px = scale * meters;
     if (roomObj.unit === 'feet') px = px * 3.28084;
     return px;
 }
 
 /* project point (px,py) onto segment a-b; returns nearest point plus unclamped parameter t */
-function projectPointOnSegment(px, py, a, b) {
+function projectPointOnSegment(px: number, py: number, a: GeometryPoint, b: GeometryPoint) {
     const dx = b.x - a.x, dy = b.y - a.y;
     const len2 = dx * dx + dy * dy;
     if (len2 === 0) return { x: a.x, y: a.y, t: 0 };
@@ -146,7 +141,8 @@ function projectPointOnSegment(px, py, a, b) {
 /* build 4 virtual outer-wall snap segments from the room footprint (works whether default walls are shown or removed); see TECH_NOTES.md section 7 */
 function getOuterWallSnapSegments() {
     if (!stage.findOne('#outsideWall') || isMultiRoomOverviewMode()) return [];
-    if (!isFinite(activeRoomWidth) || !isFinite(activeRoomLength)) return [];
+    if (activeRoomWidth === undefined || activeRoomLength === undefined ||
+        !isFinite(activeRoomWidth) || !isFinite(activeRoomLength)) return [];
 
     let t = 0.115;
     if (roomObj.unit === 'feet') t = t * 3.28084;
@@ -165,15 +161,15 @@ function getOuterWallSnapSegments() {
 }
 
 /* find the nearest existing wall to snap to; ends win over centerline. Returns {x,y,mode,node,corners,rotation,isOuter} or null */
-function findWallBuilderSnap(px, py) {
+function findWallBuilderSnap(px: number, py: number): WallBuilderSnapPoint | null {
     if (!snapToWallEnabled || isShiftKeyDown) return null; /* Shift takes full precedence: axis-lock wins */
     const endThreshold = metersToWallBuilderPixels(0.18);
     const lineThreshold = metersToWallBuilderPixels(0.10);
-    let bestEnd = null, bestEndDist = Infinity;
-    let bestLine = null, bestLineDist = Infinity;
+    let bestEnd: WallBuilderSnapPoint | null = null, bestEndDist = Infinity;
+    let bestLine: WallBuilderSnapPoint | null = null, bestLineDist = Infinity;
 
     /* a,b = wall centerline endpoints; outlineCorners = polygon to highlight */
-    function consider(a, b, node, outlineCorners, isOuter, rotation) {
+    function consider(a: GeometryPoint, b: GeometryPoint, node: KonvaDrawNode | null, outlineCorners: GeometryPoint[], isOuter: boolean, rotation: number) {
         const centerA = { x: a.x, y: a.y };
         const centerB = { x: b.x, y: b.y };
         const dA = Math.hypot(px - a.x, py - a.y);
@@ -213,7 +209,7 @@ function findWallBuilderSnap(px, py) {
  *   - tip       = the far end of the segment being drawn
  *   - width     = half wall thickness in canvas pixels
  * Returns {x,y} of the adjusted centerline point, or null when degenerate. */
-function computeMiteredJunction(cornerX, cornerY, prevFarX, prevFarY, wallRot, tipX, tipY, width) {
+function computeMiteredJunction(cornerX: number, cornerY: number, prevFarX: number, prevFarY: number, wallRot: number, tipX: number, tipY: number, width: number) {
     const newDegreePoint = pointAtDistanceFromP2TowardP1(prevFarX, prevFarY, cornerX, cornerY, width);
     if (!newDegreePoint) return null;
 
@@ -246,7 +242,7 @@ function computeMiteredJunction(cornerX, cornerY, prevFarX, prevFarY, wallRot, t
  * adjusted (mitered) end point so the drawn wall overlaps into the existing wall,
  * exactly like a mid-chain segment overlaps the previous segment. `tip` is the
  * drawn segment's start (its far end from the snap corner). Returns {x,y} or null. */
-function computeWallBuilderEndMiter(snap, tipX, tipY) {
+function computeWallBuilderEndMiter(snap: WallBuilderSnapPoint | null, tipX: number, tipY: number) {
     if (!snap || snap.mode !== 'end' || !snap.centerA || !snap.centerB) return null;
 
     const dA = Math.hypot(snap.x - snap.centerA.x, snap.y - snap.centerA.y);
@@ -263,7 +259,7 @@ function computeWallBuilderEndMiter(snap, tipX, tipY) {
 }
 
 /* draw the yellow snap highlight: a 0.13 m square on the snap point, plus the wall outline when snapping along a wall */
-function showWallBuilderSnapHighlight(snap) {
+function showWallBuilderSnapHighlight(snap: WallBuilderSnapPoint | null) {
     if (!snap) {
         wallSnapRect.hide();
         wallSnapOutline.hide();
@@ -280,7 +276,7 @@ function showWallBuilderSnapHighlight(snap) {
     wallSnapRect.show();
 
     if (snap.mode === 'line' || snap.isOuter) {
-        let pts = [];
+        const pts: number[] = [];
         snap.corners.forEach(c => pts.push(c.x, c.y));
         wallSnapOutline.points(pts);
         wallSnapOutline.moveToTop();
@@ -292,8 +288,8 @@ function showWallBuilderSnapHighlight(snap) {
 }
 
 /* Snap to Wall toggle handler */
-function snapToWallChange(e) {
-    snapToWallEnabled = e.target.checked;
+function snapToWallChange(e: Event) {
+    snapToWallEnabled = e.target instanceof HTMLInputElement && e.target.checked;
     setItemForLocalStorage('snapToWallEnabled', snapToWallEnabled ? 'true' : 'false');
     if (!snapToWallEnabled) {
         wallBuilderSnapPoint = null;
@@ -301,7 +297,7 @@ function snapToWallChange(e) {
     }
 }
 
-function getVectorAngleDegrees(A, B, C) {
+function getVectorAngleDegrees(A: GeometryPoint, B: GeometryPoint, C: GeometryPoint) {
 
     const BA_x = A.x - B.x;
     const BA_y = A.y - B.y;
@@ -314,7 +310,7 @@ function getVectorAngleDegrees(A, B, C) {
     return angleDegrees;
 }
 
-function rightTriangleThirdPointFromHypotenuse(x1, y1, x2, y2, L, eps = 1e-12) {
+function rightTriangleThirdPointFromHypotenuse(x1: number, y1: number, x2: number, y2: number, L: number, eps = 1e-12) {
     const dx = x2 - x1, dy = y2 - y1;
     const d = Math.hypot(dx, dy);           // hypotenuse length
 
@@ -360,7 +356,7 @@ function rightTriangleThirdPointFromHypotenuse(x1, y1, x2, y2, L, eps = 1e-12) {
     return [p3a, p3b];
 }
 
-function rightAnglePoint(x1, y1, x2, y2, d) {
+function rightAnglePoint(x1: number, y1: number, x2: number, y2: number, d: number): [GeometryPoint, GeometryPoint] | null {
     // Vector AB
     const dx = x2 - x1;
     const dy = y2 - y1;
@@ -408,8 +404,8 @@ function wallBuilderRestart() {
     wallBuilderStartSnap = null;
     lastInsertedWallId = null;
     showWallBuilderSnapHighlight(null);
-    document.getElementById("canvasDiv").style.cursor = "crosshair";
-    document.getElementById('btnNextWallBuilderSegment').disabled = true;
+    document.getElementById('canvasDiv')!.style.cursor = "crosshair";
+    document.querySelector<HTMLButtonElement>('#btnNextWallBuilderSegment')!.disabled = true;
 }
 
 function undoLastWallBuilderWall() {
@@ -448,9 +444,9 @@ function undoLastWallBuilderWall() {
     newCornerNode.hide();
     showWallBuilderSnapHighlight(null);
 
-    document.getElementById('btnNextWallBuilderSegment').disabled = wallBuilderCreatedWallIds.length === 0;
+    document.querySelector<HTMLButtonElement>('#btnNextWallBuilderSegment')!.disabled = wallBuilderCreatedWallIds.length === 0;
 
-    layer.batchDraw();
+    layerSelectionBox.batchDraw();
     return true;
 }
 
@@ -498,7 +494,7 @@ function btnWallBuilderClicked() {
     wallBuilderOn(!isWallBuilderOn);
 }
 
-function wallBuilderOn(event) {
+function wallBuilderOn(event: boolean | Event) {
     let turnOn;
 
 
@@ -506,21 +502,21 @@ function wallBuilderOn(event) {
         turnOn = event;
     }
     else {
-        turnOn = event.target.checked;
+        turnOn = event.target instanceof HTMLInputElement && event.target.checked;
     }
 
 
 
     lastWallBuilderNode.hide();
 
-    let wallBuilderToolCheckBox = document.getElementById('wallBuilderTool')
+    let wallBuilderToolCheckBox = document.querySelector<HTMLInputElement>('#wallBuilderTool')
 
     if (turnOn) {
 
         if (isMeasuringToolOn || isSelectingTwoPointsOn) hideSelect2PointsShapes();
 
-        document.getElementById('ContainerInputs').style.display = 'none';
-        document.getElementById('wallBuilderDiv').style.display = '';
+        document.getElementById('ContainerInputs')!.style.display = 'none';
+        document.getElementById('wallBuilderDiv')!.style.display = '';
 
         wallBuilderRestart();
         wallBuilderCreatedWallIds = [];
@@ -528,8 +524,8 @@ function wallBuilderOn(event) {
 
         wallBuilderRect.show();
         isWallBuilderOn = true;
-        document.getElementById("canvasDiv").style.cursor = "crosshair";
-        document.getElementById('btnWallBuilder').classList.add('active');
+        document.getElementById('canvasDiv')!.style.cursor = "crosshair";
+        document.getElementById('btnWallBuilder')!.classList.add('active');
 
         if (wallBuilderToolCheckBox) {
             wallBuilderToolCheckBox.checked = true;
@@ -540,8 +536,8 @@ function wallBuilderOn(event) {
 
     } else {
 
-        document.getElementById('ContainerInputs').style.display = '';
-        document.getElementById('wallBuilderDiv').style.display = 'none';
+        document.getElementById('ContainerInputs')!.style.display = '';
+        document.getElementById('wallBuilderDiv')!.style.display = 'none';
 
         wallBuilderRestart();
         wallBuilderCreatedWallIds = [];
@@ -551,8 +547,8 @@ function wallBuilderOn(event) {
         wallBuilderConnectorLine.hide();
         wallBuilderRect.hide();
         lastWallBuilderNode.x(-1000);
-        document.getElementById("canvasDiv").style.cursor = "auto";
-        document.getElementById('btnWallBuilder').classList.remove('active');
+        document.getElementById('canvasDiv')!.style.cursor = "auto";
+        document.getElementById('btnWallBuilder')!.classList.remove('active');
 
         if (wallBuilderToolCheckBox) {
             wallBuilderToolCheckBox.checked = false;
@@ -563,17 +559,17 @@ function wallBuilderOn(event) {
     updateModeStatusBadge();
 }
 
-function wallBuilderOn2(event) {
+function wallBuilderOn2(event: boolean | Event) {
     let turnOn;
     if (typeof event === 'boolean') {
         turnOn = event;
     }
     else {
-        turnOn = event.target.checked;
+        turnOn = event.target instanceof HTMLInputElement && event.target.checked;
     }
     lastWallBuilderNode.hide();
 
-    let wallBuilderToolCheckBox2 = document.getElementById('wallBuilderTool2')
+    let wallBuilderToolCheckBox2 = document.querySelector<HTMLInputElement>('#wallBuilderTool2')
 
     if (turnOn) {
 
@@ -582,7 +578,7 @@ function wallBuilderOn2(event) {
         wallWriterRect2.show();
         isWallWriterOn2 = true;
 
-        document.getElementById("canvasDiv").style.cursor = "crosshair";
+        document.getElementById('canvasDiv')!.style.cursor = "crosshair";
 
         if (wallBuilderToolCheckBox2) {
             wallBuilderToolCheckBox2.checked = true;
@@ -593,7 +589,7 @@ function wallBuilderOn2(event) {
         wallWriterConnectorLine2.hide();
         wallWriterRect2.hide();
 
-        document.getElementById("canvasDiv").style.cursor = "auto";
+        document.getElementById('canvasDiv')!.style.cursor = "auto";
 
         if (wallBuilderToolCheckBox2) {
             wallBuilderToolCheckBox2.checked = false;
@@ -605,7 +601,7 @@ function wallBuilderOn2(event) {
 }
 
 function registerWallBuilderPointerHandlers() {
-    wallBuilderRect.on('pointerdown', function wallBuilderRectPointerDown(pointer) {
+    wallBuilderRect.on<PointerEvent>('pointerdown', function wallBuilderRectPointerDown(pointer) {
 
         const canvasXY = convertMouseToCanvasPixel(pointer.evt.clientX, pointer.evt.clientY);
         let canvasX = canvasXY.canvasPixel.x;
@@ -627,7 +623,7 @@ function registerWallBuilderPointerHandlers() {
 
         if (wallBuilderWritingState === 'firstNode' || wallBuilderWritingState === 'writing') {
 
-            let preDrawState = {
+            const preDrawState: WallBuilderSnapshot = {
                 state: wallBuilderWritingState,
                 lastX: lastWallBuilderNode.x(),
                 lastY: lastWallBuilderNode.y(),
@@ -659,7 +655,7 @@ function registerWallBuilderPointerHandlers() {
             lastWallBuilderNode.y(points[3]);
             //   lastWallBuilderNode.show();
 
-            document.getElementById('btnNextWallBuilderSegment').disabled = false;
+            document.querySelector<HTMLButtonElement>('#btnNextWallBuilderSegment')!.disabled = false;
 
             canvasToJson();
 
@@ -688,7 +684,7 @@ function registerWallBuilderPointerHandlers() {
 
     });
 
-    wallBuilderRect.on('pointermove', function wallBuilderRectPointerDown(pointer) {
+    wallBuilderRect.on<PointerEvent>('pointermove', function wallBuilderRectPointerDown(pointer) {
 
         const canvasXY = convertMouseToCanvasPixel(pointer.evt.clientX, pointer.evt.clientY);
         let pointerX = canvasXY.canvasPixel.x;
@@ -699,7 +695,7 @@ function registerWallBuilderPointerHandlers() {
         wallBuilderSnapPoint = snap;
 
         let snapped = !!snap;
-        if (snapped) {
+        if (snap) {
             pointerX = snap.x;
             pointerY = snap.y;
         }
@@ -747,7 +743,8 @@ function registerWallBuilderPointerHandlers() {
 
             width = scale * width * 0.97;
 
-            let newDegreePoint = pointAtDistanceFromP2TowardP1(firstX, firstY, lastX, lastY, width)
+            const newDegreePoint = pointAtDistanceFromP2TowardP1(firstX, firstY, lastX, lastY, width);
+            if (!newDegreePoint) return;
 
             let deg = getVectorAngleDegrees({ x: firstX, y: firstY }, { x: newDegreePoint.x, y: newDegreePoint.y }, { x: pointerX, y: pointerY })
 
@@ -798,7 +795,8 @@ function registerWallBuilderPointerHandlers() {
             newCornerNode.y(endCornerXY.y);
             //  newCornerNode.show();
 
-            let newXYpoints = rightAnglePoint(XY.x, XY.y, endCornerXY.x, endCornerXY.y, width)
+            const newXYpoints = rightAnglePoint(XY.x, XY.y, endCornerXY.x, endCornerXY.y, width);
+            if (!newXYpoints) return;
 
             let newXY1 = newXYpoints[0];
 
@@ -888,7 +886,7 @@ function registerWallBuilderPointerHandlers() {
 }
 
 function registerWallWriterPointerHandlers() {
-    wallWriterRect2.on('pointerdown', function wallBuilderRectPointerDown(pointer) {
+    wallWriterRect2.on<PointerEvent>('pointerdown', function wallBuilderRectPointerDown(pointer) {
 
         if (isWallWriterWriting) {
             wallBuilderRestart2();
@@ -946,9 +944,7 @@ function registerWallWriterPointerHandlers() {
 
     });
 
-    wallWriterRect2.on('pointermove', function wallBuilderRectPointerDown(pointer) {
-
-        if (!lastWallBuilderNode.x() === -1000) return;
+    wallWriterRect2.on<PointerEvent>('pointermove', function wallBuilderRectPointerDown(pointer) {
 
         const canvasXY = convertMouseToCanvasPixel(pointer.evt.clientX, pointer.evt.clientY);
         let canvasX = canvasXY.canvasPixel.x;

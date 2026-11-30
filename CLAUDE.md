@@ -1007,7 +1007,8 @@ item inspector owned by `src/js/ui/itemDetails.ts`, with no sub-tab bar (`subTab
 exists; `tabItem.click()` alone surfaces the inspector, and
 `#ItemDetails` keeps `.subtabcontent2` for styling/scroll-hints while
 staying permanently visible). The `#controlButtons` toolbar carries a
-Wall Builder toggle (`#btnWallBuilder` → `btnWallBuilderClicked()`;
+Wall Builder toggle (`#btnWallBuilder` → `btnWallBuilderClicked()` in
+`src/js/input/wallBuilder.ts`;
 active-state class synced inside `wallBuilderOn()` both branches so
 the Equipment tile and Esc-exit paths stay consistent).
 

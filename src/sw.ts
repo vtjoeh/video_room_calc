@@ -33,7 +33,7 @@ const PRECACHE_ASSETS = [
   './build/js/input/keyboard.js',
   './build/js/input/shapeTools.js',
   './build/js/input/snapping.js',
-  './js/input/wallBuilder.js',
+  './build/js/input/wallBuilder.js',
   './build/js/io/dxfExport.js',
   './build/js/io/floorPlanFiles.js',
   './build/js/io/imageExport.js',

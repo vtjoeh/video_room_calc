@@ -11,8 +11,12 @@ type WallBuilderState = 'none' | 'firstNode' | 'writing';
 
 interface WallBuilderSnapPoint extends GeometryPoint {
     mode: 'end' | 'line';
-    wallId: string;
-    seg: { a: GeometryPoint; b: GeometryPoint };
+    node: KonvaDrawNode | null;
+    corners: GeometryPoint[];
+    rotation: number;
+    isOuter: boolean;
+    centerA: GeometryPoint;
+    centerB: GeometryPoint;
 }
 
 interface WallBuilderSnapshot {
