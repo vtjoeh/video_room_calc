@@ -82,7 +82,7 @@ is served; the browser still runs classic scripts without a server runtime.
 
 | Module | Owns |
 | --- | --- |
-| [`js/render/coverage.js`](../js/render/coverage.js) | Camera, display, microphone and speaker coverage overlays. |
+| [`src/js/render/coverage.ts`](../src/js/render/coverage.ts) | Camera, display, microphone and speaker coverage overlays. |
 | [`src/js/render/customItemMenu.ts`](../src/js/render/customItemMenu.ts) | Sort and populate typed saved Custom Item records in the sidebar. Compiles to `build/js/render/customItemMenu.js`. |
 | [`src/js/render/customItemThumbnail.ts`](../src/js/render/customItemThumbnail.ts) | Render previews of saved Custom Items with a temporary Konva stage. Compiles to `build/js/render/customItemThumbnail.js`. |
 | [`js/render/deviceNodes.js`](../js/render/deviceNodes.js) | Image item nodes, equipment labels and composite device geometry. |
@@ -255,7 +255,7 @@ in sync when adding or moving an eager script.
 72. `src/js/io/xconfig.ts` → `build/js/io/xconfig.js`
 73. `src/js/items/itemKinds.ts` → `build/js/items/itemKinds.js`
 74. `src/js/items/itemNodeData.ts` → `build/js/items/itemNodeData.js`
-75. `js/render/coverage.js`
+75. `build/js/render/coverage.js`
 76. `js/render/deviceNodes.js`
 77. `src/js/render/floorPlans.ts` → `build/js/render/floorPlans.js`
 78. `src/js/render/itemGeometry.ts` → `build/js/render/itemGeometry.js`

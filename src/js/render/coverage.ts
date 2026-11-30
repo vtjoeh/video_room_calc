@@ -1,9 +1,17 @@
 /* Camera, display, microphone and speaker coverage overlays. */
 
-function displayDistanceCoverageVisible(state = 'buttonPress') {
+type CoverageAttribute = 'hasMic' | 'hasCamera' | 'hasDisplay' | 'hasSpeaker';
+interface CoverageMenuOption {
+    value: string;
+    text: string;
+    isHidden: boolean;
+}
+type CoverageSelection = Pick<CoverageMenuOption, 'value'> & { checkBoxChecked?: boolean };
+
+function displayDistanceCoverageVisible(state: boolean | 'buttonPress' = 'buttonPress') {
     closeTooltipTitleText();
 
-    let button = document.getElementById('btnDisplayDistance');
+    let button = document.getElementById('btnDisplayDistance')!;
     let saveToUndo = false;
 
     if (state === 'buttonPress') {
@@ -21,14 +29,14 @@ function displayDistanceCoverageVisible(state = 'buttonPress') {
         // button.style["color"] = toggleButtonOnColor;
         displayDistanceCoverage.visible(true);
         // button.children[0].textContent = 'tv';
-        roomObj.overlaysVisible.displayDistanceCoverage = true;
+        currentCanvasRoomState().overlaysVisible.displayDistanceCoverage = true;
 
     } else {
         button.classList.toggle('active', false);
         // button.style["color"] = toggleButtonOffColor;
         displayDistanceCoverage.visible(false);
         // button.children[0].textContent = 'tv_off';
-        roomObj.overlaysVisible.displayDistanceCoverage = false;
+        currentCanvasRoomState().overlaysVisible.displayDistanceCoverage = false;
     }
 
     // updateFormatDetailsUpdate();
@@ -36,12 +44,12 @@ function displayDistanceCoverageVisible(state = 'buttonPress') {
     if (saveToUndo) saveToUndoArray();
 }
 
-function overlayLabelsVisible(state = 'buttonPress') {
+function overlayLabelsVisible(state: boolean | 'buttonPress' = 'buttonPress') {
 
 
 
     let saveToUndo = false;
-    let button = document.getElementById('btnLabelsToggle');
+    let button = document.getElementById('btnLabelsToggle')!;
 
     if (state === 'buttonPress') {
         saveToUndo = true;
@@ -56,14 +64,14 @@ function overlayLabelsVisible(state = 'buttonPress') {
 
         overlayLabels.visible(true);
         button.classList.toggle('active', true);
-        roomObj.overlaysVisible.overlayLabels = true;
+        currentCanvasRoomState().overlaysVisible.overlayLabels = true;
         /* When showing labels globally, hide the individual labels whose item is in a hidden VRC layer */
         applyLabelLayerVisibility();
     }
     else {
         overlayLabels.visible(false);
         button.classList.toggle('active', false);
-        roomObj.overlaysVisible.overlayLabels = false;
+        currentCanvasRoomState().overlaysVisible.overlayLabels = false;
     }
 
 
@@ -89,9 +97,9 @@ function applyLabelLayerVisibility() {
     /* No batchDraw — Konva Groups have no batchDraw; v8+ auto-redraws. */
 }
 
-function gridLinesVisible(state = 'buttonPress') {
+function gridLinesVisible(state: boolean | 'buttonPress' = 'buttonPress') {
     let saveToUndo = false;
-    let button = document.getElementById('btnGridToggle');
+    let button = document.getElementById('btnGridToggle')!;
 
     if (state === 'buttonPress') {
         saveToUndo = true;
@@ -111,7 +119,7 @@ function gridLinesVisible(state = 'buttonPress') {
         microphoneCoverage.clip(clipShadingBorder);
         kGroupLines.visible(true);
         button.classList.toggle('active', true);
-        roomObj.overlaysVisible.gridLines = true;
+        currentCanvasRoomState().overlaysVisible.gridLines = true;
     }
     else {
         button.classList.toggle('active', false);
@@ -121,7 +129,7 @@ function gridLinesVisible(state = 'buttonPress') {
         cameraCoverage.clip(clipShadingBorder);
         microphoneCoverage.clip(clipShadingBorder);
         gridToggleState = 'off';
-        roomObj.overlaysVisible.gridLines = false;
+        currentCanvasRoomState().overlaysVisible.gridLines = false;
     }
 
 
@@ -129,11 +137,11 @@ function gridLinesVisible(state = 'buttonPress') {
     if (saveToUndo) saveToUndoArray();
 }
 
-function cameraCoverageVisible(state = 'buttonPress') {
+function cameraCoverageVisible(state: boolean | 'buttonPress' = 'buttonPress') {
 
     closeTooltipTitleText();
 
-    let button = document.getElementById('btnCamShadeToggle');
+    let button = document.getElementById('btnCamShadeToggle')!;
     let saveToUndo = false;
 
     if (state === 'buttonPress') {
@@ -149,20 +157,20 @@ function cameraCoverageVisible(state = 'buttonPress') {
     if (state) {
         button.classList.toggle('active', true);
         cameraCoverage.visible(true);
-        roomObj.overlaysVisible.cameraCoverage = true;
+        currentCanvasRoomState().overlaysVisible.cameraCoverage = true;
     } else {
         button.classList.toggle('active', false);
         cameraCoverage.visible(false);
-        roomObj.overlaysVisible.cameraCoverage = false;
+        currentCanvasRoomState().overlaysVisible.cameraCoverage = false;
     }
 
     if (saveToUndo) saveToUndoArray();
 }
 
-function microphoneCoverageVisible(state = 'buttonPress') {
+function microphoneCoverageVisible(state: boolean | 'buttonPress' = 'buttonPress') {
     closeTooltipTitleText();
 
-    let button = document.getElementById('btnMicShadeToggle');
+    let button = document.getElementById('btnMicShadeToggle')!;
     let saveToUndo = false;
     if (state === 'buttonPress') {
         saveToUndo = true;
@@ -177,12 +185,12 @@ function microphoneCoverageVisible(state = 'buttonPress') {
         microphoneCoverage.visible(true);
 
         button.classList.toggle('active', true);
-        roomObj.overlaysVisible.microphoneCoverage = true;
+        currentCanvasRoomState().overlaysVisible.microphoneCoverage = true;
     } else {
 
         button.classList.toggle('active', false);
         microphoneCoverage.visible(false);
-        roomObj.overlaysVisible.microphoneCoverage = false;
+        currentCanvasRoomState().overlaysVisible.microphoneCoverage = false;
     }
 
     // updateFormatDetailsUpdate();
@@ -195,10 +203,10 @@ function isAudioTestMode() {
     return localStorage.getItem('audio') === 'true' || localStorage.getItem('test') === 'true';
 }
 
-function speakerCoverageVisible(state = 'buttonPress') {
+function speakerCoverageVisible(state: boolean | 'buttonPress' = 'buttonPress') {
     closeTooltipTitleText();
 
-    let button = document.getElementById('btnSpeakerShadeToggle');
+    let button = document.getElementById('btnSpeakerShadeToggle')!;
 
     let saveToUndo = false;
     if (state === 'buttonPress') {
@@ -214,27 +222,27 @@ function speakerCoverageVisible(state = 'buttonPress') {
         speakerCoverage.visible(true);
 
         button.classList.toggle('active', true);
-        roomObj.overlaysVisible.speakerCoverage = true;
+        currentCanvasRoomState().overlaysVisible.speakerCoverage = true;
     } else {
 
         button.classList.toggle('active', false);
         speakerCoverage.visible(false);
-        roomObj.overlaysVisible.speakerCoverage = false;
+        currentCanvasRoomState().overlaysVisible.speakerCoverage = false;
     }
 
     if (saveToUndo) saveToUndoArray();
 }
 
 /* this needs to be updated */
-function toggleLabels(button) {
+function toggleLabels(button: HTMLElement) {
     if (button.children[0].textContent === 'label') {
         button.children[0].textContent = 'label_off';
         button.style["color"] = toggleButtonOffColor;
-        roomObj.overlaysVisible.overlayLabels = false;
+        currentCanvasRoomState().overlaysVisible.overlayLabels = false;
     } else {
         button.children[0].textContent = 'label'
         button.style["color"] = toggleButtonOnColor;
-        roomObj.overlaysVisible.overlayLabels = true;
+        currentCanvasRoomState().overlaysVisible.overlayLabels = true;
     }
 
 }
@@ -246,7 +254,7 @@ function removeShadingTrNodes() {
     let copyTrNodes = tr.nodes().slice();
 
     lastTrNodesWithShading.forEach(node => {
-        if (('data_deviceid' in node)) {
+        if (node.data_deviceid) {
 
             /* Group/customItem rects: opacity-only deselect; skip device-type lookups. */
             if (node.data_deviceid === 'group' || node.data_deviceid === 'customItem') {
@@ -260,12 +268,12 @@ function removeShadingTrNodes() {
                 if (inner && 'data_origFill' in inner) {
                     inner.fill(inner.data_origFill);
                     inner.stroke(inner.data_origStroke);
-                    inner.strokeWidth(inner.data_origStrokeWidth);
+                    if (inner.data_origStrokeWidth !== undefined) inner.strokeWidth(inner.data_origStrokeWidth);
                     delete inner.data_origFill;
                     delete inner.data_origStroke;
                     delete inner.data_origStrokeWidth;
                     /* Restore the temporary opacity bump (presence of data_origOpacity is the signal). */
-                    if ('data_origOpacity' in inner) {
+                    if (inner.data_origOpacity !== undefined) {
                         inner.opacity(inner.data_origOpacity);
                         delete inner.data_origOpacity;
                     }
@@ -286,15 +294,16 @@ function removeShadingTrNodes() {
                     node.stroke('#aaaaaa');
                 }
                 if ('stroke' in allDeviceTypes[node.data_deviceid]) {
-                    node.stroke(allDeviceTypes[node.data_deviceid].stroke);
+                    node.stroke(String(allDeviceTypes[node.data_deviceid].stroke));
                 }
 
                 if ('strokeWidth' in allDeviceTypes[node.data_deviceid]) {
-                    node.strokeWidth(allDeviceTypes[node.data_deviceid].strokeWidth);
+                    node.strokeWidth(Number(allDeviceTypes[node.data_deviceid].strokeWidth));
                 }
 
                 if ('dash' in allDeviceTypes[node.data_deviceid]) {
-                    node.dash(node.data_lineType === 'solid' ? [] : allDeviceTypes[node.data_deviceid].dash);
+                    const dash = allDeviceTypes[node.data_deviceid].dash;
+                    node.dash(node.data_lineType === 'solid' || !Array.isArray(dash) ? [] : dash.map(Number));
                 }
 
             }
@@ -310,8 +319,8 @@ function expandSelectionForGroups() {
     const current = tr.nodes().slice();
     let expanded = false;
 
-    const groupIds = new Set();
-    const customItemIds = new Set();
+    const groupIds = new Set<string>();
+    const customItemIds = new Set<string>();
     current.forEach(node => {
         if (node.data_groupId) groupIds.add(node.data_groupId);
         if (node.data_customItemId) customItemIds.add(node.data_customItemId);
@@ -397,7 +406,8 @@ function updateTrNodesShading() {
         }
 
         /* wdText/vrcText/dimensionLine/wallChairs/roomKitEqx are Groups without Shape stroke methods. Single-select relies on the Transformer anchors, but multi-select collapses to one bbox, so paint the inner rect (Tag / .dim-rect / bg rect) blue and stash its original fill/stroke/strokeWidth for removeShadingTrNodes(). CRITICAL: never call stroke methods on the top-level node — it throws and the tail tr.nodes(copyTrNodes) restore never runs, wiping the selection. */
-        if (isTextItem(node.data_deviceid) || isDimensionLine(node.data_deviceid) || isWallChairs(node.data_deviceid) || isRoomKitEqx(node.data_deviceid)) {
+        const deviceId = node.data_deviceid ?? '';
+        if (isTextItem(deviceId) || isDimensionLine(deviceId) || isWallChairs(deviceId) || isRoomKitEqx(deviceId)) {
             if (copyTrNodes.length > 1) {
                 const inner = getCompositeHighlightRect(node);
                 if (inner) {
@@ -423,7 +433,7 @@ function updateTrNodesShading() {
 
 
         if (node.data_deviceid === 'pathShape') {
-            node.strokeWidth(allDeviceTypes['pathShape'].strokeWidth);
+            node.strokeWidth(Number(allDeviceTypes['pathShape'].strokeWidth));
         }
 
         if ('image' in node.attrs) {
@@ -454,7 +464,7 @@ function updateTrNodesShading() {
 /* Coverage is a per-room overlay, so the four buttons are greyed on the floor plan. They stay clickable on purpose:
  * a greyed button that does nothing reads as broken, so the press says where the overlays actually live. Announce on
  * the release only, or the pointerdown and the pointerup would each raise a dialog for one click. */
-function coverageBlockedInFloorPlanMode(announce) {
+function coverageBlockedInFloorPlanMode(announce: boolean) {
     if (!isMultiRoomOverviewMode()) return false;
     if (announce) {
         alertDialog('Coverage Overlays',
@@ -464,7 +474,7 @@ function coverageBlockedInFloorPlanMode(announce) {
 }
 
 function addButtonListeners() {
-    let parentButtonAttributes = [
+    const parentButtonAttributes: [string, CoverageAttribute][] = [
         ['btnMicShadeToggle', 'hasMic'],
         ['btnCamShadeToggle', 'hasCamera'],
         ['btnDisplayDistance', 'hasDisplay'],
@@ -472,7 +482,8 @@ function addButtonListeners() {
     ];
 
     parentButtonAttributes.forEach(parentButtonAttribute => {
-        let parentButton = document.getElementById(parentButtonAttribute[0]);;
+        let parentButton = document.getElementById(parentButtonAttribute[0]);
+        if (!parentButton) return;
         let attributeType = parentButtonAttribute[1];
         parentButton.title = '';
 
@@ -499,7 +510,7 @@ function addButtonListeners() {
             document.addEventListener('pointerdown', event => {
 
                 const menu = document.getElementById(`deviceMenu-${attributeType}`);
-                if (menu && !menu.contains(event.target) && event.target !== parentButton) {
+                if (menu && event.target instanceof Node && !menu.contains(event.target) && event.target !== parentButton) {
                     checkForAllUnchecked();
                     closeDeviceMenu(attributeType);
                     saveToUndoArray();
@@ -514,7 +525,7 @@ function addButtonListeners() {
 }
 
 /* turn off the buttons not pressed */
-function buttonMouseDown(attributeType) {
+function buttonMouseDown(attributeType: CoverageAttribute) {
 
     if (attributeType === 'hasMic') {
         displayDistanceCoverageVisible(false);
@@ -540,7 +551,7 @@ function buttonMouseDown(attributeType) {
 }
 
 /* on mouseUp over button, if there is no menu, toggle the button */
-function buttonMouseUp(attributeType) {
+function buttonMouseUp(attributeType: CoverageAttribute) {
     const menu = document.getElementById(`deviceMenu-${attributeType}`);
 
     if (menu) return;
@@ -559,7 +570,7 @@ function buttonMouseUp(attributeType) {
 
 }
 
-function buttonTurnOn(attributeType) {
+function buttonTurnOn(attributeType: CoverageAttribute) {
 
     if (attributeType === 'hasMic') {
         microphoneCoverageVisible(true);
@@ -576,11 +587,11 @@ function buttonTurnOn(attributeType) {
 }
 
 function checkForAllUnchecked() {
-    let attributeTypeArray = ['hasMic', 'hasCamera', 'hasDisplay', 'hasSpeaker'];
+    const attributeTypeArray: CoverageAttribute[] = ['hasMic', 'hasCamera', 'hasDisplay', 'hasSpeaker'];
     attributeTypeArray.forEach((attributeType) => {
         let menu = document.getElementById(`deviceMenu-${attributeType}`);
         if (menu) {
-            let checkedboxes = document.querySelectorAll('input[name=menuReachItemCheckBox]:checked');
+            let checkedboxes = document.querySelectorAll<HTMLInputElement>('input[name=menuReachItemCheckBox]:checked');
             let allUnchecked = true;
 
             checkedboxes.forEach(checkbox => {
@@ -589,8 +600,7 @@ function checkForAllUnchecked() {
                 }
             });
 
-            let opt = {};
-            opt.value = 'none';
+            const opt = { value: 'none' };
             if (allUnchecked) {
 
                 previewCheckedDevices(opt, attributeType);
@@ -601,7 +611,7 @@ function checkForAllUnchecked() {
 
 }
 
-function createDeviceMenu(parentButton, attributeType) {
+function createDeviceMenu(parentButton: HTMLElement, attributeType: CoverageAttribute) {
 
     /* Create the menu container and position it below the button. */
 
@@ -611,36 +621,13 @@ function createDeviceMenu(parentButton, attributeType) {
     const menuReach = document.createElement('div');
     menuReach.id = `deviceMenu-${attributeType}`;
     menuReach.classList.add('menuReach');
-    menuReach.style = `
+    menuReach.style.cssText = `
             top: ${rect.bottom + window.scrollY}px;
             left: ${rect.left + window.scrollX}px;
         `;
 
 
 
-
-    let defaultOptions;
-    if (attributeType === 'hasCamera') {
-        defaultOptions = [
-            { text: 'All Cameras', value: 'all' },
-            { text: 'No Cameras', value: 'none' }
-        ];
-    } else if (attributeType === 'hasMic') {
-        defaultOptions = [
-            { text: 'All Microphones', value: 'all' },
-            { text: 'No Microphones', value: 'none' }
-        ];
-    } else if (attributeType === 'hasDisplay') {
-        defaultOptions = [
-            { text: 'All Displays', value: 'all' },
-            { text: 'No Displays', value: 'none' }
-        ];
-    } else if (attributeType === 'hasSpeaker') {
-        defaultOptions = [
-            { text: 'All Speakers', value: 'all' },
-            { text: 'No Speakers', value: 'none' }
-        ];
-    }
 
     const devices = menuReachItemList(attributeType);
     if (devices.length < 1) menuReach.style.color = unavailableTextColor;
@@ -676,7 +663,7 @@ function createDeviceMenu(parentButton, attributeType) {
         // Click event for menu items.
         menuReachItem.addEventListener('click', () => {
             checkbox.checked = !checkbox.checked;
-            previewCheckedDevices(opt, attributeType, false, checkbox);
+            previewCheckedDevices(opt, attributeType);
         });
 
         menuReachItem.style.marginLeft = '4px';
@@ -688,9 +675,9 @@ function createDeviceMenu(parentButton, attributeType) {
 
             clearTimeout(highlightedSelectNodeTimer);
 
-            highlightedSelectNodeTimer = setTimeout((opt, attributeType, highlight, checkbox) => {
+            highlightedSelectNodeTimer = setTimeout(() => {
                 hightlightOverlayForDevice(opt, attributeType, false, checkbox);
-            }, 2000, opt, attributeType, false, checkbox);
+            }, 2000);
         });
 
         menuReachItem.addEventListener('mouseout', () => {
@@ -713,8 +700,8 @@ function createDeviceMenu(parentButton, attributeType) {
     if (devices.length < 1) clearButton.style.color = unavailableTextColor;
     clearButton.addEventListener('click', () => {
 
-        let checkedBoxes = document.querySelectorAll('input[name=menuReachItemCheckBox]');
-        let checkBoxChecked;
+        let checkedBoxes = document.querySelectorAll<HTMLInputElement>('input[name=menuReachItemCheckBox]');
+        let checkBoxChecked = false;
         if (clearButton.textContent === 'Uncheck All') {
             clearButton.textContent = 'Check All';
             checkBoxChecked = false;
@@ -726,11 +713,9 @@ function createDeviceMenu(parentButton, attributeType) {
 
 
         checkedBoxes.forEach(checkBox => {
-            let opt = {};
             checkBox.checked = checkBoxChecked;
-            opt.value = checkBox.getAttribute('data-device-id');
-            opt.checkBoxChecked = checkBoxChecked;
-            previewCheckedDevices(opt, attributeType);
+            const value = checkBox.getAttribute('data-device-id');
+            if (value) previewCheckedDevices({ value, checkBoxChecked }, attributeType);
 
         });
     });
@@ -741,7 +726,7 @@ function createDeviceMenu(parentButton, attributeType) {
     dragButton.id = menuReach.id + '-dragger';
     dragButton.classList.add('icon');
     dragButton.classList.add('icon-dragger-vertical-bold');
-    dragButton.style = "position: absolute; right: 3px; top: 5px; cursor: all-scroll;"
+    dragButton.style.cssText = "position: absolute; right: 3px; top: 5px; cursor: all-scroll;"
 
     firstRow.appendChild(dragButton);
 
@@ -751,25 +736,23 @@ function createDeviceMenu(parentButton, attributeType) {
     dragElement(menuReach);
 }
 
-function menuReachItemList(attributeType) {
+function menuReachItemList(attributeType: CoverageAttribute) {
     let attributeItemArray = getDevicesWithAttribute(attributeType);
     let menuItems = getMenuItems(attributeItemArray, attributeType);
 
     return menuItems;
 }
 
-function getMenuItems(itemArray, attributeType) {
-    let menuItemArray = [];
+function getMenuItems(itemArray: PlacedItemRecord[], attributeType: CoverageAttribute) {
+    const menuItemArray: CoverageMenuOption[] = [];
     let data_field = '';
 
     data_field = (attributeType === 'hasMic') ? 'data_audioHidden' : (attributeType === 'hasSpeaker') ? 'data_speakerHidden' : (attributeType === 'hasCamera') ? 'data_fovHidden' : (attributeType === 'hasDisplay') ? 'data_dispDistHidden' : 'unknown';
 
     itemArray.forEach(item => {
-        let menuItem = {};
-        menuItem.value = item.id;
-        menuItem.text = item.name;
+        const menuItem = { value: item.id, text: String(item.name ?? ''), isHidden: false };
 
-        if ('data_labelField' in item) {
+        if (typeof item.data_labelField === 'string') {
             let nonJsonPart = item.data_labelField.replaceAll(/{.*?}/g, '').trim();
             if (nonJsonPart != '') {
                 menuItem.text = nonJsonPart;
@@ -777,7 +760,7 @@ function getMenuItems(itemArray, attributeType) {
         }
 
         if (data_field in item) {
-            menuItem.isHidden = item[data_field];
+            menuItem.isHidden = Boolean(item[data_field]);
         } else {
             menuItem.isHidden = false;
         }
@@ -787,21 +770,22 @@ function getMenuItems(itemArray, attributeType) {
     return menuItemArray;
 }
 
-function getDevicesWithAttribute(attributeType) {
-    let itemArray = [];
+function getDevicesWithAttribute(attributeType: CoverageAttribute) {
+    const itemArray: PlacedItemRecord[] = [];
 
     /* Zoomed into a Room Part: the coverage menus (and their all/none actions) only
      * concern devices in THIS room — refresh the off-stage list and skip the rest. */
     if (isActiveRoomPart) listItemsOffStage();
 
     roomObj.items.forEach(item => {
-        if (isActiveRoomPart && itemsOffStageId.includes(item.id)) return;
+        if (isActiveRoomPart && itemsOffStageId?.includes(item.id)) return;
+        const device = item.data_deviceid ? allDeviceTypes[item.data_deviceid] : undefined;
 
-        if (attributeType === 'hasMic' && 'micRadius' in allDeviceTypes[item.data_deviceid]) {
+        if (attributeType === 'hasMic' && device && 'micRadius' in device) {
             itemArray.push(item);
         }
 
-        if (attributeType === 'hasSpeaker' && 'speakerRadius' in allDeviceTypes[item.data_deviceid]) {
+        if (attributeType === 'hasSpeaker' && device && 'speakerRadius' in device) {
             itemArray.push(item);
         }
 
@@ -810,7 +794,7 @@ function getDevicesWithAttribute(attributeType) {
             itemArray.push(item);
         }
 
-        if (attributeType === 'hasCamera' && 'wideHorizontalFOV' in allDeviceTypes[item.data_deviceid]) {
+        if (attributeType === 'hasCamera' && device && 'wideHorizontalFOV' in device) {
             itemArray.push(item);
         }
     });
@@ -818,7 +802,7 @@ function getDevicesWithAttribute(attributeType) {
     return itemArray;
 }
 
-function previewCheckedDevices(opt, attributeType) {
+function previewCheckedDevices(opt: CoverageSelection, attributeType: CoverageAttribute) {
 
     let attributeString = (attributeType === 'hasMic') ? 'audio' : (attributeType === 'hasSpeaker') ? 'speaker' : (attributeType === 'hasCamera') ? 'fov' : (attributeType === 'hasDisplay') ? 'dispDist' : 'unknown';
 
@@ -836,7 +820,7 @@ function previewCheckedDevices(opt, attributeType) {
 
         let parentNode = stage.findOne('#' + item.id);
         let reachNode = stage.findOne(`#${attributeString}~${item.id}`);
-        let allItemsUnchecked = true;
+        if (!parentNode || !reachNode) return;
 
 
         if ('checkBoxChecked' in opt) {
@@ -845,7 +829,6 @@ function previewCheckedDevices(opt, attributeType) {
                 /* insert value direct to canvas */
                 delete parentNode[attributeHidden]; /* delete .data_fovHidden etc. value direct in the Konva canvas */
                 delete item[attributeHidden]; /* delete .data_fovHidden ect. direct to roomObj */
-                allItemsUnchecked = false;
             } else if (opt.checkBoxChecked === false) {
                 reachNode.visible(false);
                 parentNode[attributeHidden] = true;
@@ -858,7 +841,6 @@ function previewCheckedDevices(opt, attributeType) {
                 /* insert value direct to canvas */
                 delete parentNode[attributeHidden]; /* delete .data_fovHidden etc. value direct in the Konva canvas */
                 delete item[attributeHidden]; /* delete .data_fovHidden ect. direct to roomObj */
-                allItemsUnchecked = false;
             } else {
                 reachNode.visible(false);
                 parentNode[attributeHidden] = true;
@@ -891,7 +873,7 @@ function previewCheckedDevices(opt, attributeType) {
 
 }
 
-function hightlightOverlayForDevice(opt, attributeType, highlight, checkbox) {
+function hightlightOverlayForDevice(opt: CoverageSelection, attributeType: CoverageAttribute, highlight: boolean, checkbox: HTMLInputElement) {
 
     let overlayType = (attributeType === 'hasMic') ? 'audio' : (attributeType === 'hasSpeaker') ? 'speaker' : (attributeType === 'hasCamera') ? 'fov' : (attributeType === 'hasDisplay') ? 'dispDist' : 'unknown';
 
@@ -903,7 +885,7 @@ function hightlightOverlayForDevice(opt, attributeType, highlight, checkbox) {
     const overlayGroup = stage.findOne(targetId);
 
     const node = stage.findOne('#' + opt.value);
-    if (!overlayGroup) return;
+    if (!overlayGroup || !node) return;
     overlayGroup.visible(true);
     overlayGroup.getChildren().forEach(child => {
 
@@ -952,7 +934,7 @@ function hideAllCoverageGroups(hide = true, minimumNodeCount = 150) {
         if (hide) {
             group.hide();
         } else {
-            if (roomObj.overlaysVisible[group.name()] === true && !overviewForcesHidden) {
+            if (currentCanvasRoomState().overlaysVisible[group.name() as keyof CanvasRoomOverlayState] === true && !overviewForcesHidden) {
                 group.show();
             }
         }
@@ -962,22 +944,23 @@ function hideAllCoverageGroups(hide = true, minimumNodeCount = 150) {
 
 }
 
-function updateShading(node) {
+function updateShading(node: KonvaDrawNode) {
 
     if (isAllCoverageGroupHidden) return;
 
     let uuid = node.id();
     /* O(1) Map lookup vs stage.find()'s O(N) tree walk (dominated bulk-import at 4500+ items). Coverage/label nodes are registered in canvasNodesMap under composite IDs; the `.parent` guard drops stale entries from any unsynced destroy. */
-    let fovShading = canvasNodesMap.get('fov~' + uuid);
-    if (fovShading && !fovShading.parent) { canvasNodesMap.delete('fov~' + uuid); fovShading = undefined; }
-    let audioShading = canvasNodesMap.get('audio~' + uuid);
-    if (audioShading && !audioShading.parent) { canvasNodesMap.delete('audio~' + uuid); audioShading = undefined; }
-    let dispDistShading = canvasNodesMap.get('dispDist~' + uuid);
-    if (dispDistShading && !dispDistShading.parent) { canvasNodesMap.delete('dispDist~' + uuid); dispDistShading = undefined; }
-    let speakerShading = canvasNodesMap.get('speaker~' + uuid);
-    if (speakerShading && !speakerShading.parent) { canvasNodesMap.delete('speaker~' + uuid); speakerShading = undefined; }
-    let textLabel = canvasNodesMap.get('label~' + uuid);
-    if (textLabel && !textLabel.parent) { canvasNodesMap.delete('label~' + uuid); textLabel = undefined; }
+    const fovShading = findCoverageNode('fov~' + uuid);
+    const audioShading = findCoverageNode('audio~' + uuid);
+    const dispDistShading = findCoverageNode('dispDist~' + uuid);
+    const speakerShading = findCoverageNode('speaker~' + uuid);
+    const textLabel = findCoverageNode('label~' + uuid);
+
+    function findCoverageNode(key: string): KonvaDrawNode | undefined {
+        const value = canvasNodesMap.get(key);
+        if (isLayerPanelNode(value) && value.parent) return value;
+        if (value) canvasNodesMap.delete(key);
+    }
 
     if (fovShading) {
         moveShading(node, fovShading);
@@ -1003,23 +986,26 @@ function updateShading(node) {
 
 
 
-    function moveShading(imageItem, shadingItem) {
+    function moveShading(imageItem: KonvaDrawNode, shadingItem: KonvaDrawNode) {
 
         let center = getNodeCenter(imageItem);
         let centerY = center.y;
         let centerX = center.x;
 
         /* determine the imageItemHeight ignoring the Highlight image created */
-        let imageItemHeight = allDeviceTypes[imageItem.data_deviceid].depth / 1000 * scale * ((roomObj.unit === 'feet') ? 3.28084 : 1)
+        const deviceId = imageItem.data_deviceid;
+        if (!deviceId) return;
+        const device = allDeviceTypes[deviceId];
+        let imageItemHeight = Number(device.depth) / 1000 * scale * ((roomObj.unit === 'feet') ? 3.28084 : 1)
 
         if (imageItem.data_deviceid === 'ceilingMic') {
             centerX = (imageItemHeight / 2) * (Math.sin(imageItem.rotation() * Math.PI / 180)) + center.x;
             centerY = (imageItemHeight / 2) * -(Math.cos(imageItem.rotation() * Math.PI / 180)) + center.y;
         }
 
-        if ('cameraShadeOffSet' in allDeviceTypes[imageItem.data_deviceid]) {
+        if ('cameraShadeOffSet' in device) {
 
-            let cameraShadeOffset = allDeviceTypes[imageItem.data_deviceid].cameraShadeOffSet / 1000 * scale;
+            let cameraShadeOffset = Number(device.cameraShadeOffSet) / 1000 * scale;
 
             if (unit === 'feet') {
                 cameraShadeOffset = cameraShadeOffset * 3.28084;

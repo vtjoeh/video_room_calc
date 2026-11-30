@@ -614,6 +614,8 @@ step 3. On a 50-item rotation this is the difference between
 
 ### Companion mitigation: hide coverage groups for very large selections
 
+`src/js/render/coverage.ts` owns coverage visibility and selection highlighting.
+
 For selections above a threshold (`> 50` in `rotateTrNodeItems()`),
 VRC also calls `hideAllCoverageGroups(true)` before the loop and
 re-enables them via a short `setTimeout` after reattach. The

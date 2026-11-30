@@ -45,7 +45,7 @@ const PRECACHE_ASSETS = [
   './build/js/io/xconfig.js',
   './build/js/items/itemKinds.js',
   './build/js/items/itemNodeData.js',
-  './js/render/coverage.js',
+  './build/js/render/coverage.js',
   './js/render/deviceNodes.js',
   './build/js/render/floorPlans.js',
   './build/js/render/itemGeometry.js',

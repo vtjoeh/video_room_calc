@@ -16,7 +16,6 @@ interface ThumbnailRecord {
     customItemParts?: ThumbnailPart[];
 }
 interface ThumbnailShape extends KonvaDrawNode {
-    fill(value: string): this;
     fillRadialGradientStartPoint(value: { x: number; y: number }): this;
     fillRadialGradientStartRadius(value: number): this;
     fillRadialGradientEndPoint(value: { x: number; y: number }): this;
@@ -32,12 +31,7 @@ interface ThumbnailLayer {
     batchDraw(): void;
 }
 interface ThumbnailImageNode extends KonvaDrawNode {
-    image(): HTMLImageElement | undefined;
-    image(value: HTMLImageElement): this;
-    stroke(value: string): this;
-    strokeWidth(value: number): this;
     strokeScaleEnabled(value: boolean): this;
-    fill(value: string): this;
 }
 interface ThumbnailCanvasContext extends CanvasRenderingContext2D {
     fillStrokeShape(shape: ThumbnailShape): void;

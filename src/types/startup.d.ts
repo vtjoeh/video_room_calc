@@ -65,7 +65,21 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     on<T extends Event = Event>(event: string, listener: (event: KonvaCanvasEvent<T>) => void): this;
     show(): this;
     hide(): this;
-    fill(color: string): this;
+    data_origFill?: string;
+    data_origStroke?: string;
+    data_origStrokeWidth?: number;
+    data_origOpacity?: number;
+    fill(): string | undefined;
+    fill(color: string | undefined): this;
+    stroke(): string | undefined;
+    stroke(color: string | undefined): this;
+    strokeWidth(): number;
+    strokeWidth(width: number): this;
+    strokeEnabled(enabled: boolean): this;
+    dash(segments: number[]): this;
+    shadowColor(color: string): this;
+    shadowBlur(radius: number): this;
+    shadowEnabled(enabled: boolean): this;
     fillPatternImage(image: HTMLImageElement | null): this;
     zIndex(index: number): this;
     moveToTop(): boolean;
@@ -96,6 +110,7 @@ interface KonvaLineLike extends KonvaDrawNode {
 }
 
 interface KonvaGroupLike extends KonvaDrawNode, KonvaContainerLike {
+    clip(bounds: { x: number; y: number; width: number; height: number }): this;
     findOne(selector: string): KonvaDrawNode | undefined;
     add(...nodes: KonvaDrawNode[]): this;
     find(selector: string | ((node: KonvaDrawNode) => boolean)): KonvaDrawNode[];
@@ -134,12 +149,13 @@ interface KonvaTransformerBox {
 interface KonvaTransformerAnchor extends KonvaDrawNode {
     cornerRadius(radius: number): this;
     fillPatternOffset(offset: GeometryPoint): this;
-    stroke(color: string): this;
+
 }
 
 interface KonvaTransformerLike extends KonvaGroupLike {
     nodes(): KonvaDrawNode[];
     nodes(nodes: KonvaDrawNode[]): void;
+    shouldOverdrawWholeArea(enabled: boolean): this;
     borderStrokeWidth(width: number): this;
     getActiveAnchor(): string | null;
     rotationSnaps(angles: number[]): void;
@@ -249,11 +265,7 @@ declare const Konva: KonvaGlobal;
 declare function updateCustomItemBounds(customItemId: string): void;
 declare function applyAllLayerStates(): void;
 declare function renderLayersList(): void;
-declare function overlayLabelsVisible(show: boolean): void;
-declare function gridLinesVisible(show: boolean): void;
-declare function speakerCoverageVisible(show: boolean): void;
 declare function getCustomItemMemberNodes(customItemId: string): LayerPanelNode[];
-declare function expandSelectionForGroups(): void;
 declare function trNodesFromUuids(ids: string[], saveUndo?: boolean): void;
 declare function getNodeCenter(node: KonvaDrawNode): GeometryPoint;
 declare function getCustomItemById(customItemId: string): BundleEntityRecord | null;
@@ -286,9 +298,6 @@ declare function downloadRoomObj(): void;
 declare function measuringToolOn(enabled: boolean): void;
 declare function splitViewToggle(): void;
 declare function changeWallBuilderWall(key: string): void;
-declare function cameraCoverageVisible(show?: boolean): void;
-declare function displayDistanceCoverageVisible(show?: boolean): void;
-declare function microphoneCoverageVisible(show?: boolean): void;
 declare function hideMeasuringTool(): void;
 declare function hideSelect2PointsShapes(): void;
 declare function wallBuilderRestart(): void;
@@ -301,8 +310,6 @@ declare function duplicateItems(): void;
 declare function copyItems(): void;
 declare function pasteItems(fromClipboard: boolean): void;
 declare function cutItems(): void;
-declare function hideAllCoverageGroups(hidden: boolean): void;
-declare function updateShading(node: TransformableKonvaNode): void;
 declare function drawRoomPartDefaultWallsPreviews(): void;
 
 /* Synchronous startup calls into classic scripts that load before the runtime. */
@@ -312,7 +319,6 @@ declare function removePolyRoomEditPoints(): void;
 declare function registerWallWriterPointerHandlers(): void;
 declare function registerMeasurePointerHandlers(): void;
 declare function populateCustomItemsMenuContainer(): void;
-declare function addButtonListeners(): void;
 
 declare function isDimensionLine(deviceId: string): boolean;
 declare function isRoomKitEqx(deviceId: string): boolean;
@@ -324,7 +330,6 @@ declare function updateCustomItemItem(customItem: BundleEntityRecord): void;
 declare function clampChairSpacing(value: number, unit: RoomUnit): number;
 declare function getChairSpacing(item: Record<string, unknown>, unit: RoomUnit): number;
 declare function syncPolyRoomEditPoints(): void;
-declare function updateTrNodesShadingTimer(): void;
 declare function getActiveCustomItemSelection(nodes?: KonvaDrawNode[]): { rectNode: KonvaDrawNode; customItem: BundleEntityRecord; customItemId: string } | null;
 
 
@@ -354,4 +359,3 @@ declare function applyMeasureToolZoomScale(): void;
 declare function applyPolyRoomEditZoomScale(): void;
 declare function refreshPolyRoomEditPointPositions(): void;
 declare function populateCustomItemDetails(node: KonvaDrawNode): void;
-declare function isAudioTestMode(): boolean;

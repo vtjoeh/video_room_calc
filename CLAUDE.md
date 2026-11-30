@@ -1031,6 +1031,8 @@ lays out on the line: do not read that as a wrapping bug.
 
 ### The coverage buttons on the floor plan
 
+The buttons and coverage visibility are handled by `src/js/render/coverage.ts`.
+
 Camera, microphone, display and speaker coverage are per-room overlays, so
 in the overview the four `#btnCamShadeToggle` / `#btnMicShadeToggle` /
 `#btnDisplayDistance` / `#btnSpeakerShadeToggle` buttons are greyed by
