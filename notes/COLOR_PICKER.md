@@ -21,9 +21,9 @@ white needs e.g. `#FEFEFE`.
 
 ## Inline swatch
 
-`updateFillSwatch(fillId, opacityId, swatchId)` in `js/ui/itemDetails.js` paints the
+`updateFillSwatch(fillId, opacityId, swatchId)` in `src/js/ui/itemDetails.ts` paints the
 swatch: the chosen hex shown at the chosen opacity over a CSS checkerboard. It
-lives in `js/ui/itemDetails.js` so swatches render on item-select
+lives in `src/js/ui/itemDetails.ts` so swatches render on item-select
 before the picker is ever loaded. Exposed on `window` so the picker can refresh
 it live.
 
@@ -39,7 +39,7 @@ it live.
   and **Reset to default**.
 - Writes back to the hidden inputs + swatch on every change and fires the
   optional `onApply` callback (debounced 250 ms). Details mode passes
-  `onApply = updateItem`; Wall Builder passes `null` (values are read at insert
+  `onApply = updateItem`; Wall Builder leaves it unset (values are read at insert
   time).
 - `data-show-color` / `data-show-opacity` on the swatch (set in
   `updateFormatDetails` from the device-def `configurableColor` / `wdOpacity`

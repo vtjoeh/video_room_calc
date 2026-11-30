@@ -246,7 +246,6 @@ interface Window {
 }
 
 declare const Konva: KonvaGlobal;
-declare function disableRoomSettings(disable: boolean): void;
 declare function updateCustomItemBounds(customItemId: string): void;
 declare function applyAllLayerStates(): void;
 declare function renderLayersList(): void;
@@ -281,7 +280,6 @@ declare function findFourCorners(item: PlacedItemRecord): GeometryPoint[];
 declare function isRoomPart(deviceId: string): boolean;
 declare function isTextItem(deviceId: string): boolean;
 declare function getDefaultLayerForNewItems(): string;
-declare function fillInTopElevationDisplay(display: PlacedItemRecord | KonvaDrawNode, draw?: boolean): number;
 declare function createRoomId(): string;
 declare function exportXConfigFile(): void;
 declare function downloadRoomObj(): void;
@@ -305,11 +303,9 @@ declare function pasteItems(fromClipboard: boolean): void;
 declare function cutItems(): void;
 declare function hideAllCoverageGroups(hidden: boolean): void;
 declare function updateShading(node: TransformableKonvaNode): void;
-declare function updateFormatDetails(target: string | { target: KonvaDrawNode }, updateAutoZvalue?: boolean): void;
 declare function drawRoomPartDefaultWallsPreviews(): void;
 
 /* Synchronous startup calls into classic scripts that load before the runtime. */
-declare function updateFillSwatch(fillId: string, opacityId: string, swatchId: string): void;
 declare function registerWallBuilderPointerHandlers(): void;
 declare function registerPolygonBuilderPointerHandlers(): void;
 declare function removePolyRoomEditPoints(): void;
@@ -330,7 +326,6 @@ declare function getChairSpacing(item: Record<string, unknown>, unit: RoomUnit):
 declare function syncPolyRoomEditPoints(): void;
 declare function updateTrNodesShadingTimer(): void;
 declare function getActiveCustomItemSelection(nodes?: KonvaDrawNode[]): { rectNode: KonvaDrawNode; customItem: BundleEntityRecord; customItemId: string } | null;
-declare function setDefaultBlankElements(): void;
 
 
 declare function expandChairs(item: WorkspaceDesignerPrimitiveItem, unit?: RoomUnit): WorkspaceDesignerPrimitiveItem[];
@@ -347,16 +342,16 @@ declare function blurRoom(): void;
 /* The legacy Custom Item library view. */
 declare function loadCustomItemLibraryRecordsForQuickAdd(): Promise<Record<string, unknown>[]>;
 declare function buildCustomItemTile(record: Record<string, unknown>, options?: { onClick: 'insertCenter' }): HTMLElement;
-declare function openTextInsertDialog(deviceId: string, attrs: EquipmentInsertAttributes): void;
 declare function openPathShapeDrawChooser(id: string): void;
 declare function openCreateCustomItemDialog(): void;
 declare function exportCustomItem(item: BundleEntityRecord): void;
 declare function removeCustomItemFromLibrary(item: BundleEntityRecord): void;
 declare function addCustomItemToLibrary(item: BundleEntityRecord): void;
 declare function resolveItemAncestor(node: KonvaDrawNode): KonvaDrawNode | null;
-declare function updateFormatDetailsUpdate(): void;
 declare function applyWindowPatternToRect(rect: KonvaDrawNode, layer?: KonvaLayerLike): void;
 declare function updatWallChairsOnResize(): void;
 declare function applyMeasureToolZoomScale(): void;
 declare function applyPolyRoomEditZoomScale(): void;
 declare function refreshPolyRoomEditPointPositions(): void;
+declare function populateCustomItemDetails(node: KonvaDrawNode): void;
+declare function isAudioTestMode(): boolean;

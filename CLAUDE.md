@@ -1003,7 +1003,7 @@ room-level sub-tabs — Room Setup (`#RoomSetup`), Default Walls
 (`#DefaultWalls`), Background (`#BackgroundImage`), Settings
 (`#SettingDetails`) — via `openSubTab2()`, which is scoped to the
 clicked bar's `.tabcontent`. The **Details** tab (`#Item`) is a pure
-item inspector with no sub-tab bar (`subTabItemDetails` no longer
+item inspector owned by `src/js/ui/itemDetails.ts`, with no sub-tab bar (`subTabItemDetails` no longer
 exists; `tabItem.click()` alone surfaces the inspector, and
 `#ItemDetails` keeps `.subtabcontent2` for styling/scroll-hints while
 staying permanently visible). The `#controlButtons` toolbar carries a
