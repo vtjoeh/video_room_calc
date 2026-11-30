@@ -43,7 +43,7 @@
     }
 
     function removeHiddenLayerItemsForExport(
-        roomToExport: RoomObject | null | undefined,
+        roomToExport: Pick<RoomObject, 'items' | 'customItems'> | null | undefined,
         layers: VrcLayerRecord[] | undefined,
     ): void {
         if (!roomToExport || !Array.isArray(roomToExport.items) || !layers) return;

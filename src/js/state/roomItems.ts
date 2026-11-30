@@ -26,11 +26,11 @@
         });
     }
 
-    function bucketItemsByParentGroup(
-        room: RoomObject | null | undefined,
+    function bucketItemsByParentGroup<T extends PlacedItemRecord>(
+        room: { items: T[] } | null | undefined,
         deviceTypes: Record<string, CatalogDefinition>,
-    ): Record<string, PlacedItemRecord[]> {
-        const buckets: Record<string, PlacedItemRecord[]> = Object.create(null) as Record<string, PlacedItemRecord[]>;
+    ): Record<string, T[]> {
+        const buckets: Record<string, T[]> = Object.create(null) as Record<string, T[]>;
         if (!room || !Array.isArray(room.items)) return buckets;
         for (let i = 0; i < room.items.length; i++) {
             const item = room.items[i];

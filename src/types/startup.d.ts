@@ -345,7 +345,6 @@ declare function persistCustomItemToLibrary(item: BundleEntityRecord): Promise<s
 declare function updateLabel(node: KonvaDrawNode, attrs: { data_labelField: string }): void;
 declare function updateCustomItemItem(customItem: BundleEntityRecord): void;
 declare function applyCertifiedDisplayIndexToAttrs(attrs: PlacedItemRecord, index: number): void;
-declare function combinePathShapeLabel(label: string, path: string): string;
 declare function clampChairSpacing(value: number, unit: RoomUnit): number;
 declare function getChairSpacing(item: PlacedItemRecord, unit: RoomUnit): number;
 declare function syncPolyRoomEditPoints(): void;
@@ -353,4 +352,11 @@ declare function updateTrNodesShadingTimer(): void;
 declare function getActiveCustomItemSelection(nodes?: KonvaDrawNode[]): { rectNode: KonvaDrawNode; customItem: BundleEntityRecord; customItemId: string } | null;
 declare function setDefaultBlankElements(): void;
 
-declare function exportRoomObjToWorkspace(): WorkspaceDesignerRoomPayload & { title: string; [key: string]: unknown };
+
+declare function listItemsOffStage(): void;
+declare function isActiveRoomPartRotated(): boolean;
+declare function roomPartBoundsMarginM(): number;
+declare function activeDefaultWallsSurfaces(): CanvasSyncRoomState['roomSurfaces'];
+declare function activeDefaultWallsWorkspace(): CanvasRoomWorkspaceState;
+declare function activeSoftware(): string | undefined;
+declare function expandChairs(item: WorkspaceDesignerPrimitiveItem, unit?: RoomUnit): WorkspaceDesignerPrimitiveItem[];

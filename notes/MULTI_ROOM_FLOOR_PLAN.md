@@ -323,7 +323,7 @@ polyRoom's notch exported whole. Walls (`wallStd` / `wallGlass` /
 of the boxRoomPart behaviour.
 
 - **New helper `truncateWallItemsToPolygon(items, polygonPoints, margin)`**
-  (next to `truncateWallItemsToRect` in `js/io/workspaceDesignerRoomExport.js`). Clips each
+  (next to `truncateWallItemsToRect` in `src/js/io/workspaceDesignerRoomExport.ts`). Clips each
   wall's centerline against the polygon expanded by the margin (reuses
   `expandPolygonByMargin` — same expansion `listItemsOffStage()` uses for
   the intersection filter, so the two stay consistent: a wall the filter

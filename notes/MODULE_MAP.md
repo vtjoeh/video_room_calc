@@ -139,7 +139,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/io/workspaceDesignerExport.ts`](../src/js/io/workspaceDesignerExport.ts) | Encode individual Workspace Designer primitives. Compiles to `build/js/io/workspaceDesignerExport.js`. |
 | [`src/js/io/workspaceDesignerExportChildren.ts`](../src/js/io/workspaceDesignerExportChildren.ts) | Build derived Workspace Designer objects for parent devices, grids, custom walls, and Room Parts. |
 | [`src/js/io/workspaceDesignerImport.ts`](../src/js/io/workspaceDesignerImport.ts) | Validate and convert a Workspace Designer document into staged room data. Compiles to `build/js/io/workspaceDesignerImport.js`. |
-| [`js/io/workspaceDesignerRoomExport.js`](../js/io/workspaceDesignerRoomExport.js) | Build a Workspace Designer room document from the active design. |
+| [`src/js/io/workspaceDesignerRoomExport.ts`](../src/js/io/workspaceDesignerRoomExport.ts) | Build a Workspace Designer room document from the active design. Compiles to `build/js/io/workspaceDesignerRoomExport.js`. |
 | [`src/js/io/workspaceDesignerRoomMetadata.ts`](../src/js/io/workspaceDesignerRoomMetadata.ts) | Append VRC metadata for Workspace Designer round trips. Compiles to `build/js/io/workspaceDesignerRoomMetadata.js`. |
 | [`src/js/io/xconfig.ts`](../src/js/io/xconfig.ts) | Parse and export RoomOS configuration text and stage imported devices. Compiles to `build/js/io/xconfig.js`. |
 
@@ -249,7 +249,7 @@ in sync when adding or moving an eager script.
 68. `src/js/io/roomFile.ts` → `build/js/io/roomFile.js`
 69. `js/io/shareableLink.js`
 70. `src/js/io/workspaceDesignerBridge.ts` → `build/js/io/workspaceDesignerBridge.js`
-71. `js/io/workspaceDesignerRoomExport.js`
+71. `src/js/io/workspaceDesignerRoomExport.ts` → `build/js/io/workspaceDesignerRoomExport.js`
 72. `src/js/io/xconfig.ts` → `build/js/io/xconfig.js`
 73. `src/js/items/itemKinds.ts` → `build/js/items/itemKinds.js`
 74. `src/js/items/itemNodeData.ts` → `build/js/items/itemNodeData.js`

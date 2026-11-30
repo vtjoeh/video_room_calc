@@ -560,7 +560,7 @@ purely on which rotational direction the user happened to draw each
 sub-path — "sometimes works great, sometimes fails."
 
 Fix: `normalizeSvgPathWindingForWd(pathStr)` (next to
-`parsePathShapeLabelFieldJson` in `js/io/workspaceDesignerRoomExport.js`) normalizes winding
+`parsePathShapeLabelFieldJson` in `src/js/io/workspaceDesignerRoomExport.ts`) normalizes winding
 by CONTAINMENT, applied at the WD-export boundary only (in the
 `VRC.io.workspaceDesignerExport.encodeFurnitureItem()`, right after
 `parseDataLabelFieldJson()` puts `path` on
@@ -1377,7 +1377,7 @@ Two numeric normalizations run before serialization:
 | Concern | Location |
 |---------|----------|
 | `workspaceKey` definition (new schema fields) | `parentItem: true` + `childItemParts: [...]` in `src/js/items/workspaceKey.ts` |
-| Export — pre-pass | `exportRoomObjToWorkspace()` in `js/io/workspaceDesignerRoomExport.js`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
+| Export — pre-pass | `exportRoomObjToWorkspace()` in `src/js/io/workspaceDesignerRoomExport.ts`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
 | Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) use `workspaceObjDisplayPush()`, which adapts `VRC.io.workspaceDesignerExport.encodeDisplayItem()` to emit the WD object; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
 | Export — parent metadata builder | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder pattern; emits meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields (`data_tilt`, `data_slant`, `data_vHeight`, `data_fill`, `data_opacity`, `data_color`, `data_role`, `data_mount`, `data_hiddenInDesigner`, `data_labelField`) when present |
 | Import — drop children | `workspaceDesignerImport.convertDocument()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |

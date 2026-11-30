@@ -77,7 +77,7 @@ interface VrcLayerRecord {
 interface VrcRoomItemsApi {
     getItemsByParentGroup(parentGroup: string, room: RoomObject | null | undefined, deviceTypes: Record<string, CatalogDefinition>): PlacedItemRecord[];
     firstItemOfParentGroup(parentGroup: string, room: RoomObject | null | undefined, deviceTypes: Record<string, CatalogDefinition>): PlacedItemRecord | undefined;
-    bucketItemsByParentGroup(room: RoomObject | null | undefined, deviceTypes: Record<string, CatalogDefinition>): Record<string, PlacedItemRecord[]>;
+    bucketItemsByParentGroup<T extends PlacedItemRecord>(room: { items: T[] } | null | undefined, deviceTypes: Record<string, CatalogDefinition>): Record<string, T[]>;
     dedupe(room: RoomObject | null | undefined): number;
 }
 
@@ -87,7 +87,7 @@ interface VrcLayersApi {
     getById(layerId: string, layers: VrcLayerRecord[] | undefined): VrcLayerRecord | null;
     isItemHidden(item: LayeredItemRecord | null | undefined, layers: VrcLayerRecord[] | undefined): boolean;
     isItemLocked(item: LayeredItemRecord | null | undefined, layers: VrcLayerRecord[] | undefined): boolean;
-    removeHiddenItemsForExport(room: RoomObject | null | undefined, layers: VrcLayerRecord[] | undefined): void;
+    removeHiddenItemsForExport(room: Pick<RoomObject, 'items' | 'customItems'> | null | undefined, layers: VrcLayerRecord[] | undefined): void;
     nextUrlNumber(layers: VrcLayerRecord[]): number;
 }
 

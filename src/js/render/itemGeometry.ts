@@ -303,7 +303,7 @@ function getNodeCenter(node: KonvaDrawNode): GeometryPoint {
 }
 
 /* Get center of an item from upper left x, y cooridnates. An 'item' is found in roomObj.items[] */
-function getItemCenter(item: PositionedItem): GeometryPoint {
+function getItemCenter(item: Pick<PositionedItem, 'x' | 'y' | 'width' | 'height' | 'rotation'>): GeometryPoint {
 
     return {
         x:

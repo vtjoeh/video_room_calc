@@ -1,7 +1,51 @@
 /* Build a Workspace Designer room document from the active design. */
 
+interface WorkspaceDesignerExportDraft extends MeterRoomDraft {
+    room: { roomWidth: number; roomLength: number; roomHeight: number };
+    items: WorkspaceDesignerPrimitiveItem[];
+    activeRoomLength: number;
+    activeRoomWidth: number;
+    activeRoomX: number;
+    activeRoomY: number;
+}
+
+interface WorkspaceDesignerExportRoomShape {
+    manual: boolean;
+    plant: boolean;
+    width?: number;
+    length?: number;
+    height?: number;
+    roomSurfaces?: Array<CanvasRoomSurfaceWall & { objectId: string }>;
+}
+
+interface WorkspaceDesignerExportDocument extends WorkspaceDesignerRoomPayload {
+    [key: string]: unknown;
+    title: string;
+    roomShape?: WorkspaceDesignerExportRoomShape;
+    source: { name: string; url?: string; version: string };
+    customObjects: WorkspaceDesignerPrimitive[];
+}
+
+type WorkspacePathPoint = [number, number];
+type WorkspacePathSegment = { cmd: string; pts: WorkspacePathPoint[] };
+type WorkspaceSubpath = { start: WorkspacePathPoint; segs: WorkspacePathSegment[]; closed: boolean };
+
+function workspaceItemPosition(item: PlacedItemRecord): GeometryPoint & { rotation: number } {
+    return { x: Number(item.x), y: Number(item.y), rotation: Number(item.rotation) };
+}
+
+function getWorkspaceItemCenter(item: WorkspaceDesignerExportItem): GeometryPoint {
+    return getItemCenter({ ...workspaceItemPosition(item), width: Number(item.width), height: Number(item.height) });
+}
+
+function transformWorkspaceItemPosition(item: Pick<PlacedItemRecord, 'x' | 'y' | 'rotation'>, x: number, y: number): GeometryPoint {
+    return findNewTransformationCoordinate({
+        x: Number(item.x), y: Number(item.y), rotation: Number(item.rotation),
+    }, x, y);
+}
+
 /* Liang-Barsky segment/rect clip; returns {p1, p2} in original direction or null when fully outside. */
-function clipSegmentToRect(p1, p2, xMin, yMin, xMax, yMax) {
+function clipSegmentToRect(p1: GeometryPoint, p2: GeometryPoint, xMin: number, yMin: number, xMax: number, yMax: number) {
     const dx = p2.x - p1.x, dy = p2.y - p1.y;
     let t0 = 0, t1 = 1;
     const p = [-dx, dx, -dy, dy];
@@ -24,11 +68,13 @@ function clipSegmentToRect(p1, p2, xMin, yMin, xMax, yMax) {
 }
 
 /* Wall centerline (midpoints of the two short sides) from the UL anchor; main rotation only (tilt/lean ignored). Negative deltas ADD the rotated local vector to the UL anchor (findNewTransformationCoordinate convention). */
-function wallCenterlineGeom(item) {
-    const w = { x: item.x, y: item.y, rotation: item.rotation || 0 };
-    const alongY = item.height >= item.width; /* run axis = longer side */
-    const thickness = alongY ? item.width : item.height;
-    const runLength = alongY ? item.height : item.width;
+function wallCenterlineGeom(item: PlacedItemRecord) {
+    const w = { x: Number(item.x), y: Number(item.y), rotation: Number(item.rotation) || 0 };
+    const height = Number(item.height);
+    const width = Number(item.width);
+    const alongY = height >= width; /* run axis = longer side */
+    const thickness = alongY ? width : height;
+    const runLength = alongY ? height : width;
 
     const p1 = alongY
         ? findNewTransformationCoordinate(w, -thickness / 2, 0)
@@ -41,7 +87,7 @@ function wallCenterlineGeom(item) {
 }
 
 /* Positive deltas SUBTRACT the rotated local vector: recover the UL anchor from a clipped centerline start point. */
-function setWallFromCenterlineStart(item, geom, startPt, newLength) {
+function setWallFromCenterlineStart(item: PlacedItemRecord, geom: ReturnType<typeof wallCenterlineGeom>, startPt: GeometryPoint, newLength: number) {
     const clipFrame = { x: startPt.x, y: startPt.y, rotation: geom.rotation };
     const newUL = geom.alongY
         ? findNewTransformationCoordinate(clipFrame, geom.thickness / 2, 0)
@@ -57,15 +103,15 @@ function setWallFromCenterlineStart(item, geom, startPt, newLength) {
 }
 
 /* Truncate walls at the room boundary + margin via the wall's centerline (midpoints of the two short sides). Unit-agnostic: WD export passes meters, the room-mode link passes room units. See notes/MULTI_ROOM_FLOOR_PLAN.md step 8. */
-function truncateWallItemsToRect(items, rectWidth, rectLength, margin) {
+function truncateWallItemsToRect(items: PlacedItemRecord[], rectWidth: number, rectLength: number, margin: number) {
     const xMin = -margin, yMin = -margin;
     const xMax = rectWidth + margin;
     const yMax = rectLength + margin;
     const wallIds = ['wallStd', 'wallGlass', 'wallWindow'];
 
     items.forEach(item => {
-        if (!wallIds.includes(item.data_deviceid)) return;
-        if (!(item.width > 0) || !(item.height > 0)) return;
+        if (!item.data_deviceid || !wallIds.includes(item.data_deviceid)) return;
+        if (!(Number(item.width) > 0) || !(Number(item.height) > 0)) return;
 
         const geom = wallCenterlineGeom(item);
 
@@ -80,7 +126,7 @@ function truncateWallItemsToRect(items, rectWidth, rectLength, margin) {
 }
 
 /* Parameters t in (0,1) where segment p1-p2 crosses a polygon edge. Parallel/degenerate edges skipped: the interval midpoint test in the caller decides those regions. */
-function segmentPolygonCrossingTs(p1, p2, poly) {
+function segmentPolygonCrossingTs(p1: GeometryPoint, p2: GeometryPoint, poly: GeometryPoint[]) {
     const ts = [];
     const dx = p2.x - p1.x, dy = p2.y - p1.y;
     for (let i = 0; i < poly.length; i++) {
@@ -96,15 +142,15 @@ function segmentPolygonCrossingTs(p1, p2, poly) {
 }
 
 /* polyRoom variant of truncateWallItemsToRect: cut walls along the room polyline + margin. A concave polygon can split one wall into several pieces — extras are appended with fresh ids. Unit-agnostic like the rect version. */
-function truncateWallItemsToPolygon(items, polygonPoints, margin) {
+function truncateWallItemsToPolygon(items: PlacedItemRecord[], polygonPoints: GeometryPoint[], margin: number) {
     if (!Array.isArray(polygonPoints) || polygonPoints.length < 3) return;
     const poly = expandPolygonByMargin(polygonPoints, margin);
     const wallIds = ['wallStd', 'wallGlass', 'wallWindow'];
-    const extraWalls = [];
+    const extraWalls: PlacedItemRecord[] = [];
 
     items.forEach(item => {
-        if (!wallIds.includes(item.data_deviceid)) return;
-        if (!(item.width > 0) || !(item.height > 0)) return;
+        if (!item.data_deviceid || !wallIds.includes(item.data_deviceid)) return;
+        if (!(Number(item.width) > 0) || !(Number(item.height) > 0)) return;
 
         const geom = wallCenterlineGeom(item);
         const p1 = geom.p1, p2 = geom.p2;
@@ -147,31 +193,31 @@ function truncateWallItemsToPolygon(items, polygonPoints, margin) {
     extraWalls.forEach(w => items.push(w));
 }
 
-function truncateWallsToActiveRoomRect(roomObj2) {
+function truncateWallsToActiveRoomRect(roomObj2: WorkspaceDesignerExportDraft) {
     truncateWallItemsToRect(roomObj2.items, roomObj2.room.roomWidth, roomObj2.room.roomLength, roomPartBoundsMarginM());
 }
 
-function exportRoomObjToWorkspace() {
+function exportRoomObjToWorkspace(): WorkspaceDesignerExportDocument {
 
     /* drawRoom() calls postMessageToWorkspace() at the end of the same turn, while createShareableLink() -> listItemsOffStage() is debounced (see canvasToJson). Without this, itemsOffStageId can lag behind a resize redraw; pathShapes use live getClientRect() in findFourCorners and are the first to misclassify. */
     listItemsOffStage();
 
     let swapXY = true;
 
-    let roomObj2 = structuredClone(roomObj);  /* clone roomObj to make changes to units */
+    const roomSnapshot = structuredClone(roomObj);  /* clone roomObj to make changes to units */
 
     /* Zoomed into a room with its own height: the export's room height (roomShape + wall defaults) inherits the part's value; still in current unit here, convertToMeters scales it. */
     if (isActiveRoomPart && activeRoomPartItem && activeRoomPartItem.data_roomHeight) {
-        roomObj2.room.roomHeight = activeRoomPartItem.data_roomHeight;
+        roomSnapshot.room.roomHeight = Number(activeRoomPartItem.data_roomHeight);
     }
 
-    roomObj2 = convertToMeters(roomObj2); /* converts feet to meters and drops itemsOffStageId items; in Room mode also drops roomPart items. */
+    const roomObj2 = convertToMeters(roomSnapshot) as WorkspaceDesignerExportDraft; /* converts feet to meters and drops itemsOffStageId items; in Room mode also drops roomPart items. */
 
     /* Items in hidden VRC layers are omitted from the Workspace Designer export entirely. */
     removeHiddenLayerItemsForExport(roomObj2);
 
     /* Attach the layer NAME as a "layer" attr for items on non-Default layers so importers can restore by name. Default ('0') is implicit/omitted. Names come from the global roomObj.layers (convertToMeters drops roomObj2.layers). */
-    function setLayerOnWorkspaceItem(workspaceItem, item) {
+    function setLayerOnWorkspaceItem(workspaceItem: WorkspaceDesignerPrimitive, item: WorkspaceDesignerExportItem) {
         const layerId = item && item.data_layerId;
         if (!layerId || layerId === '0') return; /* Default layer is implicit */
         if (!roomObj.layers) return;
@@ -180,7 +226,7 @@ function exportRoomObjToWorkspace() {
     }
 
     /* WD has one "groupId" per object and treats a CustomItem as a group. An item in both carries the outer Group, so the WD moves the whole Group as one; its CustomItem is listed in data.vrc.customItems[].customItemMembers instead. */
-    function setGroupOnWorkspaceItem(workspaceItem, item) {
+    function setGroupOnWorkspaceItem(workspaceItem: WorkspaceDesignerPrimitive, item: WorkspaceDesignerExportItem) {
         if (!item) return;
         const groupId = item.data_groupId || item.data_customItemId;
         if (groupId) workspaceItem.groupId = groupId;
@@ -192,13 +238,13 @@ function exportRoomObjToWorkspace() {
     let activeRoomY = roomObj2.activeRoomY;
 
     /* Room mode: re-frame the export so the zoomed roomPart IS the WD room (notes/MULTI_ROOM_FLOOR_PLAN.md step 8). */
-    let rotatedActiveRoomPartFrame = null;
+    let rotatedActiveRoomPartFrame: WorkspaceDesignerRoomPartExportItem | null = null;
     if (isActiveRoomPart) {
         const frameShiftX = (roomObj2.room.roomWidth - activeRoomWidth) / 2;
         const frameShiftY = (roomObj2.room.roomLength - activeRoomLength) / 2;
         roomObj2.items.forEach(item => {
-            if ('x' in item) item.x = item.x - frameShiftX;
-            if ('y' in item) item.y = item.y - frameShiftY;
+            if ('x' in item) item.x = Number(item.x) - frameShiftX;
+            if ('y' in item) item.y = Number(item.y) - frameShiftY;
         });
         // if (roomObj2.backgroundImage) {
         //     roomObj2.backgroundImage.x = roomObj2.backgroundImage.x - frameShiftX;
@@ -206,18 +252,18 @@ function exportRoomObjToWorkspace() {
         // }
 
         /* Odd-rotated room: roomShape can't rotate, so capture a frame-space part record to emit as real rotated walls below. */
-        if (isActiveRoomPartRotated()) {
+        if (activeRoomPartItem && isActiveRoomPartRotated()) {
             const rpRatio = (roomObj.unit === 'feet') ? (1 / 3.28084) : 1;
             rotatedActiveRoomPartFrame = {
                 id: activeRoomPartItem.id,
                 data_deviceid: 'boxRoomPart',
-                x: activeRoomPartItem.x * rpRatio - activeRoomX - frameShiftX,
-                y: activeRoomPartItem.y * rpRatio - activeRoomY - frameShiftY,
-                width: activeRoomPartItem.width * rpRatio,
-                height: activeRoomPartItem.height * rpRatio,
+                x: Number(activeRoomPartItem.x) * rpRatio - activeRoomX - frameShiftX,
+                y: Number(activeRoomPartItem.y) * rpRatio - activeRoomY - frameShiftY,
+                width: Number(activeRoomPartItem.width) * rpRatio,
+                height: Number(activeRoomPartItem.height) * rpRatio,
                 rotation: Number(activeRoomPartItem.rotation) || 0,
-                data_roomSurfaces: activeRoomPartItem.data_roomSurfaces,
-                data_workspace: activeRoomPartItem.data_workspace,
+                data_roomSurfaces: activeRoomPartItem.data_roomSurfaces as WorkspaceDesignerRoomPartExportItem['data_roomSurfaces'],
+                data_workspace: activeRoomPartItem.data_workspace as WorkspaceDesignerRoomPartExportItem['data_workspace'],
                 data_layerId: activeRoomPartItem.data_layerId,
             };
         }
@@ -245,31 +291,26 @@ function exportRoomObjToWorkspace() {
         ? true
         : !!activeDefaultWallsWorkspace().removeDefaultWalls;
 
-    let workspaceObj = {};
-    workspaceObj.title = '';
-    workspaceObj.roomShape = {};
-    workspaceObj.roomShape.manual = true;
-
-    workspaceObj.roomShape.plant = false;
-
+    const roomState = currentCanvasRoomState();
+    const roomShape: WorkspaceDesignerExportRoomShape = { manual: true, plant: false };
     if (swapXY) {
-        workspaceObj.roomShape.width = roomObj2.room.roomWidth;
-        workspaceObj.roomShape.length = roomObj2.room.roomLength;
+        roomShape.width = roomObj2.room.roomWidth;
+        roomShape.length = roomObj2.room.roomLength;
     } else {
-        workspaceObj.roomShape.width = roomObj2.room.roomLength;
-        workspaceObj.roomShape.length = roomObj2.room.roomWidth;
+        roomShape.width = roomObj2.room.roomLength;
+        roomShape.length = roomObj2.room.roomWidth;
     }
 
     /* Cloned so door cleanup never mutates the live (global or per-room) surfaces. */
     const exportRoomSurfaces = structuredClone(activeDefaultWallsSurfaces());
 
-    ['leftwall', 'videowall', 'rightwall', 'backwall'].forEach(roomSurfaceId => {
+    (['leftwall', 'videowall', 'rightwall', 'backwall'] as const).forEach(roomSurfaceId => {
         if (exportRoomSurfaces[roomSurfaceId].door === 'none') {
             delete exportRoomSurfaces[roomSurfaceId].door;
         }
     })
 
-    workspaceObj.roomShape.roomSurfaces = [
+    roomShape.roomSurfaces = [
         { ...{ objectId: 'leftwall' }, ...exportRoomSurfaces.leftwall },
         { ...{ objectId: 'videowall' }, ...exportRoomSurfaces.videowall },
         { ...{ objectId: 'rightwall' }, ...exportRoomSurfaces.rightwall },
@@ -280,14 +321,13 @@ function exportRoomObjToWorkspace() {
     /* the default walls roomShape format above inserts a tree; add walls one at a time (designer.webex.com only) */
     let altDefaultWall = false;
 
-    if (altDefaultWall === true && !exportRemoveDefaultWalls) {
-        let backwall = {};
-        let leftwall = {};
-        let rightwall = {};
-        let videowall = {};
+    if (altDefaultWall && !exportRemoveDefaultWalls) {
+        const backwall: WorkspaceDesignerPrimitiveItem = { id: 'backwall', data_deviceid: 'wallStd' };
+        const leftwall: WorkspaceDesignerPrimitiveItem = { id: 'leftwall', data_deviceid: 'wallStd' };
+        const rightwall: WorkspaceDesignerPrimitiveItem = { id: 'rightwall', data_deviceid: 'wallStd' };
+        const videowall: WorkspaceDesignerPrimitiveItem = { id: 'videowall', data_deviceid: 'wallStd' };
 
-        backwall.id = 'backwall';
-        backwall.x = -0.1 - activeRoomX;;
+        backwall.x = -0.1 - activeRoomX;
         backwall.y = roomObj2.room.roomLength + 0.1 - activeRoomY;
         backwall.data_zPosition = -0.10;
         backwall.data_vHeight = roomObj2.room.roomHeight + 0.10;
@@ -295,7 +335,6 @@ function exportRoomObjToWorkspace() {
         backwall.width = 0.10;
         backwall.height = roomObj2.room.roomWidth + 2 * 0.10;
 
-        videowall.id = 'videowall';
         videowall.x = roomObj2.room.roomWidth + 0.10 - activeRoomX;
         videowall.y = -0.1 - activeRoomY;
         videowall.data_zPosition = -0.10;
@@ -304,7 +343,6 @@ function exportRoomObjToWorkspace() {
         videowall.width = 0.10;
         videowall.height = roomObj2.room.roomWidth + 2 * 0.10;
 
-        leftwall.id = 'leftwall';
         leftwall.x = -0.1 - activeRoomX;
         leftwall.y = 0 - activeRoomY;
         leftwall.data_zPosition = 0;
@@ -313,7 +351,6 @@ function exportRoomObjToWorkspace() {
         leftwall.width = 0.10;
         leftwall.height = roomObj2.room.roomLength;
 
-        rightwall.id = 'rightwall';
         rightwall.x = roomObj2.room.roomWidth + 0.1 - activeRoomX;
         rightwall.y = roomObj2.room.roomLength - activeRoomY;
         rightwall.data_zPosition = 0;
@@ -323,24 +360,24 @@ function exportRoomObjToWorkspace() {
         rightwall.height = roomObj2.room.roomLength;
 
         [backwall, leftwall, rightwall, videowall].forEach(wall => {
-            let jsonLabel = {}
+            const jsonLabel: Record<string, unknown> = {}
 
-            if (exportRoomSurfaces[wall.id].type === 'regular') {
+            if (exportRoomSurfaces[wall.id as keyof typeof exportRoomSurfaces].type === 'regular') {
                 wall.data_deviceid = 'wallStd';
             }
-            else if (exportRoomSurfaces[wall.id].type === 'glass') {
+            else if (exportRoomSurfaces[wall.id as keyof typeof exportRoomSurfaces].type === 'glass') {
                 wall.data_deviceid = 'wallGlass';
             }
-            else if (exportRoomSurfaces[wall.id].type === 'window') {
+            else if (exportRoomSurfaces[wall.id as keyof typeof exportRoomSurfaces].type === 'window') {
                 wall.data_deviceid = 'wallWindow';
             }
 
-            if ('acousticTreatment' in exportRoomSurfaces[wall.id]) {
-                jsonLabel.acousticTreatment = exportRoomSurfaces[wall.id].acousticTreatment;
+            if ('acousticTreatment' in exportRoomSurfaces[wall.id as keyof typeof exportRoomSurfaces]) {
+                jsonLabel.acousticTreatment = exportRoomSurfaces[wall.id as keyof typeof exportRoomSurfaces].acousticTreatment;
             }
 
-            if ('door' in exportRoomSurfaces[wall.id]) {
-                jsonLabel.door = exportRoomSurfaces[wall.id].door;
+            if ('door' in exportRoomSurfaces[wall.id as keyof typeof exportRoomSurfaces]) {
+                jsonLabel.door = exportRoomSurfaces[wall.id as keyof typeof exportRoomSurfaces].door;
             }
 
             wall.data_labelField = JSON.stringify(jsonLabel);
@@ -353,28 +390,26 @@ function exportRoomObjToWorkspace() {
     }
 
     if ('roomHeight' in roomObj2.room) {
-        if ((roomObj2.room.roomHeight == 0 || roomObj2.room.roomHeight == '')) {
-            workspaceObj.roomShape.height = 2.5;
+        if (roomObj2.room.roomHeight === 0) {
+            roomShape.height = 2.5;
         } else {
-            workspaceObj.roomShape.height = roomObj2.room.roomHeight;
+            roomShape.height = roomObj2.room.roomHeight;
         }
     }
 
 
     const exportSoftware = activeSoftware(); /* zoomed into a room, its per-room software wins */
-    if (exportSoftware) {
-        if (exportSoftware === 'zoomRooms') {
-            workspaceObj.meetingPlatform = 'zoom';
-        } else {
-            workspaceObj.meetingPlatform = exportSoftware;
-        }
+    const workspaceObj: WorkspaceDesignerExportDocument = {
+        title: '',
+        roomShape,
+        ...(exportSoftware && { meetingPlatform: exportSoftware === 'zoomRooms' ? 'zoom' : exportSoftware }),
+        roomId: roomObj.roomId,
+        customObjects: [],
+        source: { name: 'vrc', url: fullShareLinkCollabExpBase, version },
+        data: { vrc: { workspace: { theme: roomState.workspace.theme || 'regular' } } }
+    };
 
-    }
-
-    workspaceObj.roomId = roomObj.roomId;
-
-    workspaceObj.customObjects = [];
-    const workspaceDesignerExportChildContext = {
+    const workspaceDesignerExportChildContext: WorkspaceDesignerExportChildContext = {
         deviceTypes: allDeviceTypes,
         roomLayers: roomObj.layers,
         customObjects: workspaceObj.customObjects,
@@ -382,21 +417,11 @@ function exportRoomObjToWorkspace() {
         roomHeight: roomObj2.room.roomHeight,
         defaultWallHeight: defaultWallHeight,
         round: round,
-        findNewTransformationCoordinate: findNewTransformationCoordinate,
-        computeSegments: window.VRC.state.customWindowWalls.computeSegments,
+        findNewTransformationCoordinate: transformWorkspaceItemPosition,
+        computeSegments: window.VRC.state.customWindowWalls!.computeSegments,
         pushWall: workspaceObjWallPush,
         pushDisplay: workspaceObjDisplayPush,
     };
-
-    workspaceObj.source = {};
-    workspaceObj.source.name = 'vrc';
-    workspaceObj.source.url = fullShareLinkCollabExpBase;
-    workspaceObj.source.version = version;
-
-    workspaceObj.data = {};
-    workspaceObj.data.vrc = {};
-    workspaceObj.data.vrc.workspace = {};
-    workspaceObj.data.vrc.workspace.theme = roomObj.workspace.theme || 'regular';
 
     if (roomObj.multiRoomFloorPlanMode) {
         workspaceObj.data.vrc.multiRoomFloorPlanMode = true;
@@ -410,7 +435,7 @@ function exportRoomObjToWorkspace() {
     //     }
     // }
 
-    window.VRC.io.workspaceDesignerRoomMetadata.append(workspaceObj, roomObj, { round: round });
+    window.VRC.io.workspaceDesignerRoomMetadata!.append(workspaceObj, roomObj, { round: round });
 
     if (altDefaultWall && !exportRemoveDefaultWalls) {
         delete workspaceObj.roomShape;
@@ -468,7 +493,7 @@ function exportRoomObjToWorkspace() {
 
     }
 
-    if ((roomObj.workspace.addCeiling === true && exportRemoveDefaultWalls)) {
+    if ((roomState.workspace.addCeiling === true && exportRemoveDefaultWalls)) {
         let wallWidth = 0;
         let ceiling = {
             "x": 0 - wallWidth - activeRoomX,
@@ -501,10 +526,10 @@ function exportRoomObjToWorkspace() {
     /* PERF RULE: bucket roomObj2.items once by parentGroup so the
      * per-category iterations below are O(n) total instead of N filter
      * passes (N=7). See plan flatten-roomobj-items-array. */
-    const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes);
+    const wdBuckets = VRC.state.roomItems!.bucketItemsByParentGroup(roomObj2, allDeviceTypes);
 
     /* Parent Items: a single VRC item with workspaceKey[id].parentItem===true is emitted as multiple WD primitives (one per childItemParts) plus a data.vrc.parentItems[] record. Each child carries vrcParent / vrcParentDeviceId so the importer drops them before scoring. This pre-pass pulls flagged items from every bucket before the per-bucket push. See CLAUDE.md "Parent Items". */
-    const exportedParentItems = [];
+    const exportedParentItems: Record<string, unknown>[] = [];
     for (const bucketName in wdBuckets) {
         const bucket = wdBuckets[bucketName];
         if (!Array.isArray(bucket)) continue;
@@ -512,8 +537,8 @@ function exportRoomObjToWorkspace() {
             const item = bucket[i];
             const wsKey = workspaceKey[item.data_deviceid];
             if (wsKey && wsKey.parentItem === true && Array.isArray(wsKey.childItemParts)) {
-                window.VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(item, wsKey, workspaceDesignerExportChildContext);
-                exportedParentItems.push(window.VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, workspaceDesignerExportChildContext));
+                window.VRC.io.workspaceDesignerExportChildren!.pushParentItemChildren(item, { ...wsKey, childItemParts: wsKey.childItemParts }, workspaceDesignerExportChildContext);
+                exportedParentItems.push(window.VRC.io.workspaceDesignerExportChildren!.buildParentItemExportRecord(item, workspaceDesignerExportChildContext));
                 bucket.splice(i, 1);
             }
         }
@@ -529,7 +554,7 @@ function exportRoomObjToWorkspace() {
             let newItem = structuredClone(item);
             newItem.width = 1.5;
             newItem.height = 1.5;
-            let xy = findUpperLeftXY(newItem);
+            const xy = findUpperLeftXY({ ...workspaceItemPosition(newItem), width: 1.5, height: 1.5 });
             let fakeTable = { data_deviceid: 'tblEllip', id: 'secondary-wheelChairRound-' + item.id, rotation: item.rotation, data_zPosition: -0.07, data_vHeight: 0.1, width: 1.5, height: 1.5, x: xy.x, y: xy.y };
 
             workspaceObjTablePush(fakeTable);
@@ -542,7 +567,7 @@ function exportRoomObjToWorkspace() {
             let rightDoor = structuredClone(item);
             let deltaX = 0.51;
 
-            let deltaY = -1 * ((allDeviceTypes[item.data_deviceid].depth / 2 / 1000) - 0.05);
+            let deltaY = -1 * ((Number(allDeviceTypes[item.data_deviceid].depth) / 2 / 1000) - 0.05);
 
             leftDoor.id = 'primary1-doorDouble-L-' + item.id;
             leftDoor.data_deviceid = rightDoor.data_deviceid + 'Left';
@@ -550,8 +575,8 @@ function exportRoomObjToWorkspace() {
             rightDoor.id = 'primary2-dooorDouble-R-' + item.id;
             rightDoor.data_deviceid = rightDoor.data_deviceid + 'Right';
 
-            let leftDoorXY = findNewTransformationCoordinate(item, deltaX, deltaY);
-            let rightDoorXY = findNewTransformationCoordinate(item, -deltaX, deltaY);
+            let leftDoorXY = findNewTransformationCoordinate(workspaceItemPosition(item), deltaX, deltaY);
+            let rightDoorXY = findNewTransformationCoordinate(workspaceItemPosition(item), -deltaX, deltaY);
 
             leftDoor.x = leftDoorXY.x;
             leftDoor.y = leftDoorXY.y;
@@ -570,7 +595,7 @@ function exportRoomObjToWorkspace() {
 
     (wdBuckets.microphones || []).forEach((item) => {
 
-        const mountMappings = {
+        const mountMappings: Record<string, Record<string, string>> = {
             ceilingMicPro: {
                 ceilingMount: 'suspended',
                 ceilingBracket: 'normal',
@@ -585,7 +610,7 @@ function exportRoomObjToWorkspace() {
         if (mountMappings[item.data_deviceid]) {
             item = structuredClone(item);
             const mountValue = item.data_mount && item.data_mount.value;
-            const wdMount = mountMappings[item.data_deviceid][mountValue]
+            const wdMount = (mountValue && mountMappings[item.data_deviceid][mountValue])
                 || (item.data_deviceid === 'ceilingMicPro' && !mountValue ? 'suspended' : null);
             if (wdMount) {
                 item.data_mount = { value: wdMount };
@@ -640,7 +665,7 @@ function exportRoomObjToWorkspace() {
             }
             else if (item.data_deviceid === 'wallCustomWindow') {
 
-                window.VRC.io.workspaceDesignerExportChildren.pushCustomWindowWallChildren(item, workspaceDesignerExportChildContext);
+                window.VRC.io.workspaceDesignerExportChildren!.pushCustomWindowWallChildren(item, workspaceDesignerExportChildContext);
             }
             else if (item.data_deviceid.startsWith('wall') || item.data_deviceid.startsWith('column') || item.data_deviceid.startsWith('floor') || item.data_deviceid.startsWith('box')) {
                 /* Ceiling-hung ids get the round-trip prefix their workspaceKey idRegex matches on import (cylinderPole pattern). */
@@ -650,7 +675,7 @@ function exportRoomObjToWorkspace() {
                 workspaceObjWallPush(item);
             } else if (item.data_deviceid === 'ceilingGrid') {
 
-                window.VRC.io.workspaceDesignerExportChildren.pushCeilingGridChildren(item, workspaceDesignerExportChildContext);
+                window.VRC.io.workspaceDesignerExportChildren!.pushCeilingGridChildren(item, workspaceDesignerExportChildContext);
             }
         }
     });
@@ -700,14 +725,15 @@ function exportRoomObjToWorkspace() {
     if (!isActiveRoomPart) {
         (wdBuckets.rooms || []).forEach((item) => {
             if (item.data_deviceid === 'boxRoomPart') {
-                window.VRC.io.workspaceDesignerExportChildren.pushRoomPartDefaultWalls(item, workspaceDesignerExportChildContext);
+                window.VRC.io.workspaceDesignerExportChildren!.pushRoomPartDefaultWalls({ ...item, ...workspaceItemPosition(item), width: Number(item.width), height: Number(item.height) },
+                    workspaceDesignerExportChildContext);
             }
         });
     }
 
     /* Zoomed into an odd-rotated room: its walls ride as real rotated wall objects (roomShape was suppressed above). */
     if (rotatedActiveRoomPartFrame) {
-        window.VRC.io.workspaceDesignerExportChildren.pushRoomPartDefaultWalls(rotatedActiveRoomPartFrame, workspaceDesignerExportChildContext);
+        window.VRC.io.workspaceDesignerExportChildren!.pushRoomPartDefaultWalls(rotatedActiveRoomPartFrame, workspaceDesignerExportChildContext);
     }
 
     (wdBuckets.videoDevices || []).forEach((item) => {
@@ -716,14 +742,14 @@ function exportRoomObjToWorkspace() {
 
             /* only adjust height on ptz4KMount2 and ptzVision2. The original ptz4kMount and ptzVision stay the same. */
             if (item.data_deviceid === 'ptz4kMount2' || item.data_deviceid === 'ptzVision2') {
-                item.data_zPosition = item.data_zPosition + allDeviceTypes[item.data_deviceid].height / 1000;
+                item.data_zPosition = Number(item.data_zPosition) + Number(allDeviceTypes[item.data_deviceid].height) / 1000;
             }
 
-            let pole = {};
+            const pole: WorkspaceDesignerPrimitiveItem = { id: 'secondary-flippedPoleMount-' + item.id, data_deviceid: 'box' };
             let poleHeight = (roomObj2.room.roomHeight || defaultWallHeight) - (item.data_zPosition || 0);
             pole.width = 0.04;
             pole.height = 0.04;
-            let poleXY = findNewTransformationCoordinate(item, pole.width / 2, pole.width / 2);
+            let poleXY = findNewTransformationCoordinate(workspaceItemPosition(item), pole.width / 2, pole.width / 2);
             pole.x = poleXY.x;
             pole.y = poleXY.y;
             pole.data_zPosition = (item.data_zPosition || 0);
@@ -731,15 +757,13 @@ function exportRoomObjToWorkspace() {
             pole.width = 0.04;
             pole.height = 0.04;
             pole.rotation = item.rotation;
-            pole.data_deviceid = "box";
             pole.data_labelField = '{"color":"#999999"}';
-            pole.id = "secondary-flippedPoleMount-" + item.id;
             workspaceObjWallPush(pole);
         }
 
         if (item.data_mount && item.data_mount.value === 'flipped') {
             if (item.data_deviceid === 'ptz4kMount2' || item.data_deviceid === 'ptzVision2') {
-                item.data_zPosition = item.data_zPosition + allDeviceTypes[item.data_deviceid].height / 1000;
+                item.data_zPosition = Number(item.data_zPosition) + Number(allDeviceTypes[item.data_deviceid].height) / 1000;
             }
         }
 
@@ -755,12 +779,12 @@ function exportRoomObjToWorkspace() {
 
             if (!(/display.*_2$/.test(item.data_deviceid))) {
 
-                item.data_diagonalInches = item.data_diagonalInches / 0.98; /* workspace designer changed screen size by 0.989 */
+                item.data_diagonalInches = Number(item.data_diagonalInches) / 0.98; /* workspace designer changed screen size by 0.989 */
             };
             let leftDisplay = structuredClone(item);
             let rightDisplay = structuredClone(item);
             let centerDisplay = structuredClone(item);
-            let data_diagonalInches = item.data_diagonalInches;
+            const data_diagonalInches = Number(item.data_diagonalInches);
 
             let deltaX = (data_diagonalInches / 12 / 3.804 * displayRatio) / 2; /* convert inches to meters, multiply by ratio and take half */
             if (item.data_deviceid.startsWith('displayTrpl')) {
@@ -773,8 +797,8 @@ function exportRoomObjToWorkspace() {
             }
             let deltaY = 0;
 
-            let leftDisplayXY = findNewTransformationCoordinate(item, -deltaX, deltaY);
-            let rightDisplayXY = findNewTransformationCoordinate(item, deltaX, deltaY);
+            let leftDisplayXY = findNewTransformationCoordinate(workspaceItemPosition(item), -deltaX, deltaY);
+            let rightDisplayXY = findNewTransformationCoordinate(workspaceItemPosition(item), deltaX, deltaY);
 
             leftDisplay.data_deviceid = 'displaySngl';
             leftDisplay.id = 'screen-L~' + leftDisplay.id;
@@ -799,22 +823,22 @@ function exportRoomObjToWorkspace() {
     })
 
 
-    function workspaceObjItemPush(newItem) {
-        const workspaceItems = VRC.io.workspaceDesignerExport.encodeFurnitureItem(newItem, {
+    function workspaceObjItemPush(newItem: WorkspaceDesignerPrimitiveItem) {
+        const workspaceItems = VRC.io.workspaceDesignerExport!.encodeFurnitureItem(newItem, {
             workspaceKey: workspaceKey,
             diagonalInches: diagonalInches,
             displayHeight: displayHeight_2,
             roomWidth: roomObj2.room.roomWidth,
             roomLength: roomObj2.room.roomLength,
             swapXY: swapXY,
-            findNewTransformationCoordinate: findNewTransformationCoordinate,
+            findNewTransformationCoordinate: transformWorkspaceItemPosition,
             parseDataLabelFieldJson: parseDataLabelFieldJson,
             normalizeSvgPathWindingForWd: normalizeSvgPathWindingForWd,
             deviceTypes: allDeviceTypes,
             setLayerOnWorkspaceItem: setLayerOnWorkspaceItem,
             setGroupOnWorkspaceItem: setGroupOnWorkspaceItem,
             encodeDisplayItem: function (item) {
-                return VRC.io.workspaceDesignerExport.encodeDisplayItem(item, createWorkspaceDesignerDisplayContext());
+                return VRC.io.workspaceDesignerExport!.encodeDisplayItem(item, createWorkspaceDesignerDisplayContext());
             },
         });
         workspaceObj.customObjects.push(...workspaceItems);
@@ -831,7 +855,7 @@ function exportRoomObjToWorkspace() {
             roomLength: roomObj2.room.roomLength,
             swapXY: swapXY,
             parseDataLabelFieldJson: parseDataLabelFieldJson,
-            findNewTransformationCoordinate: findNewTransformationCoordinate,
+            findNewTransformationCoordinate: transformWorkspaceItemPosition,
             certifiedDisplays: certifiedDisplays,
             validateDisplaySizeAndModel: validateDisplaySizeAndModel,
             setLayerOnWorkspaceItem: setLayerOnWorkspaceItem,
@@ -839,20 +863,20 @@ function exportRoomObjToWorkspace() {
         };
     }
 
-    function workspaceObjDisplayPush(item) {
-        const workspaceItem = VRC.io.workspaceDesignerExport.encodeDisplayItem(item, createWorkspaceDesignerDisplayContext());
+    function workspaceObjDisplayPush(item: WorkspaceDesignerPrimitiveItem) {
+        const workspaceItem = VRC.io.workspaceDesignerExport!.encodeDisplayItem(item, createWorkspaceDesignerDisplayContext());
         workspaceObj.customObjects.push(workspaceItem);
     }
 
-    function workspaceObjTablePush(item) {
-        const workspaceItem = VRC.io.workspaceDesignerExport.encodeTableItem(item, {
+    function workspaceObjTablePush(item: WorkspaceDesignerPrimitiveItem) {
+        const workspaceItem = VRC.io.workspaceDesignerExport!.encodeTableItem(item, {
             workspaceKey: workspaceKey,
-            getItemCenter: getItemCenter,
+            getItemCenter: getWorkspaceItemCenter,
             roomWidth: roomObj2.room.roomWidth,
             roomLength: roomObj2.room.roomLength,
             swapXY: swapXY,
             parseDataLabelFieldJson: parseDataLabelFieldJson,
-            findNewTransformationCoordinate: findNewTransformationCoordinate,
+            findNewTransformationCoordinate: transformWorkspaceItemPosition,
             setLayerOnWorkspaceItem: setLayerOnWorkspaceItem,
             setGroupOnWorkspaceItem: setGroupOnWorkspaceItem,
         });
@@ -873,8 +897,8 @@ function exportRoomObjToWorkspace() {
      * and side-steps the auto-sized Konva.Label width/height being
      * meaningless for round-trip purposes. VRC canvas rotation still
      * works locally; we just don't try to round-trip it. */
-    function workspaceObjTextPush(item) {
-        const workspaceItem = VRC.io.workspaceDesignerExport.encodeTextItem(item, {
+    function workspaceObjTextPush(item: WorkspaceDesignerPrimitiveItem) {
+        const workspaceItem = VRC.io.workspaceDesignerExport!.encodeTextItem(item, {
             roomWidth: roomObj2.room.roomWidth,
             roomLength: roomObj2.room.roomLength,
             setLayerOnWorkspaceItem: setLayerOnWorkspaceItem,
@@ -883,9 +907,9 @@ function exportRoomObjToWorkspace() {
         workspaceObj.customObjects.push(workspaceItem);
     }
 
-    function workspaceObjWallPush(item) {
-        const workspaceItem = VRC.io.workspaceDesignerExport.encodeWallItem(item, {
-            getItemCenter: getItemCenter,
+    function workspaceObjWallPush(item: WorkspaceDesignerPrimitiveItem) {
+        const workspaceItem = VRC.io.workspaceDesignerExport!.encodeWallItem(item, {
+            getItemCenter: getWorkspaceItemCenter,
             workspaceKey: workspaceKey,
             roomWidth: roomObj2.room.roomWidth,
             roomLength: roomObj2.room.roomLength,
@@ -909,8 +933,8 @@ function exportRoomObjToWorkspace() {
 }
 
 /* for a display with a model attribute, if the size attribute doesn't match the end of the of the model number, return False */
-function validateDisplaySizeAndModel(model, size) {
-    if (model === null || model === undefined) {
+function validateDisplaySizeAndModel(model: unknown, size: unknown) {
+    if (typeof model !== 'string') {
         return false;
     }
 
@@ -932,20 +956,26 @@ function validateDisplaySizeAndModel(model, size) {
     return modelNumber === inchesNumber;
 }
 
-function parseDataLabelFieldJson(item, workspaceItem) {
+function parseDataLabelFieldJson(item: WorkspaceDesignerPrimitiveItem): { xOffset?: number; yOffset?: number } | undefined;
+function parseDataLabelFieldJson(item: WorkspaceDesignerPrimitiveItem, workspaceItem: WorkspaceDesignerPrimitive): WorkspaceDesignerPrimitive;
+function parseDataLabelFieldJson(item: WorkspaceDesignerPrimitiveItem, workspaceItem?: WorkspaceDesignerPrimitive): Record<string, unknown> | undefined {
 
     let commentPart;
 
-    let jsonPart = /{.*}/.exec(item.data_labelField);
+    let jsonPart = /{.*}/.exec(String(item.data_labelField));
 
-    if ('data_labelField' in item && item.data_labelField) {
+    if (typeof item.data_labelField === 'string' && item.data_labelField) {
         commentPart = item.data_labelField.replace(/{.*?}/g, '');
     }
 
     if (jsonPart) {
         try {
-            let newKeyValues = JSON.parse(jsonPart[0]);
-            workspaceItem = { ...workspaceItem, ...newKeyValues }
+            const newKeyValues: unknown = JSON.parse(jsonPart[0]);
+            if (isUploadedJsonRecord(newKeyValues)) {
+                const merged: Record<string, unknown> = { ...workspaceItem, ...newKeyValues };
+                if (commentPart) merged.comment = commentPart.trim();
+                return merged;
+            }
         } catch {
             console.info('Error parsing JSON ', jsonPart);
         }
@@ -959,24 +989,23 @@ function parseDataLabelFieldJson(item, workspaceItem) {
 }
 
 /* parse out {"path:": "values"} from the data_labelField.  */
-function parsePathShapeLabelFieldJson(item) {
+function parsePathShapeLabelFieldJson(item: PlacedItemRecord) {
 
     let newLabel = '';
-    let lblObj = {};
-    lblObj.label = "";
-    lblObj.path = "";
+    const lblObj = { label: '', path: '' };
 
-    let jsonPart = /{.*}/.exec(item.data_labelField);
+    let jsonPart = /{.*}/.exec(String(item.data_labelField));
 
-    if ('data_labelField' in item && item.data_labelField) {
+    if (typeof item.data_labelField === 'string' && item.data_labelField) {
         newLabel = item.data_labelField.replace(/{.*?}/g, ''); /* remove regex portion between {} */
     }
 
     if (jsonPart) {
         try {
-            let jsonValue = JSON.parse(jsonPart[0]);
+            const jsonValue: unknown = JSON.parse(jsonPart[0]);
+            if (!isUploadedJsonRecord(jsonValue)) throw new Error('Invalid path label JSON');
             if ('path' in jsonValue) {
-                lblObj.path = jsonValue.path;
+                lblObj.path = String(jsonValue.path);
                 delete jsonValue.path;
             }
 
@@ -986,8 +1015,11 @@ function parsePathShapeLabelFieldJson(item) {
 
 
         } catch {
-            newLabel = item.data_labelField;
-            document.getElementById("labelPath").placeholder = "Error parsing JSON. Edit here or *Item Label*."
+            newLabel = String(item.data_labelField);
+            const pathInput = document.getElementById('labelPath');
+            if (pathInput instanceof HTMLInputElement || pathInput instanceof HTMLTextAreaElement) {
+                pathInput.placeholder = "Error parsing JSON. Edit here or *Item Label*.";
+            }
             console.info('Error parsing JSON on parsePathShapeLabelFieldJson()', jsonPart);
         }
 
@@ -1014,7 +1046,7 @@ function parsePathShapeLabelFieldJson(item) {
  * absolute M/L/C/Q/Z set the Path Editor emits; anything else (arcs, relative commands,
  * H/V/S/T) returns the original string untouched, as does any path where no subpath
  * needs reversal. */
-function normalizeSvgPathWindingForWd(pathStr) {
+function normalizeSvgPathWindingForWd(pathStr: string) {
     if (typeof pathStr !== 'string' || pathStr.indexOf('M') === -1) return pathStr;
     const src = pathStr.replace(/,/g, ' ');
     if (/[^MLCQZ0-9+\-.\s]/.test(src)) return pathStr;
@@ -1022,9 +1054,9 @@ function normalizeSvgPathWindingForWd(pathStr) {
     const tokens = src.match(/[MLCQZ]|[-+]?[0-9]*\.?[0-9]+/g);
     if (!tokens) return pathStr;
 
-    const ptsPerCmd = { M: 1, L: 1, Q: 2, C: 3 };
-    const subpaths = [];
-    let current = null;
+    const ptsPerCmd: Record<string, number> = { M: 1, L: 1, Q: 2, C: 3 };
+    const subpaths: WorkspaceSubpath[] = [];
+    let current: WorkspaceSubpath | null = null;
     let i = 0;
     while (i < tokens.length) {
         const cmd = tokens[i++];
@@ -1035,7 +1067,7 @@ function normalizeSvgPathWindingForWd(pathStr) {
         }
         const nPts = ptsPerCmd[cmd];
         if (!nPts) return pathStr;
-        const pts = [];
+        const pts: WorkspacePathPoint[] = [];
         for (let p = 0; p < nPts; p++) {
             const x = parseFloat(tokens[i++]);
             const y = parseFloat(tokens[i++]);
@@ -1055,9 +1087,9 @@ function normalizeSvgPathWindingForWd(pathStr) {
      * fallback note below) — keep those byte-identical */
     if (subpaths.length < 2) return pathStr;
 
-    const anchorsOf = (sp) => [sp.start].concat(sp.segs.map(s => s.pts[s.pts.length - 1]));
+    const anchorsOf = (sp: WorkspaceSubpath) => [sp.start].concat(sp.segs.map(s => s.pts[s.pts.length - 1]));
 
-    const signedArea = (anchors) => {
+    const signedArea = (anchors: WorkspacePathPoint[]) => {
         let a = 0;
         for (let k = 0; k < anchors.length; k++) {
             const p1 = anchors[k];
@@ -1067,7 +1099,7 @@ function normalizeSvgPathWindingForWd(pathStr) {
         return a / 2;
     };
 
-    const pointInPoly = (pt, poly) => {
+    const pointInPoly = (pt: WorkspacePathPoint, poly: WorkspacePathPoint[]) => {
         let inside = false;
         for (let k = 0, j = poly.length - 1; k < poly.length; j = k++) {
             const a = poly[k], b = poly[j];
@@ -1102,7 +1134,7 @@ function normalizeSvgPathWindingForWd(pathStr) {
          * the original segment's START anchor, control points in flipped order. The Z close
          * edge is direction-agnostic (same two anchors), so `closed` carries over as-is. */
         const anchors = polys[idx];
-        const newSegs = [];
+        const newSegs: WorkspacePathSegment[] = [];
         for (let k = sp.segs.length - 1; k >= 0; k--) {
             const seg = sp.segs[k];
             const ctrls = seg.pts.slice(0, -1).reverse();
@@ -1115,7 +1147,7 @@ function normalizeSvgPathWindingForWd(pathStr) {
 
     if (!changed) return pathStr;
 
-    const num = (v) => String(Math.round(v * 1e6) / 1e6);
+    const num = (v: number) => String(Math.round(v * 1e6) / 1e6);
     return subpaths.map(sp => {
         let out = 'M ' + num(sp.start[0]) + ' ' + num(sp.start[1]);
         sp.segs.forEach(s => {
@@ -1126,7 +1158,7 @@ function normalizeSvgPathWindingForWd(pathStr) {
     }).join(' ');
 }
 
-function combinePathShapeLabel(label, path) {
+function combinePathShapeLabel(label: string, path: string) {
     let newLabel = '';
 
     let commentPart = label.replace(/{.*?}/g, '').trim();
@@ -1139,7 +1171,8 @@ function combinePathShapeLabel(label, path) {
 
     if (jsonPart) {
         try {
-            let jsonValue = JSON.parse(jsonPart[0]);
+            const jsonValue: unknown = JSON.parse(jsonPart[0]);
+            if (!isUploadedJsonRecord(jsonValue)) throw new Error('Invalid path label JSON');
 
             if (path) {
                 jsonValue.path = path;

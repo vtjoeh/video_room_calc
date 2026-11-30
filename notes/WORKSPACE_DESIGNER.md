@@ -14,7 +14,7 @@ JSON and keeps unrecognized object attributes for export. `importWorkspaceDesign
 `src/js/io/workspaceDesignerBridge.ts` owns the import workflow: it resets and prepares live room
 state, applies the returned draft and UI flags, restores the previous unit,
 and redraws. The export workflow lives in
-`js/io/workspaceDesignerRoomExport.js`. See
+`src/js/io/workspaceDesignerRoomExport.ts`. See
 `notes/MODULE_MAP.md` for the extraction status.
 
 VRC-only room metadata serialization for WD export lives in
@@ -23,7 +23,9 @@ passes its room snapshot and rounding helper to that module. `wdText`, display, 
 live in `src/js/io/workspaceDesignerExport.ts`; the app supplies room dimensions,
 display constants, catalogue data, center and transform helpers, validation,
 SVG normalization, display child encoding, and layer/group attachment helpers.
-Room export orchestration and item dispatch live in `js/io/workspaceDesignerRoomExport.js`.
+Room export orchestration and item dispatch live in
+`src/js/io/workspaceDesignerRoomExport.ts`. The exporter passes the meter-space
+room draft to the primitive and child encoders.
 Synthetic child builders for Parent Items, Ceiling Grids, Custom Window Walls,
 and Room Part default walls live in
 `src/js/io/workspaceDesignerExportChildren.ts` and receive a typed context for room geometry, catalog definitions,
@@ -401,7 +403,7 @@ shading — orthogonal to the round-trip.
 |---------|----------|
 | Device registration (parent) | The item type file. For example, `genericSecurityCamera` is defined in `src/js/items/objects/cameras.ts` with its existing rendering group. |
 | `workspaceKey` mapping | `workspaceKey.<deviceid> = { parentItem: true, childItemParts: [...] }` in `src/js/items/workspaceKey.ts` |
-| Export — pre-pass | `exportRoomObjToWorkspace()` in `js/io/workspaceDesignerRoomExport.js`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket, invokes `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` for flagged items, collects metadata into `workspaceObj.data.vrc.parentItems` |
+| Export — pre-pass | `exportRoomObjToWorkspace()` in `src/js/io/workspaceDesignerRoomExport.ts`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket, invokes `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` for flagged items, collects metadata into `workspaceObj.data.vrc.parentItems` |
 | Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'` — `displaySngl_2`, `displayScreen_2`, `projector`, etc.) go through `workspaceObjDisplayPush()`, which sizes the panel from `data_diagonalInches` (defaulted to the device-def `diagonalInches` when the template omits it) and ignores width/height; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Both paths tag the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Display children carry `data_diagonalInches` / `data_role` / `data_color` / `data_mount` from the template (these are in the orange-button whitelist AND the `synth` field copy). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
 | Export — parent metadata | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder, meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields |
 | Import — drop children | `workspaceDesignerImport.convertDocument()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |
@@ -620,7 +622,7 @@ VRC-emitted prefix is stripped.
 
 | Concern | Location |
 |---------|----------|
-| Export — `stageFloor~` prefix add | `(wdBuckets.stageFloors \|\| []).forEach()` in `exportRoomObjToWorkspace()` — `wdBuckets` is the one-shot result of `VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)` populated at the top of the function (see `js/io/workspaceDesignerRoomExport.js`) |
+| Export — `stageFloor~` prefix add | `(wdBuckets.stageFloors \|\| []).forEach()` in `exportRoomObjToWorkspace()` — `wdBuckets` is the one-shot result of `VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)` populated at the top of the function (see `src/js/io/workspaceDesignerRoomExport.ts`) |
 | Import — scoring regex | `workspaceKey.stageFloor.idRegex` in `src/js/items/workspaceKey.ts` (`'(^stage$)|(^step-)|(^stageFloor~)'`) |
 | Import — prefix strip | `workspaceDesignerImport.convertItem()` in `src/js/io/workspaceDesignerImport.ts`, just after the `item.id = wdItem.id.replace(...)` sanitisation |
 

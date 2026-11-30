@@ -66,7 +66,7 @@ function isItemInLockedLayer(itemOrNode: LayeredItemRecord | null | undefined): 
 }
 
 /* Drop hidden-layer items from a WD export clone (mutates roomObj2). */
-function removeHiddenLayerItemsForExport(roomObj2: RoomObject): void {
+function removeHiddenLayerItemsForExport(roomObj2: Pick<RoomObject, 'items' | 'customItems'>): void {
     VRC.state.layers.removeHiddenItemsForExport(roomObj2, roomObj.layers);
 }
 
