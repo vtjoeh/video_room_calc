@@ -46,7 +46,7 @@ window.VRC.util = window.VRC.util || {};
         }
     }
 
-    function scaleWindowOpenings(item: PlacedItemRecord, ratio: number, options: ItemMeasurementOptions): void {
+    function scaleWindowOpenings(item: Record<string, unknown>, ratio: number, options: ItemMeasurementOptions): void {
         if (!Array.isArray(item.data_customWindows)) return;
         item.data_customWindows.forEach((opening: unknown) => {
             if (typeof opening === 'object' && opening !== null) {
@@ -56,7 +56,7 @@ window.VRC.util = window.VRC.util || {};
     }
 
     util.itemMeasurements = {
-        scale(item: PlacedItemRecord, ratio: number, options: ItemMeasurementOptions) {
+        scale(item: Record<string, unknown>, ratio: number, options: ItemMeasurementOptions) {
             scaleFields(item, itemMeasurementFields, ratio, options);
             scaleWindowOpenings(item, ratio, options);
         },

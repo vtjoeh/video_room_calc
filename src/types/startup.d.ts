@@ -54,6 +54,7 @@ interface KonvaDrawNode extends InventoryCanvasNode {
     show(): this;
     hide(): this;
     fill(color: string): this;
+    fillPatternImage(image: HTMLImageElement | null): this;
     zIndex(index: number): this;
     moveToTop(): boolean;
     visible(): boolean;
@@ -117,6 +118,7 @@ interface KonvaTransformerBox {
 
 interface KonvaTransformerAnchor extends KonvaDrawNode {
     fill(color: string): this;
+    fillPatternImage(image: HTMLImageElement | null): this;
     stroke(color: string): this;
 }
 
@@ -209,16 +211,13 @@ interface SplitViewRuntimeState {
 declare function splitViewClose(fromDrag?: boolean): void;
 declare function splitViewSetWidth(pct: number, forceExact?: boolean): void;
 declare function windowResizeEventName(): void;
-declare function updateRoomDetails(): void;
 declare function resetBackgroundImageFloorSettings(): void;
 declare function resetRoomObj(): void;
 declare function redirectToCollabExpereince(): void;
 declare function updateSelectVideoDeviceOptions(): void;
 declare function saveToUndoArray(): void;
 declare function postHeartbeat(): void;
-declare function addEventUpdateItemsDropDown(): void;
 declare function makeButtonsVisible(): void;
-declare function updateRemoveDefaultWallsCheckBox(): void;
 declare function applyRoomObjDelta(previous: RoomObject, next: RoomObject): void;
 declare function enableBtnUndoRedo(): void;
 declare function canvasToJson(): void;
@@ -263,7 +262,6 @@ declare function getBoundingBoxInUnit(node: InventoryCanvasNode): { x: number; y
 declare function findFourCorners(item: PlacedItemRecord): GeometryPoint[];
 declare function isRoomPart(deviceId: string): boolean;
 declare function isTextItem(deviceId: string): boolean;
-declare function drpVideoDeviceChange(isQuickSetup: boolean): void;
 declare function getDefaultLayerForNewItems(): string;
 declare function fillInTopElevationDisplay(display: PlacedItemRecord | KonvaDrawNode, draw?: boolean): number;
 declare function createRoomId(): string;
@@ -303,9 +301,6 @@ declare function removePolyRoomEditPoints(): void;
 declare function registerWallWriterPointerHandlers(): void;
 declare function registerMeasurePointerHandlers(): void;
 declare function registerPanHandlers(): void;
-declare function addOnBlurUnitInputListener(): void;
-declare function addOnFillInputListeners(): void;
-declare function addOnNumberInputListener(): void;
 declare function setMouseEventListeners(): void;
 declare function populateCustomItemsMenuContainer(): void;
 declare function addButtonListeners(): void;
@@ -320,7 +315,7 @@ declare function persistCustomItemToLibrary(item: BundleEntityRecord): Promise<s
 declare function updateLabel(node: KonvaDrawNode, attrs: { data_labelField: string }): void;
 declare function updateCustomItemItem(customItem: BundleEntityRecord): void;
 declare function clampChairSpacing(value: number, unit: RoomUnit): number;
-declare function getChairSpacing(item: PlacedItemRecord, unit: RoomUnit): number;
+declare function getChairSpacing(item: Record<string, unknown>, unit: RoomUnit): number;
 declare function syncPolyRoomEditPoints(): void;
 declare function updateTrNodesShadingTimer(): void;
 declare function getActiveCustomItemSelection(nodes?: KonvaDrawNode[]): { rectNode: KonvaDrawNode; customItem: BundleEntityRecord; customItemId: string } | null;
@@ -348,3 +343,5 @@ declare function exportCustomItem(item: BundleEntityRecord): void;
 declare function removeCustomItemFromLibrary(item: BundleEntityRecord): void;
 declare function addCustomItemToLibrary(item: BundleEntityRecord): void;
 declare function resolveItemAncestor(node: KonvaDrawNode): KonvaDrawNode | null;
+declare function updateFormatDetailsUpdate(): void;
+declare function applyWindowPatternToRect(rect: KonvaDrawNode, layer?: KonvaLayerLike): void;

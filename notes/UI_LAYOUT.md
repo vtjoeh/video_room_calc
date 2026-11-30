@@ -67,6 +67,9 @@ Programmatic navigation: `tabItem.click()` alone opens the inspector;
 room-level panels need `defaultOpenTab.click()` + the sub-tab button's
 `.click()`. (`subTabItemDetails` no longer exists — do not reference.)
 
+Room dimensions, unit changes, and Default Walls controls are handled by
+`src/js/ui/roomSettings.ts`.
+
 ## Dialog Modals
 
 | ID | Purpose |

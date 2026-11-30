@@ -218,9 +218,9 @@ interface ItemMeasurementOptions {
 
 interface VrcUtilityApi {
     itemMeasurements: {
-        scale(item: PlacedItemRecord, ratio: number, options: ItemMeasurementOptions): void;
+        scale(item: Record<string, unknown>, ratio: number, options: ItemMeasurementOptions): void;
         scaleCeilingGrid(item: PlacedItemRecord, ratio: number, options: ItemMeasurementOptions): void;
-        scaleWindowOpenings(item: PlacedItemRecord, ratio: number, options: ItemMeasurementOptions): void;
+        scaleWindowOpenings(item: Record<string, unknown>, ratio: number, options: ItemMeasurementOptions): void;
     };
     convertToUnit(input: string): number;
     convertToMeters(room: RoomObject): MeterRoomDraft;
@@ -369,9 +369,7 @@ declare function wallBuilderOn(active: boolean): void;
 declare function polyBuilderOn(active: boolean): void;
 declare function zoomInOut(direction: string): void;
 declare function setItemForLocalStorage(key: string, value: string): void;
-declare function updateFeetMetersToggleBtn(): void;
 declare function getNumberValue(id: string): number;
-declare function convertItemUnitBasedOnRatio<T extends Record<string, unknown>>(item: T, ratio: number): T;
 declare function drawRoom(fullRedraw?: boolean, preserveSelection?: boolean, skipSomething?: boolean, keepRoomPartZoom?: boolean): void;
 declare function isWallChairs(deviceId: string): boolean;
 declare function isRoomPart(deviceId: string): boolean;

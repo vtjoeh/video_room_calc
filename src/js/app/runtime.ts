@@ -436,7 +436,7 @@ let vpnTestTimer: number | undefined; /* time to see if the VPN is working */
 
 let postMessageToWorkspaceTimer: number | undefined; /* timer to wait until postingMessage to workspace designer */
 
-let currentDefaultWall = 'leftwall'; /* 'leftwall', 'rightwall', 'videowall', backwall' */
+let currentDefaultWall: DefaultWallName = 'leftwall'; /* 'leftwall', 'rightwall', 'videowall', backwall' */
 
 let stageOriginalWidth: number | undefined;
 

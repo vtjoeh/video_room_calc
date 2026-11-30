@@ -1,30 +1,37 @@
 /* Room dimensions, units and default wall controls. */
 
+type DefaultWallName = keyof CanvasSyncRoomState['roomSurfaces'];
+const defaultWallNames: DefaultWallName[] = ['leftwall', 'rightwall', 'videowall', 'backwall'];
+
 function addOnBlurUnitInputListener() {
 
 
-    let inputs = document.querySelectorAll(".unitInput");
+    let inputs = document.querySelectorAll<HTMLInputElement>(".unitInput");
 
     for (var i = 0; i < inputs.length; i++) {
 
         inputs[i].addEventListener("input", (event) => {
-            event.target.value = event.target.value.replace(/[^0-9.inmcft"'-\s\u2018\u2019\u201C\u201D]/i, '');  /* allow the characters in the Regex */
+            const input = event.currentTarget;
+            if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) return;
+            input.value = input.value.replace(/[^0-9.inmcft"'-\s\u2018\u2019\u201C\u201D]/i, '');  /* allow the characters in the Regex */
         })
 
         inputs[i].addEventListener("blur", (event) => {
+            const input = event.currentTarget;
+            if (!(input instanceof HTMLInputElement)) return;
 
             /* allow for blank inputs for class allowBlank by not applying convertToUnit */
-            if (!(event.target.classList.contains('allowBlank') && event.target.value === '')) {
-                event.target.value = convertToUnit(event.target.value);
+            if (!(input.classList.contains('allowBlank') && input.value === '')) {
+                input.value = String(convertToUnit(input.value));
             }
 
-            if (event.target.classList.contains('updateDrawRoom')) {
-                if (event.target.id === 'roomWidth') {
-                    roomObj.room.roomWidth = event.target.value;
+            if (input.classList.contains('updateDrawRoom')) {
+                if (input.id === 'roomWidth') {
+                    roomObj.room.roomWidth = input.value;
                 }
 
-                if (event.target.id === 'roomLength') {
-                    roomObj.room.roomLength = event.target.value;
+                if (input.id === 'roomLength') {
+                    roomObj.room.roomLength = input.value;
                 }
 
             }
@@ -42,7 +49,7 @@ function addOnFillInputListeners() {
     const fillEl = document.getElementById('itemFill');
     const opEl = document.getElementById('itemOpacity');
 
-    let fillInputDebounce = null;
+    let fillInputDebounce: number | null = null;
     const FILL_INPUT_DEBOUNCE_MS = 500;
 
     function flushFillUpdate() {
@@ -73,10 +80,10 @@ function addOnFillInputListeners() {
     }
 }
 
-function updateWidthOfDisplay(inches) {
+function updateWidthOfDisplay(inches: number) {
     if (!isNaN(inches)) {
-        let itemWidth = document.getElementById('itemWidth');
-        let data_deviceid = document.getElementById('itemType').innerText;
+        let itemWidth = document.querySelector<HTMLInputElement>('#itemWidth')!;
+        let data_deviceid = document.getElementById('itemType')!.innerText;
         let displayNumber, width;
         let unitRatio = 1;
 
@@ -106,8 +113,8 @@ function updateWidthOfDisplay(inches) {
             width = (displayWidth21_9_2 / diagonalInches21_9) * inches / 1000 * displayNumber * unitRatio;
         } else if (data_deviceid === 'displayCustom') {
             /* Aspect-aware: exact image width from diagonal + data_aspectRatio (25.4mm/in x A/sqrt(1+A^2)). */
-            const _dcItem = roomObjItemsMap.get(document.getElementById('itemId').innerText) || {};
-            const _a = Number(_dcItem.data_aspectRatio) || DISCAS_DEFAULT_ASPECT;
+            const _dcItem = roomObjItemsMap.get(document.getElementById('itemId')!.innerText);
+            const _a = Number(_dcItem?.data_aspectRatio) || DISCAS_DEFAULT_ASPECT;
             width = (25.4 * _a / Math.sqrt(1 + _a * _a)) * inches / 1000 * unitRatio;
         } else if (newDisplayRegex.test(data_deviceid)) {
             width = (displayWidth_2 / diagonalInches) * inches / 1000 * displayNumber * unitRatio;
@@ -141,13 +148,15 @@ function addEventUpdateItemsDropDown() {
 
 function addOnNumberInputListener() {
 
-    let inputs = document.querySelectorAll(".numberInput");
+    let inputs = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(".numberInput");
 
     for (var i = 0; i < inputs.length; i++) {
         inputs[i].addEventListener("input", (event) => {
-            event.target.value = event.target.value.replace(/[^0-9.]/i, '');
-            if (event.target.classList.contains('updateWidthOfDisplay')) {
-                updateWidthOfDisplay(Number(event.target.value));
+            const input = event.currentTarget;
+            if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) return;
+            input.value = input.value.replace(/[^0-9.]/i, '');
+            if (input.classList.contains('updateWidthOfDisplay')) {
+                updateWidthOfDisplay(Number(input.value));
             }
         })
 
@@ -159,11 +168,13 @@ function addOnNumberInputListener() {
         })
     }
 
-    let degreeInputs = document.querySelectorAll(".degreeInput");
+    let degreeInputs = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(".degreeInput");
 
     for (var i = 0; i < degreeInputs.length; i++) {
         degreeInputs[i].addEventListener("input", (event) => {
-            event.target.value = event.target.value.replace(/[^0-9.-]/i, '');
+            const input = event.currentTarget;
+            if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) return;
+            input.value = input.value.replace(/[^0-9.-]/i, '');
         })
 
         degreeInputs[i].addEventListener("blur", () => {
@@ -174,39 +185,43 @@ function addOnNumberInputListener() {
         })
     }
 
-    let txtInputs = document.querySelectorAll(".textInput");
+    let txtInputs = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(".textInput");
 
     for (var i = 0; i < txtInputs.length; i++) {
         txtInputs[i].addEventListener("input", (event) => {
-            event.target.value = event.target.value.replace(/[<]/i, '\uFF1C');  /* don't allow scripting tags be typed, replace with similar unicode. */
-            event.target.value = event.target.value.replace(/[>]/i, '\uFF1E');  /* don't allow scripting tags be typed, replace with similar unicode. */
-            event.target.value = event.target.value.replace(/[~]/i, '\u301C'); /* tilde ~ is a control character in the URL and is replaced with a similar unicode character */
-            if (event.target.id === 'roomName') {
-                const cleanedName = event.target.value.replace(/^[\s_]+|[\s_]+$/g, ''); /* trim spaces or _ before sending adding to the roomObj */
+            const input = event.currentTarget;
+            if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) return;
+            input.value = input.value.replace(/[<]/i, '\uFF1C');  /* don't allow scripting tags be typed, replace with similar unicode. */
+            input.value = input.value.replace(/[>]/i, '\uFF1E');  /* don't allow scripting tags be typed, replace with similar unicode. */
+            input.value = input.value.replace(/[~]/i, '\u301C'); /* tilde ~ is a control character in the URL and is replaced with a similar unicode character */
+            if (input.id === 'roomName') {
+                const cleanedName = input.value.replace(/^[\s_]+|[\s_]+$/g, ''); /* trim spaces or _ before sending adding to the roomObj */
                 if (isRoomSubMode()) {
                     setActiveRoomPartLabel(cleanedName);
                 } else {
                     roomObj.name = cleanedName;
                 }
             }
-            if (event.target.id === 'roomNotes') {
-                setActiveRoomPartNotes(event.target.value);
+            if (input.id === 'roomNotes') {
+                setActiveRoomPartNotes(input.value);
             }
         })
 
         txtInputs[i].addEventListener("blur", (event) => {
+            const input = event.currentTarget;
+            if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) return;
 
-            if (event.target.value == ' ' && event.target.id === 'labelField2') {
-                event.target.value = '{}'; /* set this value so it will delete in the multiItemUpdate*/
+            if (input.value == ' ' && input.id === 'labelField2') {
+                input.value = '{}'; /* set this value so it will delete in the multiItemUpdate*/
             }
-            event.target.value = event.target.value.replace(/^[\s_]+|[\s_]+$/g, '');  /* trim spaces or _ */
+            input.value = input.value.replace(/^[\s_]+|[\s_]+$/g, '');  /* trim spaces or _ */
 
-            event.target.value = event.target.value.replace(/[<]/gi, '\uFF1C');  /* don't allow scripting tags be typed, replace with similar unicode. */
-            event.target.value = event.target.value.replace(/[>]/gi, '\uFF1E');  /* don't allow scripting tags be typed, replace with similar unicode. */
-            event.target.value = event.target.value.replace(/[~]/gi, '\u301C'); /* tilde ~ is a control character in the URL and is replaced with a similar unicode character */
+            input.value = input.value.replace(/[<]/gi, '\uFF1C');  /* don't allow scripting tags be typed, replace with similar unicode. */
+            input.value = input.value.replace(/[>]/gi, '\uFF1E');  /* don't allow scripting tags be typed, replace with similar unicode. */
+            input.value = input.value.replace(/[~]/gi, '\u301C'); /* tilde ~ is a control character in the URL and is replaced with a similar unicode character */
 
-            if (event.target.id === 'roomName') {
-                const cleanedName = event.target.value.replace(/^[\s_]+|[\s_]+$/g, ''); /* trim spaces or _ before sending adding to the roomObj */
+            if (input.id === 'roomName') {
+                const cleanedName = input.value.replace(/^[\s_]+|[\s_]+$/g, ''); /* trim spaces or _ before sending adding to the roomObj */
                 if (isRoomSubMode()) {
                     setActiveRoomPartLabel(cleanedName);
                 } else {
@@ -214,8 +229,8 @@ function addOnNumberInputListener() {
                 }
             }
 
-            if (event.target.id === 'roomNotes') {
-                setActiveRoomPartNotes(event.target.value);
+            if (input.id === 'roomNotes') {
+                setActiveRoomPartNotes(input.value);
             }
 
             if (!multiUpdateMode) {
@@ -228,10 +243,10 @@ function addOnNumberInputListener() {
 }
 
 function updateLabelUnits() {
-    let lblUnits = document.querySelectorAll('.unitFeetMeters');
+    let lblUnits = document.querySelectorAll<HTMLElement>('.unitFeetMeters');
 
     lblUnits.forEach((lblUnit) => {
-        let abbUnit = unit;
+        let abbUnit: string = unit;
         if (unit == 'feet') {
             abbUnit = 'ft'
         }
@@ -244,21 +259,21 @@ function updateLabelUnits() {
 
 function toggleFeetMeters() {
     if (roomObj.unit === 'feet') {
-        convertMetersFeet(true, 'meters')
+        VRC.util.convertMetersFeet(true, 'meters')
     } else {
-        convertMetersFeet(true, 'feet')
+        VRC.util.convertMetersFeet(true, 'feet')
     }
 
-    document.getElementById('roomWidth2').value = roomObj.room.roomWidth;
-    document.getElementById('roomLength2').value = roomObj.room.roomLength;
+    document.querySelector<HTMLInputElement>('#roomWidth2')!.value = String(roomObj.room.roomWidth);
+    document.querySelector<HTMLInputElement>('#roomLength2')!.value = String(roomObj.room.roomLength);
 
 }
 
 function updateFeetMetersToggleBtn() {
     refreshRoomPartToleranceMenu(); /* tolerances are stored in meters; an open popover has to restate them in the new unit */
 
-    let unitPartsFeet = document.querySelectorAll('.btnPartFoot');
-    let unitPartsMeters = document.querySelectorAll('.btnPartMeters');
+    let unitPartsFeet = document.querySelectorAll<HTMLElement>('.btnPartFoot');
+    let unitPartsMeters = document.querySelectorAll<HTMLElement>('.btnPartMeters');
 
     unitPartsFeet.forEach(unitPartFeet => {
         if (roomObj.unit === 'feet') {
@@ -282,63 +297,64 @@ function updateFeetMetersToggleBtn() {
     });
 }
 
-function convertItemUnitBasedOnRatio(item, ratio) {
+function convertItemUnitBasedOnRatio<T extends Record<string, unknown>>(source: T, ratio: number): T {
+    const item: Record<string, unknown> = source;
 
     /* Row of chairs: the count is derived, so capture it before anything moves. See the height rebuild below. */
-    const chairRowCount = (isWallChairs(item.data_deviceid) && Number(item.height) > 0)
+    const chairRowCount = ((typeof item.data_deviceid === 'string' && isWallChairs(item.data_deviceid)) && Number(item.height) > 0)
         ? Math.max(1, Math.floor(Number(item.height) / getChairSpacing(item, roomObj.unit === 'feet' ? 'meters' : 'feet') + WALL_CHAIRS_COUNT_EPSILON))
         : 0;
 
     if ('x' in item) {
-        item.x = item.x * ratio;
+        item.x = Number(item.x) * ratio;
     }
 
     if ('y' in item) {
-        item.y = item.y * ratio;
+        item.y = Number(item.y) * ratio;
     }
 
     if ('width' in item) {
-        item.width = item.width * ratio;
+        item.width = Number(item.width) * ratio;
     }
 
     if ('height' in item) {
-        item.height = item.height * ratio;
+        item.height = Number(item.height) * ratio;
     }
 
     if ('radius' in item) {
-        item.radius = item.radius * ratio;
+        item.radius = Number(item.radius) * ratio;
     }
 
     if ('data_zPosition' in item) {
-        item.data_zPosition = round(item.data_zPosition * ratio);
+        item.data_zPosition = round(Number(item.data_zPosition) * ratio);
     }
 
     if ('data_vHeight' in item) {
-        item.data_vHeight = round(item.data_vHeight * ratio);
+        item.data_vHeight = round(Number(item.data_vHeight) * ratio);
     }
 
-    if ('data_roomHeight' in item && !isNaN(item.data_roomHeight)) {
-        item.data_roomHeight = round(item.data_roomHeight * ratio);
+    if ('data_roomHeight' in item && !isNaN(Number(item.data_roomHeight))) {
+        item.data_roomHeight = round(Number(item.data_roomHeight) * ratio);
     }
 
-    if ('data_eyeLevel' in item && !isNaN(item.data_eyeLevel)) {
-        item.data_eyeLevel = round(item.data_eyeLevel * ratio);
+    if ('data_eyeLevel' in item && !isNaN(Number(item.data_eyeLevel))) {
+        item.data_eyeLevel = round(Number(item.data_eyeLevel) * ratio);
     }
 
-    if ('data_speakerRadius' in item && !isNaN(item.data_speakerRadius)) {
-        item.data_speakerRadius = round(item.data_speakerRadius * ratio);
+    if ('data_speakerRadius' in item && !isNaN(Number(item.data_speakerRadius))) {
+        item.data_speakerRadius = round(Number(item.data_speakerRadius) * ratio);
     }
 
-    if ('data_speakerEarLevel' in item && !isNaN(item.data_speakerEarLevel)) {
-        item.data_speakerEarLevel = round(item.data_speakerEarLevel * ratio);
+    if ('data_speakerEarLevel' in item && !isNaN(Number(item.data_speakerEarLevel))) {
+        item.data_speakerEarLevel = round(Number(item.data_speakerEarLevel) * ratio);
     }
 
-    if ('data_trapNarrowWidth' in item && !isNaN(item.data_trapNarrowWidth)) {
-        item.data_trapNarrowWidth = round(item.data_trapNarrowWidth * ratio);
+    if ('data_trapNarrowWidth' in item && !isNaN(Number(item.data_trapNarrowWidth))) {
+        item.data_trapNarrowWidth = round(Number(item.data_trapNarrowWidth) * ratio);
     }
 
-    if ('data_chairSpacing' in item && !isNaN(item.data_chairSpacing)) {
-        item.data_chairSpacing = round(item.data_chairSpacing * ratio);
+    if ('data_chairSpacing' in item && !isNaN(Number(item.data_chairSpacing))) {
+        item.data_chairSpacing = round(Number(item.data_chairSpacing) * ratio);
     }
 
     /* Spacing rounds to 2dp above but height converted at full precision, so the derived count could fall a whole chair short (6 rendered as 5, and switching back never restored it). Rebuilding height from the captured count keeps the row flush and the count fixed. */
@@ -349,20 +365,21 @@ function convertItemUnitBasedOnRatio(item, ratio) {
     window.VRC.util.itemMeasurements.scale(item, ratio, { coerce: true, round });
 
     if ('tblRectRadiusRight' in item) {
-        item.tblRectRadiusRight = round(item.tblRectRadiusRight * ratio);
+        item.tblRectRadiusRight = round(Number(item.tblRectRadiusRight) * ratio);
     }
 
     if ('tblRectRadius' in item) {
-        item.tblRectRadius = round(item.tblRectRadius * ratio);
+        item.tblRectRadius = round(Number(item.tblRectRadius) * ratio);
     }
 
-    if ('points' in item && item.points) {
-        item.points.forEach((point, index) => {
-            item.points[index] = round(point * ratio);
+    if (Array.isArray(item.points)) {
+        const points: unknown[] = item.points;
+        points.forEach((point, index) => {
+            points[index] = round(Number(point) * ratio);
         });
     }
 
-    return item;
+    return source;
 
 }
 
@@ -370,9 +387,9 @@ function updateButtonRoomDimensions() {
     zoomInOut('reset');
     update();
 
-    document.getElementById("updateButtonId").disabled = true;
+    document.querySelector<HTMLButtonElement>('#updateButtonId')!.disabled = true;
     setTimeout(() => {
-        document.getElementById("updateButtonId").disabled = false;
+        document.querySelector<HTMLButtonElement>('#updateButtonId')!.disabled = false;
     }, 750)
 }
 
@@ -380,53 +397,53 @@ function updateButtonRoomDimensions() {
 function populateRoomTabFromActiveRoomPart() {
     /* Room notes + software are per-room for BOTH part types (boxRoomPart and polyRoom). */
     if (isRoomSubMode() && activeRoomPartItem) {
-        const notesEl = document.getElementById('roomNotes');
-        if (notesEl) notesEl.value = activeRoomPartItem.data_roomNotes || '';
+        const notesEl = document.querySelector<HTMLTextAreaElement>('#roomNotes');
+        if (notesEl) notesEl.value = String(activeRoomPartItem.data_roomNotes || '');
 
-        const swEl = document.getElementById('drpSoftware');
+        const swEl = document.querySelector<HTMLSelectElement>('#drpSoftware');
         if (swEl) {
             swEl.disabled = false;
             /* No per-room value yet: show the inherited floor default. */
-            swEl.value = activeRoomPartItem.data_software || roomObj.software || 'select';
+            swEl.value = String(activeRoomPartItem.data_software || roomObj.software || 'select');
         }
 
-        const heightEl = document.getElementById('roomHeight');
+        const heightEl = document.querySelector<HTMLInputElement>('#roomHeight');
         if (heightEl) {
             heightEl.disabled = false;
             if (activeRoomPartItem.data_roomHeight) {
                 /* Explicit per-room override: show it as a real value. */
-                heightEl.value = round(activeRoomPartItem.data_roomHeight);
+                heightEl.value = String(round(Number(activeRoomPartItem.data_roomHeight)));
                 heightEl.placeholder = '';
             } else {
                 /* Inherited from the floor: show the floor height as a grey placeholder, not a real value. */
                 heightEl.value = '';
-                heightEl.placeholder = roomObj.room.roomHeight ? String(round(roomObj.room.roomHeight)) : '';
+                heightEl.placeholder = roomObj.room.roomHeight ? String(round(Number(roomObj.room.roomHeight))) : '';
             }
         }
 
         /* Room name is editable PER ROOM for both part types; the size inputs stay disabled. */
-        const nameEl = document.getElementById('roomName');
+        const nameEl = document.querySelector<HTMLInputElement>('#roomName');
         if (nameEl) {
-            nameEl.value = activeRoomPartItem.data_labelField || '';
+            nameEl.value = String(activeRoomPartItem.data_labelField || '');
             nameEl.disabled = false;
         }
     }
 
-    if (!isZoomedIntoBoxRoomPart()) {
+    if (!activeRoomPartItem || !isZoomedIntoBoxRoomPart()) {
         return;
     }
 
     const item = activeRoomPartItem;
 
-    const widthEl = document.getElementById('roomWidth');
-    if (widthEl && item.width) widthEl.value = round(item.width);
+    const widthEl = document.querySelector<HTMLInputElement>('#roomWidth');
+    if (widthEl && item.width) widthEl.value = String(round(Number(item.width)));
 
-    const lengthEl = document.getElementById('roomLength');
-    if (lengthEl && item.height) lengthEl.value = round(item.height);
+    const lengthEl = document.querySelector<HTMLInputElement>('#roomLength');
+    if (lengthEl && item.height) lengthEl.value = String(round(Number(item.height)));
 }
 
 /* Zoomed-in Room tab name edits write the Room Part's label (either part type), not the floor name. */
-function setActiveRoomPartLabel(text) {
+function setActiveRoomPartLabel(text: string) {
     if (!isRoomSubMode() || !activeRoomPartItem) return;
     activeRoomPartItem.data_labelField = text;
     const node = stage.findOne('#' + activeRoomPartItem.id);
@@ -434,7 +451,7 @@ function setActiveRoomPartLabel(text) {
 }
 
 /* Zoomed-in "Room notes" edits write the Room Part's data_roomNotes (either part type). */
-function setActiveRoomPartNotes(text) {
+function setActiveRoomPartNotes(text: string) {
     if (!isRoomSubMode() || !activeRoomPartItem) return;
     const cleaned = DOMPurify.sanitize(text).trim();
     if (cleaned) {
@@ -450,12 +467,12 @@ function setActiveRoomPartNotes(text) {
 function updateActiveRoomPartFields() {
     if (!isRoomSubMode() || !activeRoomPartItem) return;
 
-    const nameEl = document.getElementById('roomName');
+    const nameEl = document.querySelector<HTMLInputElement>('#roomName');
     if (nameEl && !nameEl.disabled) {
         setActiveRoomPartLabel(nameEl.value.replace(/^[\s_]+|[\s_]+$/g, ''));
     }
 
-    const notesEl = document.getElementById('roomNotes');
+    const notesEl = document.querySelector<HTMLTextAreaElement>('#roomNotes');
     if (notesEl) setActiveRoomPartNotes(notesEl.value);
 
     updateRoomDetails(); /* per-room software write + canvasToJson (undo snapshot / share link) */
@@ -469,13 +486,14 @@ function roomPartLockedSettingClick() {
 }
 
 function drpVideoDeviceChange(firstRun = false) {
-    let drpVideoDevice = document.getElementById('drpVideoDevice');
+    let drpVideoDevice = document.querySelector<HTMLSelectElement>('#drpVideoDevice')!;
     let drpVideoDeviceValue = drpVideoDevice.value;
 
     if (drpVideoDeviceValue === 'autoselect') {
-        let roomLength = Number(document.getElementById('roomLength').value);
+        let roomLength = Number(document.querySelector<HTMLInputElement>('#roomLength')!.value);
 
-        unit = document.getElementById('drpMetersFeet').value;
+        const selectedUnit = document.querySelector<HTMLSelectElement>('#drpMetersFeet')!.value;
+        if (selectedUnit === 'feet' || selectedUnit === 'meters') unit = selectedUnit;
 
         if (unit === 'feet') {
             roomLength = roomLength / 3.35;
@@ -496,10 +514,10 @@ function drpVideoDeviceChange(firstRun = false) {
     videoDevices.forEach((device) => {
         if (device.id === drpVideoDevice.value) {
 
-            document.getElementById('wideFOV').value = device.wideHorizontalFOV;
-            document.getElementById('teleFOV').value = device.teleHorizontalFOV;
-            document.getElementById('onePersonZoom').value = device.onePersonZoom;
-            document.getElementById('twoPersonZoom').value = device.twoPersonZoom;
+            document.querySelector<HTMLInputElement>('#wideFOV')!.value = String(device.wideHorizontalFOV);
+            document.querySelector<HTMLInputElement>('#teleFOV')!.value = String(device.teleHorizontalFOV);
+            document.querySelector<HTMLInputElement>('#onePersonZoom')!.value = String(device.onePersonZoom);
+            document.querySelector<HTMLInputElement>('#twoPersonZoom')!.value = String(device.twoPersonZoom);
         }
     })
 
@@ -509,8 +527,8 @@ function drpVideoDeviceChange(firstRun = false) {
 
 }
 
-function defaultUnitChange(e) {
-    if (e.srcElement.checked) {
+function defaultUnitChange(e: Event) {
+    if (e.target instanceof HTMLInputElement && e.target.checked) {
         setItemForLocalStorage('useDefaultUnitCheckBox', 'true');
     } else {
         setItemForLocalStorage('useDefaultUnitCheckBox', 'false');
@@ -518,8 +536,8 @@ function defaultUnitChange(e) {
     saveToUndoArray();
 }
 
-function showDisplayCoverage4x(e) {
-    if (e.srcElement.checked) {
+function showDisplayCoverage4x(e: Event) {
+    if (e.target instanceof HTMLInputElement && e.target.checked) {
         setItemForLocalStorage('showDisplayCoverage4x', 'true');
     } else {
         setItemForLocalStorage('showDisplayCoverage4x', 'false');
@@ -528,7 +546,7 @@ function showDisplayCoverage4x(e) {
     let displayCoverage4xs = displayDistanceCoverage.find('.displayCoverage4x');
 
     displayCoverage4xs.forEach(displayCoverage => {
-        if (e.srcElement.checked) {
+        if (e.target instanceof HTMLInputElement && e.target.checked) {
             displayCoverage.show();
         } else {
             displayCoverage.hide();
@@ -537,8 +555,8 @@ function showDisplayCoverage4x(e) {
 
 }
 
-function showTiltSlant(e) {
-    if (e.srcElement.checked) {
+function showTiltSlant(e: Event) {
+    if (e.target instanceof HTMLInputElement && e.target.checked) {
         setItemForLocalStorage('showTiltSlant', 'true');
     } else {
         setItemForLocalStorage('showTiltSlant', 'false');
@@ -547,8 +565,8 @@ function showTiltSlant(e) {
     updateFormatDetailsUpdate();
 }
 
-function convertDefaultWallsOff(e) {
-    if (e.srcElement.checked) {
+function convertDefaultWallsOff(e: Event) {
+    if (e.target instanceof HTMLInputElement && e.target.checked) {
         setItemForLocalStorage('convertDefaultWallsOff', 'true');
     } else {
         setItemForLocalStorage('convertDefaultWallsOff', 'false');
@@ -557,41 +575,41 @@ function convertDefaultWallsOff(e) {
 
 function updateRemoveDefaultWallsCheckBox() {
     const ws = activeDefaultWallsWorkspace();
-    document.getElementById('removeDefaultWallsCheckBox').checked = ws.removeDefaultWalls;
-    document.getElementById('removeDefaultWallsCheckBox2').checked = ws.removeDefaultWalls;
-    document.getElementById('removeDefaultWallsCheckBox3').checked = ws.removeDefaultWalls;
+    document.querySelector<HTMLInputElement>('#removeDefaultWallsCheckBox')!.checked = Boolean(ws.removeDefaultWalls);
+    document.querySelector<HTMLInputElement>('#removeDefaultWallsCheckBox2')!.checked = Boolean(ws.removeDefaultWalls);
+    document.querySelector<HTMLInputElement>('#removeDefaultWallsCheckBox3')!.checked = Boolean(ws.removeDefaultWalls);
 
-    document.getElementById('addCeilingCheckBox').checked = roomObj.workspace.addCeiling;
+    document.querySelector<HTMLInputElement>('#addCeilingCheckBox')!.checked = Boolean(currentCanvasRoomState().workspace.addCeiling);
 
     /* save until next year
 
     if (roomObj.workspace.theme === 'christmas') {
-        document.getElementById('changeThemeCheckBox').checked = true;
+        document.querySelector<HTMLInputElement>('#changeThemeCheckBox')!.checked = true;
     } else {
-        document.getElementById('changeThemeCheckBox').checked = false;
+        document.querySelector<HTMLInputElement>('#changeThemeCheckBox')!.checked = false;
     }
 
     */
 
     if (ws.removeDefaultWalls === false) {
-        document.getElementById('addCeilingCheckBox').checked = true;
+        document.querySelector<HTMLInputElement>('#addCeilingCheckBox')!.checked = true;
 
-        document.getElementById('addCeilingDiv').style.display = 'none';
-        document.getElementById('addCeilingAutoDiv').style.display = '';
-        document.getElementById('defaultWallSettings').style.display = "";
+        document.getElementById('addCeilingDiv')!.style.display = 'none';
+        document.getElementById('addCeilingAutoDiv')!.style.display = '';
+        document.getElementById('defaultWallSettings')!.style.display = "";
 
     } else {
-        document.getElementById('addCeilingCheckBox').disabled = false;
-        document.getElementById('defaultWallSettings').style.display = "none";
-        document.getElementById('addCeilingDiv').style.display = '';
-        document.getElementById('addCeilingAutoDiv').style.display = 'none';
+        document.querySelector<HTMLInputElement>('#addCeilingCheckBox')!.disabled = false;
+        document.getElementById('defaultWallSettings')!.style.display = "none";
+        document.getElementById('addCeilingDiv')!.style.display = '';
+        document.getElementById('addCeilingAutoDiv')!.style.display = 'none';
     }
 
 }
 
-function removeDefaultWallsChange(e) {
+function removeDefaultWallsChange(e: Event) {
     const ws = activeDefaultWallsWorkspace();
-    if (e.srcElement.checked) {
+    if (e.target instanceof HTMLInputElement && e.target.checked) {
         ws.removeDefaultWalls = true;
     } else {
         ws.removeDefaultWalls = false;
@@ -605,7 +623,7 @@ function removeDefaultWallsChange(e) {
 
 }
 
-function btnWallSelected(wallSelected) {
+function btnWallSelected(wallSelected: DefaultWallName) {
 
     currentDefaultWall = wallSelected;
 
@@ -613,17 +631,17 @@ function btnWallSelected(wallSelected) {
 
 }
 
-function updateBtnWallUpateMenu(wallSelected) {
-    ['leftwall', 'rightwall', 'videowall', 'backwall'].forEach(wall => {
-        document.getElementById(wall).setAttribute('aria-pressed', String(wall === wallSelected));
+function updateBtnWallUpateMenu(wallSelected: DefaultWallName) {
+    defaultWallNames.forEach(wall => {
+        document.getElementById(wall)!.setAttribute('aria-pressed', String(wall === wallSelected));
     });
 }
 
 function updateDefaultWallsMenuAndCanvas() {
 
     let wall = currentDefaultWall;
-    let wallType = document.getElementById('drpWallType').value;
-    let accousticTreatment = document.getElementById('acousticTreatment').checked;
+    let wallType = document.querySelector<HTMLSelectElement>('#drpWallType')!.value;
+    let accousticTreatment = document.querySelector<HTMLInputElement>('#acousticTreatment')!.checked;
     let surfaces = activeDefaultWallsSurfaces();
 
     surfaces[wall].type = wallType;
@@ -647,23 +665,21 @@ function updateDefaultWallsMenuAndCanvas() {
 }
 
 /* roomSurfaces = leftwall, rightwall, videowall or backwall */
-function updateDefaultWallsMenu(event) {
+function updateDefaultWallsMenu(event: Event | DefaultWallName) {
 
     let wall;
     let rotateSelectionDiv = 0;
-    let doorSelectionDiv = document.getElementById('doorSelectionDiv');
-    let doorNoneDiv = document.getElementById('doorNone');
-    if (typeof event === 'string') {
-        wall = event;
-    }
-    else {
-        wall = event.target.value;
-    }
+    let doorSelectionDiv = document.getElementById('doorSelectionDiv')!;
+    let doorNoneDiv = document.getElementById('doorNone')!;
+    const selection = typeof event === 'string' ? event
+        : event.target instanceof HTMLSelectElement ? event.target.value : undefined;
+    wall = defaultWallNames.find(name => name === selection);
+    if (!wall) return;
 
     currentDefaultWall = wall;
     let surfaces = activeDefaultWallsSurfaces();
-    document.getElementById('drpWallType').value = surfaces[wall].type;
-    document.getElementById('acousticTreatment').checked = surfaces[wall].acousticTreatment;
+    document.querySelector<HTMLSelectElement>('#drpWallType')!.value = String(surfaces[wall].type);
+    document.querySelector<HTMLInputElement>('#acousticTreatment')!.checked = Boolean(surfaces[wall].acousticTreatment);
 
     if (wall === 'backwall') {
         rotateSelectionDiv = 0;
@@ -681,14 +697,14 @@ function updateDefaultWallsMenu(event) {
 
     if (isZoomedIntoBoxRoomPart()) {
         /* Per-room walls have no door option — hidden entirely. */
-        document.getElementById('pickDoorSelection').style.display = 'none';
-        document.getElementById('noDoorSelectionDiv').style.display = 'none';
+        document.getElementById('pickDoorSelection')!.style.display = 'none';
+        document.getElementById('noDoorSelectionDiv')!.style.display = 'none';
     } else if (surfaces[wall].type === 'window') {
-        document.getElementById('pickDoorSelection').style.display = 'none';
-        document.getElementById('noDoorSelectionDiv').style.display = '';
+        document.getElementById('pickDoorSelection')!.style.display = 'none';
+        document.getElementById('noDoorSelectionDiv')!.style.display = '';
     } else {
-        document.getElementById('pickDoorSelection').style.display = '';
-        document.getElementById('noDoorSelectionDiv').style.display = 'none';
+        document.getElementById('pickDoorSelection')!.style.display = '';
+        document.getElementById('noDoorSelectionDiv')!.style.display = 'none';
     }
 
 
@@ -701,7 +717,7 @@ function updateDefaultWallsMenu(event) {
 
 }
 
-function doorSelected(door) {
+function doorSelected(door: string) {
     let surfaces = activeDefaultWallsSurfaces();
     if (door === 'none') {
         delete surfaces[currentDefaultWall].door;
@@ -713,32 +729,32 @@ function doorSelected(door) {
 
 }
 
-function showSelectedWallDoorMenu(doorLocation) {
+function showSelectedWallDoorMenu(doorLocation: string) {
 
 
     ['leftDoor', 'rightDoor', 'centerDoor'].forEach(door => {
 
         let location = door.replace('Door', '');
         if (location === doorLocation) {
-            document.getElementById(door).classList.add('doorSelected');
+            document.getElementById(door)!.classList.add('doorSelected');
 
         } else {
-            document.getElementById(door).classList.remove('doorSelected');
+            document.getElementById(door)!.classList.remove('doorSelected');
         }
 
     })
 
     if (doorLocation === 'none') {
-        document.getElementById('doorNone').classList.add('noDoorSelected');
+        document.getElementById('doorNone')!.classList.add('noDoorSelected');
     }
     else {
-        document.getElementById('doorNone').classList.remove('noDoorSelected');
+        document.getElementById('doorNone')!.classList.remove('noDoorSelected');
     }
 
 
 }
 
-function updateDefaultWallTypeOnCanvas(defaultWallName) {
+function updateDefaultWallTypeOnCanvas(defaultWallName: DefaultWallName) {
     let defaultWall = stage.findOne('.' + defaultWallName);
 
 
@@ -748,7 +764,7 @@ function updateDefaultWallTypeOnCanvas(defaultWallName) {
     }
 
 
-    let type = activeDefaultWallsSurfaces()[defaultWall.name()].type;
+    let type = activeDefaultWallsSurfaces()[defaultWallName].type;
 
     if (type === 'regular') {
         defaultWall.fillPatternImage(null);
@@ -768,18 +784,16 @@ function insertDefaultDoorsOnCanvas() {
     /* first delete all existing doors, then create */
 
     /* Room sub-mode uses the active room's bounding box (see drawOutsideWall). */
-    let roomWidth = activeRoomWidth;
-    let roomLength = activeRoomLength;
+    let roomWidth = Number(activeRoomWidth);
+    let roomLength = Number(activeRoomLength);
 
-    let imageOffset;
     let leftRightOffset = 1.47 * scale;
 
-    let doorWidth = allDeviceTypes['doorLeft'].width / 1000 * scale;
-    let doorDepth = allDeviceTypes['doorLeft'].depth / 1000 * scale;
+    let doorWidth = Number(allDeviceTypes['doorLeft'].width) / 1000 * scale;
+    let doorDepth = Number(allDeviceTypes['doorLeft'].depth) / 1000 * scale;
     let wallWidth = 0.11 * scale;
 
     if (roomObj.unit === 'meters') {
-        imageOffset = imageOffset / 3.28084;
         leftRightOffset = leftRightOffset / 3.28084;
     } else {
         doorWidth = doorWidth * 3.28084;
@@ -787,7 +801,7 @@ function insertDefaultDoorsOnCanvas() {
         wallWidth = wallWidth * 3.28084;
     }
 
-    imageOffset = doorDepth;
+    const imageOffset = doorDepth;
 
     let groupOuterWall = stage.findOne('#groupOuterWall');
 
@@ -800,10 +814,10 @@ function insertDefaultDoorsOnCanvas() {
         existingDoors[i].destroy();
     }
 
-    ['leftwall', 'rightwall', 'videowall', 'backwall'].forEach(wallType => {
+    defaultWallNames.forEach(wallType => {
         let doorRightImg = 'doorRight-top.png';
         let doorLeftImg = 'doorLeft-top.png';
-        let x, y;
+        let x: number | undefined, y: number | undefined;
 
         let img = doorRightImg;
 
@@ -896,7 +910,7 @@ function insertDefaultDoorsOnCanvas() {
                     listening: false,
                 });
 
-                groupOuterWall.add(doorShape);
+                if (typeof groupOuterWall?.add === 'function') groupOuterWall.add(doorShape);
             });
 
 
@@ -913,28 +927,28 @@ function insertDefaultDoorsOnCanvas() {
 }
 
 // addCeilingChange
-function addCeilingChange(e) {
-    if (e.srcElement.checked) {
-        roomObj.workspace.addCeiling = true;
+function addCeilingChange(e: Event) {
+    if (e.target instanceof HTMLInputElement && e.target.checked) {
+        currentCanvasRoomState().workspace.addCeiling = true;
     } else {
-        roomObj.workspace.addCeiling = false;
+        currentCanvasRoomState().workspace.addCeiling = false;
     }
     saveToUndoArray();
 }
 
-function changeTheme(e) {
-    if (e.srcElement.checked) {
-        roomObj.workspace.theme = 'christmas';
+function changeTheme(e: Event) {
+    if (e.target instanceof HTMLInputElement && e.target.checked) {
+        currentCanvasRoomState().workspace.theme = 'christmas';
     } else {
-        roomObj.workspace.theme = 'standard';
+        currentCanvasRoomState().workspace.theme = 'standard';
     }
     saveToUndoArray();
 }
 
 function updateRoomDetails() {
-    let roomHeight = document.getElementById('roomHeight').value;
-    let authorVersion = DOMPurify.sanitize(document.getElementById('authorVersion').value).trim();
-    let drpSoftware = document.getElementById('drpSoftware').value;
+    let roomHeight = document.querySelector<HTMLInputElement>('#roomHeight')!.value;
+    let authorVersion = DOMPurify.sanitize(document.querySelector<HTMLInputElement>('#authorVersion')!.value).trim();
+    let drpSoftware = document.querySelector<HTMLSelectElement>('#drpSoftware')!.value;
 
     if (isActiveRoomPart && activeRoomPartItem) {
         /* Height is per-room while zoomed in; blank (or matching the floor default) inherits roomObj.room.roomHeight. */
@@ -947,7 +961,7 @@ function updateRoomDetails() {
             delete activeRoomPartItem.data_roomHeight;
             if (partNodeH) partNodeH.data_roomHeight = null;
         }
-    } else if (roomHeight != 0 || roomHeight != '') {
+    } else if (roomHeight !== '') {
         roomObj.room.roomHeight = Number(roomHeight);
         defaultWallHeight = roomObj.room.roomHeight;
     }

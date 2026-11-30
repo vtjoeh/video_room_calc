@@ -996,6 +996,8 @@ are siblings of the body. The CSS uses a single primary colour
 variable (`--active: #0352a6`) and four responsive breakpoints
 (900 / 783 / 650 / 405 px).
 
+The Room tab controls are owned by `src/js/ui/roomSettings.ts`.
+
 Sidebar tab structure (2026-07 redesign): the **Room** tab owns the
 room-level sub-tabs — Room Setup (`#RoomSetup`), Default Walls
 (`#DefaultWalls`), Background (`#BackgroundImage`), Settings
