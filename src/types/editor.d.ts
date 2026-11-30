@@ -257,6 +257,14 @@ interface VrcNamespace {
         shareableUrlState?: VrcShareableUrlStateApi;
         shareableUrlValues?: VrcShareableUrlValuesApi;
         workspaceDesignerRoomMetadata?: WorkspaceDesignerRoomMetadataApi;
+        workspaceDesignerImport?: {
+            convertDocument(document: unknown, sourceRoom: CanvasSyncRoomState, context: WorkspaceDesignerImportContext): WorkspaceDesignerImportedRoom;
+            convertItem(item: WorkspaceDesignerIncomingObject, deviceId: string, sourceRoom: CanvasSyncRoomState, workspace: WorkspaceDesignerIncomingRoom, context: WorkspaceDesignerImportContext): WorkspaceDesignerItemImportResult | undefined;
+            resolveImportedGroupIds(room: RoomObject, vrcData?: Record<string, unknown>): void;
+            groupsFromWorkspaceDesigner(room: RoomObject, ensureGroups: (room: RoomObject) => void): void;
+            wdMeetingPlatformToSoftware(platform: unknown): string;
+            resolveImportLayerName(layerName: unknown, room: RoomObject, helper: WorkspaceDesignerImportContext['layers']): string;
+        };
         workspaceDesignerExport?: {
             encodeTextItem(item: WorkspaceDesignerPrimitiveItem, context: WorkspaceDesignerPrimitiveContext): WorkspaceDesignerPrimitive;
             encodeDisplayItem(item: WorkspaceDesignerPrimitiveItem, context: WorkspaceDesignerDisplayContext): WorkspaceDesignerPrimitive;

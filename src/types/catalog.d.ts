@@ -20,6 +20,7 @@ interface CatalogDefinition {
     diagonalInches?: number;
     mounts?: Array<string | Record<string, unknown>>;
     colors?: InventoryColorOption[] | null;
+    roles?: Record<string, unknown>[];
     parentGroup?: CatalogCategory;
     type?: string;
     cameraParent?: string;

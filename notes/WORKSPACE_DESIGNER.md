@@ -9,7 +9,8 @@ the always-applied workspace rules. Open it on demand when working on
 WD export/import code or debugging a round-trip.
 
 WD import mapping and staged room construction live in
-`js/io/workspaceDesignerImport.js`. `importWorkspaceDesignerFile()` in
+`src/js/io/workspaceDesignerImport.ts`. The converter validates the incoming
+JSON and keeps unrecognized object attributes for export. `importWorkspaceDesignerFile()` in
 `js/io/workspaceDesignerBridge.js` owns the import workflow: it resets and prepares live room
 state, applies the returned draft and UI flags, restores the previous unit,
 and redraws. The export workflow lives in
@@ -586,7 +587,7 @@ and the import branches are gated on `deviceType.colors` vs
 ## Box vs. Stage Floor Disambiguation
 
 Both `workspaceKey.box` and `workspaceKey.stageFloor` map to WD
-`objectType: 'box'`, so the import scoring loop (`js/io/workspaceDesignerImport.js`
+`objectType: 'box'`, so the import scoring loop (`src/js/io/workspaceDesignerImport.ts`
 around line 28412) gives both candidates the same +200 from the
 `objectType` match. The tie is broken by `workspaceKey.stageFloor`'s
 `idRegex` field, which adds another +100 when the WD item's id
@@ -621,7 +622,7 @@ VRC-emitted prefix is stripped.
 |---------|----------|
 | Export — `stageFloor~` prefix add | `(wdBuckets.stageFloors \|\| []).forEach()` in `exportRoomObjToWorkspace()` — `wdBuckets` is the one-shot result of `VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)` populated at the top of the function (see `js/io/workspaceDesignerRoomExport.js`) |
 | Import — scoring regex | `workspaceKey.stageFloor.idRegex` in `src/js/items/workspaceKey.ts` (`'(^stage$)|(^step-)|(^stageFloor~)'`) |
-| Import — prefix strip | `workspaceDesignerImport.convertItem()` in `js/io/workspaceDesignerImport.js`, just after the `item.id = wdItem.id.replace(...)` sanitisation |
+| Import — prefix strip | `workspaceDesignerImport.convertItem()` in `src/js/io/workspaceDesignerImport.ts`, just after the `item.id = wdItem.id.replace(...)` sanitisation |
 
 ---
 

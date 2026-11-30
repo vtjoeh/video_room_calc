@@ -1,14 +1,138 @@
+interface WorkspaceDesignerImportContext {
+    catalogs: {
+        deviceTypes: Record<string, CatalogDefinition>;
+        workspaceKey: Record<string, WorkspaceDesignerKeyDefinition>;
+        certifiedDisplays: CertifiedDisplayDefinition[];
+    };
+    geometry: {
+        isCeilingHungItem(deviceId: string): boolean;
+        round(value: number): number;
+        normalizeDegree(value: number): number;
+        findUpperLeftXY(item: GeometryPoint & { width: number; height: number; rotation: number }): GeometryPoint;
+        findNewTransformationCoordinate(item: GeometryPoint & { rotation: number }, offsetX: number, offsetY: number): GeometryPoint;
+    };
+    display: { height21_9: number; height: number; diagonalInches: number };
+    color: { normalizeToHex(value: unknown): string | null };
+    room: { roomHeight: LooseMeasurement; convertDefaultWallsOff: boolean };
+    layers: {
+        getDefaultLayers(): VrcLayerRecord[];
+        ensureDefaultLayers(layers: VrcLayerRecord[]): void;
+    };
+    helpers: {
+        areObjectsEqual(left: unknown, right: unknown): boolean;
+        deletePossibleRoomKitEqxDisplays(room: RoomObject): void;
+        ensureGroups(room: RoomObject): void;
+        ensureCustomItems(room: RoomObject): void;
+        ensureCustomItemBaseIds(room: RoomObject): void;
+        isValidBackgroundImageDataUrl(value: unknown): value is string;
+        sanitizeSvgDataUrl(value: string): string;
+    };
+}
+
+interface WorkspaceDesignerIncomingObject extends Record<string, unknown> {
+    id: string;
+}
+
+interface WorkspaceDesignerIncomingRoom {
+    customObjects: WorkspaceDesignerIncomingObject[];
+    title: unknown;
+    roomId: unknown;
+    meetingPlatform: unknown;
+    roomShape?: Record<string, unknown>;
+    vrcData?: Record<string, unknown>;
+}
+
+interface WorkspaceDesignerImportedRoom {
+    roomObj: CanvasSyncRoomState;
+    unknownObjects: WorkspaceDesignerIncomingObject[];
+    warnings: string[];
+    ui: { removeDefaultWalls: boolean; addCeiling: boolean };
+    showDualRoomVisionNotice: boolean;
+}
+
+type WorkspaceDesignerItemImportResult = { item: WorkspaceDesignerImportedItem; removeDefaultWalls?: undefined }
+    | { removeDefaultWalls: false; item?: undefined };
+
+interface WorkspaceDesignerImportedItem extends PlacedItemRecord {
+    data_deviceid: string;
+    data_labelField?: string;
+    data_groupId?: string;
+    data_customItemId?: string;
+    data_mount?: { index: number; value: string };
+}
+
 window.VRC = window.VRC || {};
 window.VRC.io = window.VRC.io || {};
 
 window.VRC.io.workspaceDesignerImport = (function () {
-    function resolveImportedGroupIds(roomObj2, vrcData) {
+    function readRecord(value: unknown): Record<string, unknown> | undefined {
+        return typeof value === 'object' && value !== null && !Array.isArray(value)
+            ? value as Record<string, unknown> : undefined;
+    }
+
+    function readRecords(value: unknown): Record<string, unknown>[] {
+        if (!Array.isArray(value)) return [];
+        return value.map(readRecord).filter(record => record !== undefined);
+    }
+
+    function isIncomingObject(record: Record<string, unknown>): record is WorkspaceDesignerIncomingObject {
+        return typeof record.id === 'string';
+    }
+
+    function isRoomSurfaceId(value: unknown): value is keyof CanvasSyncRoomState['roomSurfaces'] {
+        return value === 'leftwall' || value === 'rightwall' || value === 'videowall' || value === 'backwall';
+    }
+
+    function readSurface(record: Record<string, unknown>): CanvasRoomSurfaceWall {
+        const surface: CanvasRoomSurfaceWall = {};
+        if (typeof record.type === 'string') surface.type = record.type;
+        if (typeof record.acousticTreatment === 'boolean') surface.acousticTreatment = record.acousticTreatment;
+        if (typeof record.door === 'string') surface.door = record.door;
+        return surface;
+    }
+
+    function readRoom(value: unknown): WorkspaceDesignerIncomingRoom {
+        const record = readRecord(value);
+        if (!record || !Array.isArray(record.customObjects)) {
+            throw new Error('Workspace Designer document is missing its custom objects list.');
+        }
+        return {
+            customObjects: readRecords(record.customObjects).filter(isIncomingObject),
+            title: record.title,
+            roomId: record.roomId,
+            meetingPlatform: record.meetingPlatform,
+            roomShape: readRecord(record.roomShape),
+            vrcData: readRecord(readRecord(record.data)?.vrc),
+        };
+    }
+
+    function readVector(value: unknown): unknown[] {
+        return Array.isArray(value) ? value : [];
+    }
+
+    function assignRoomBackground(room: RoomObject, value: unknown): void {
+        const record = readRecord(value);
+        if (!record) return;
+        room.backgroundImage = {
+            ...record,
+            x: readMeasurement(record.x),
+            y: readMeasurement(record.y),
+            width: readMeasurement(record.width),
+            height: readMeasurement(record.height),
+        };
+    }
+
+    function readMeasurement(value: unknown): LooseMeasurement {
+        return typeof value === 'number' || typeof value === 'string' || value == null ? value : undefined;
+    }
+
+    function resolveImportedGroupIds(roomObj2: RoomObject, vrcData?: Record<string, unknown>) {
         if (!Array.isArray(roomObj2.items)) return;
-        const vrcGroups = (vrcData && Array.isArray(vrcData.groups)) ? vrcData.groups : [];
-        const vrcCustomItems = (vrcData && Array.isArray(vrcData.customItems)) ? vrcData.customItems : [];
+        const vrcGroups = readRecords(vrcData?.groups);
+        const vrcCustomItems = readRecords(vrcData?.customItems);
         const groupIds = new Set(vrcGroups.filter(g => g && g.groupid).map(g => g.groupid));
         const customItemIds = new Set(vrcCustomItems.filter(c => c && c.customitemid).map(c => c.customitemid));
-        const byId = new Map();
+        const byId = new Map<string, PlacedItemRecord>();
         roomObj2.items.forEach(it => {
             byId.set(it.id, it);
             if (!it.data_groupId || groupIds.has(it.data_groupId) || !customItemIds.has(it.data_groupId)) return;
@@ -18,21 +142,21 @@ window.VRC.io.workspaceDesignerImport = (function () {
         vrcCustomItems.forEach(c => {
             if (!c || !c.customitemid || !Array.isArray(c.customItemMembers)) return;
             c.customItemMembers.forEach(id => {
-                const it = byId.get(id);
-                if (it && !it.data_customItemId) it.data_customItemId = c.customitemid;
+                const it = typeof id === 'string' ? byId.get(id) : undefined;
+                if (it && !it.data_customItemId && typeof c.customitemid === 'string') it.data_customItemId = c.customitemid;
             });
         });
     }
 
-    function groupsFromWorkspaceDesigner(roomObj2, ensureGroups) {
+    function groupsFromWorkspaceDesigner(roomObj2: RoomObject, ensureGroups: WorkspaceDesignerImportContext['helpers']['ensureGroups']) {
         if (!Array.isArray(roomObj2.items)) return;
         ensureGroups(roomObj2);
-        const known = new Set(roomObj2.groups.map(g => g.groupid));
-        const found = new Map();
+        const known = new Set((roomObj2.groups ?? []).map(g => g.groupid));
+        const found = new Map<string, PlacedItemRecord[]>();
         roomObj2.items.forEach(it => {
-            if (!it.data_groupId || known.has(it.data_groupId)) return;
+            if (typeof it.data_groupId !== 'string' || !it.data_groupId || known.has(it.data_groupId)) return;
             if (!found.has(it.data_groupId)) found.set(it.data_groupId, []);
-            found.get(it.data_groupId).push(it);
+            found.get(it.data_groupId)!.push(it);
         });
         found.forEach((members, groupid) => {
             if (members.length < 2) {
@@ -44,7 +168,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
                 if (layerId === '0') delete m.data_layerId;
                 else m.data_layerId = layerId;
             });
-            roomObj2.groups.push({
+            (roomObj2.groups ??= []).push({
                 groupid: groupid,
                 name: '',
                 data_layerId: layerId,
@@ -54,14 +178,14 @@ window.VRC.io.workspaceDesignerImport = (function () {
         });
     }
 
-    function wdMeetingPlatformToSoftware(platform) {
+    function wdMeetingPlatformToSoftware(platform: unknown) {
         const p = String(platform || '').trim().toLowerCase();
         if (p === 'zoom' || p === 'bolt') return 'zoomRooms';
         if (p === 'webex' || p === 'mtr' || p === 'google') return p;
         return '';
     }
 
-    function resolveImportLayerName(layerName, roomObj2, layerHelpers) {
+    function resolveImportLayerName(layerName: unknown, roomObj2: RoomObject, layerHelpers: WorkspaceDesignerImportContext['layers']) {
         if (!layerName || typeof layerName !== 'string') return '0';
         const trimmed = layerName.trim();
         if (!trimmed) return '0';
@@ -82,11 +206,11 @@ window.VRC.io.workspaceDesignerImport = (function () {
     }
 
     /* Convert a single WD item into the identified VRC data_deviceid and add to roomObj2 (original workspaceObj available for checks). */
-    function convertItem(wdItemIn, data_deviceid, roomObj2, workspaceObj, context) {
+    function convertItem(wdItemIn: WorkspaceDesignerIncomingObject, data_deviceid: string, roomObj2: CanvasSyncRoomState, workspaceObj: WorkspaceDesignerIncomingRoom, context: WorkspaceDesignerImportContext): WorkspaceDesignerItemImportResult | undefined {
         let regexSecondary = /^secondary(_|-).*/i;
 
         if (wdItemIn.objectType === 'line') {
-            wdItemIn.position = wdItemIn.points[0];
+            wdItemIn.position = readVector(wdItemIn.points)[0];
         }
         if (regexSecondary.test(wdItemIn.id)) {
             console.info('Workspace Designer import, ignore secondary item:', data_deviceid, wdItemIn.id)
@@ -103,13 +227,12 @@ window.VRC.io.workspaceDesignerImport = (function () {
             return;
         }
 
-        let wdItem = structuredClone(wdItemIn); /* make a structured clone of the wdItem, delete each object key as processed */
-        let position = wdItem.position;
+        const wdItem: Record<string, unknown> = structuredClone(wdItemIn); /* make a structured clone of the wdItem, delete each object key as processed */
+        const originalPosition = wdItem.position;
         let wdKey = context.catalogs.workspaceKey[data_deviceid];
         let deviceType = context.catalogs.deviceTypes[data_deviceid];
         let family = deviceType.family || 'default'; /* default, resizeItem (tables), wallBox */
-        let item = {};
-        item.id = wdItem.id.replace(/ /g, "_").replace(/#/g, "__"); /* Konva.js and VRC don't like spaces in the ID, replace with _ */
+        const item: WorkspaceDesignerImportedItem = { data_deviceid, id: wdItemIn.id.replace(/ /g, "_").replace(/#/g, "__") }; /* Konva.js and VRC don't like spaces in the ID, replace with _ */
 
         /* Strip the VRC-emitted `stageFloor~` prefix so the item keeps its original UUID (the exporter re-adds it), keeping round-trips stable. Legacy WD ids are untouched. */
         if (data_deviceid === 'stageFloor' && item.id.startsWith('stageFloor~')) {
@@ -209,24 +332,21 @@ window.VRC.io.workspaceDesignerImport = (function () {
         if (data_deviceid.startsWith('ptz')) {
 
             if ('scale' in wdItem) {
-                let scale = wdItem.scale;
+                let scale = readVector(wdItem.scale);
                 if (scale[0] === 1 && scale[1] === 1 && scale[2] === 1) {
-                    item.data_mount = {};
-                    item.data_mount.index = 0;
-                    item.data_mount.value = 'stdMount';
+                    item.data_mount = { index: 0, value: 'stdMount' };
                     delete wdItem.mount;
 
                 }
                 else if (scale[0] === 1 && scale[1] === -1 && scale[2] === 1) {
-                    item.data_mount = {};
-                    item.data_mount.index = 1;
-                    item.data_mount.value = 'flipped';
-                    wdItem.position[1] = wdItem.position[1] - context.catalogs.deviceTypes[item.data_deviceid].height / 1000;
+                    item.data_mount = { index: 1, value: 'flipped' };
+                    const vector = readVector(wdItem.position);
+                    vector[1] = Number(vector[1]) - Number(context.catalogs.deviceTypes[item.data_deviceid].height) / 1000;
+                    wdItem.position = vector;
                     workspaceObj.customObjects.forEach(wkspaceItem => {
                         let secondaryPoleId = "secondary-flippedPoleMount-" + item.id;
                         if (wkspaceItem.id.startsWith("secondary-flippedPoleMount-") && wkspaceItem.id.includes(item.id)) {
-                            item.data_mount.index = 2;
-                            item.data_mount.value = 'flippedPole';
+                            item.data_mount = { index: 2, value: 'flippedPole' };
                         }
                     });
 
@@ -237,19 +357,20 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
         /* process rotation key/value pair */
         if ('rotation' in wdItem) {
+            const rotation = readVector(wdItem.rotation).map(Number);
             let data_slant = 0;
             let data_tilt = 0;
 
             if (family === 'wallBox') {
-                data_slant = (wdItem.rotation[0] * -(180 / Math.PI));
-                item.rotation = (wdItem.rotation[1] * -(180 / Math.PI)) + 90;
-                data_tilt = (wdItem.rotation[2] * (180 / Math.PI));
+                data_slant = (rotation[0] * -(180 / Math.PI));
+                item.rotation = (rotation[1] * -(180 / Math.PI)) + 90;
+                data_tilt = (rotation[2] * (180 / Math.PI));
 
             }
             else {
-                data_tilt = (wdItem.rotation[0] * (180 / Math.PI));
-                item.rotation = (wdItem.rotation[1] * -(180 / Math.PI));
-                data_slant = (wdItem.rotation[2] * (180 / Math.PI));
+                data_tilt = (rotation[0] * (180 / Math.PI));
+                item.rotation = (rotation[1] * -(180 / Math.PI));
+                data_slant = (rotation[2] * (180 / Math.PI));
 
             }
 
@@ -284,19 +405,19 @@ window.VRC.io.workspaceDesignerImport = (function () {
                 /* do nothing with length if unknownObj */
             }
             else if (item.data_deviceid === 'sphere' || item.data_deviceid === 'cylinder' || item.data_deviceid === 'cylinderPole') {
-                item.height = wdItem.radius * 2;
-                item.width = wdItem.radius * 2;
+                item.height = Number(wdItem.radius) * 2;
+                item.width = Number(wdItem.radius) * 2;
 
             }
             else if (item.data_deviceid === 'cone') {
-                item.height = wdItem.radius * 2;
-                item.width = wdItem.radius * 2;
+                item.height = Number(wdItem.radius) * 2;
+                item.width = Number(wdItem.radius) * 2;
                 item.data_radius2 = Number(wdItem.radius2) || 0;
             }
             else if (family === 'wallBox') {
 
-                item.height = wdItem.width || 0.10;
-                item.width = wdItem.length || 0.10;
+                item.height = readMeasurement(wdItem.width) || 0.10;
+                item.width = readMeasurement(wdItem.length) || 0.10;
 
                 if (data_deviceid === 'wallGlass' || data_deviceid === 'wallGlassHeader') {
                     item.width = 0.10;
@@ -304,14 +425,14 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
             }
             else {
-                item.height = wdItem.length || 0.10;
-                item.width = wdItem.width || 0.10;
+                item.height = readMeasurement(wdItem.length) || 0.10;
+                item.width = readMeasurement(wdItem.width) || 0.10;
             }
 
 
             /* set data_vHeight */
             if (item.data_deviceid === 'sphere') {
-                item.data_vHeight = context.geometry.round(wdItem.radius * 2);
+                item.data_vHeight = context.geometry.round(Number(wdItem.radius) * 2);
             }
             else if (item.data_deviceid === 'cylinder' || item.data_deviceid === 'cone') {
                 item.data_vHeight = wdItem.length;
@@ -329,7 +450,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
             }
 
             if (data_deviceid === 'tblTrap' && 'taper' in wdItem) {
-                item.width = wdItem.taper + wdItem.width;
+                item.width = Number(wdItem.taper) + Number(wdItem.width);
                 item.data_trapNarrowWidth = wdItem.width;
                 delete wdItem.taper;
             }
@@ -344,9 +465,10 @@ window.VRC.io.workspaceDesignerImport = (function () {
             delete wdItem.width;
         }
         else if ('scale' in wdItem && !(data_deviceid.startsWith('unknownObj') || data_deviceid === 'pathShape')) {
-            item.height = wdItem.scale[0];
-            item.width = wdItem.scale[2];
-            item.data_vHeight = wdItem.scale[1];
+            const scale = readVector(wdItem.scale);
+            item.height = readMeasurement(scale[0]) ?? undefined;
+            item.width = readMeasurement(scale[2]) ?? undefined;
+            item.data_vHeight = scale[1];
             delete wdItem.scale;
         }
 
@@ -357,34 +479,38 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
         /* process position key/value pair */
         if ('position' in wdItem) {
+            const position = readVector(originalPosition ?? wdItem.position).map(Number);
             let x, y, z;
 
             if (family === 'default' || data_deviceid === 'wdText') { /* default is not tables or walls; wdText carries text-origin position, no center math */
-                x = position[0] + (roomObj2.room.roomWidth) / 2;
-                y = position[2] + (roomObj2.room.roomLength) / 2;
+                x = position[0] + Number(roomObj2.room.roomWidth) / 2;
+                y = position[2] + Number(roomObj2.room.roomLength) / 2;
             } else {
-                let centerX = position[0] + (roomObj2.room.roomWidth) / 2;
-                let centerY = position[2] + (roomObj2.room.roomLength) / 2;
-                let shape = { x: centerX, y: centerY, rotation: item.rotation, height: item.height, width: item.width }
+                let centerX = position[0] + Number(roomObj2.room.roomWidth) / 2;
+                let centerY = position[2] + Number(roomObj2.room.roomLength) / 2;
+                const shape = {
+                    x: centerX, y: centerY, rotation: Number(item.rotation),
+                    height: Number(item.height), width: Number(item.width)
+                };
                 let upperLeftXY = context.geometry.findUpperLeftXY(shape);
                 x = upperLeftXY.x;
                 y = upperLeftXY.y;
             }
 
             if (data_deviceid === 'sphere') {
-                z = position[1] - wdItem.radius;
+                z = position[1] - Number(wdItem.radius);
             }
             else if (data_deviceid === 'cylinder' || data_deviceid === 'cylinderPole' || data_deviceid === 'cone') {
-                z = position[1] - wdItem.length / 2;
+                z = position[1] - Number(wdItem.length) / 2;
                 delete wdItem.length;
             }
             else if (family === 'wallBox') {
-                z = position[1] - (item.data_vHeight / 2);
+                z = position[1] - (Number(item.data_vHeight) / 2);
 
                 /* make a best guess at the ceiling height based on walls that have z <= 0 elevation height */
                 if (roomObj2.workspace.addCeiling === false) {
-                    let candidateHeight = item.data_vHeight + ((z < 0) ? z : 0);
-                    if (candidateHeight > roomObj2.room.roomHeight) {
+                    let candidateHeight = Number(item.data_vHeight) + ((z < 0) ? z : 0);
+                    if (candidateHeight > Number(roomObj2.room.roomHeight)) {
                         roomObj2.room.roomHeight = candidateHeight;
                     }
                 }
@@ -398,11 +524,11 @@ window.VRC.io.workspaceDesignerImport = (function () {
                 let xOffset = 0;
 
 
-                if ('yOffset' in wdKey) yOffset = wdKey.yOffset;
-                if ('xOffset' in wdKey) xOffset = wdKey.xOffset;
+                if ('yOffset' in wdKey) yOffset = Number(wdKey.yOffset);
+                if ('xOffset' in wdKey) xOffset = Number(wdKey.xOffset);
 
 
-                let newXY = context.geometry.findNewTransformationCoordinate({ x: x, y: y, rotation: item.rotation || 0 }, -xOffset, -yOffset);
+                let newXY = context.geometry.findNewTransformationCoordinate({ x: x, y: y, rotation: Number(item.rotation) || 0 }, -xOffset, -yOffset);
 
                 x = newXY.x;
                 y = newXY.y;
@@ -411,7 +537,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
 
             if ('vertOffset' in wdKey) {
-                z = z - wdKey.vertOffset;
+                z = z - Number(wdKey.vertOffset);
             }
 
 
@@ -419,12 +545,12 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
             if (item.data_deviceid === 'display21_9') {
                 let display219Height = context.display.height21_9 / 1000;
-                let displayScale = (wdItem.size || 105) / 105;
+                let displayScale = Number(wdItem.size || 105) / 105;
                 z = z - (display219Height * displayScale) / 2;
             }
             else if (wdItem.objectType === 'screen') {
                 let stdDisplayHeight = context.display.height / 1000;
-                let displayScale = (wdItem.size || 55) / context.display.diagonalInches;
+                let displayScale = Number(wdItem.size || 55) / context.display.diagonalInches;
                 z = z - (stdDisplayHeight * displayScale) / 2;
             }
 
@@ -466,7 +592,8 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
         /* if scale: [1,1,1], remove from label */
         if ('scale' in wdItem) {
-            if (wdItem.scale[0] === 1 && wdItem.scale[1] === 1 && wdItem.scale[2] === 1) {
+            const scale = readVector(wdItem.scale);
+            if (scale[0] === 1 && scale[1] === 1 && scale[2] === 1) {
                 delete wdItem.scale;
             }
         }
@@ -517,9 +644,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
                     let colorObj = Object.keys(colorKey);
                     if (colorObj.length > 0) {
                         if (wdItem.color && wdItem.color === colorObj[0]) {
-                            item.data_color = {};
-                            item.data_color.index = index;
-                            item.data_color.value = colorObj[0];
+                            item.data_color = { index, value: colorObj[0] };
                             delete wdItem.color;
                         }
                     }
@@ -537,7 +662,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
             }
         }
         if (deviceType && deviceType.wdOpacity && 'opacity' in wdItem && wdItem.opacity != null) {
-            const opNum = parseFloat(wdItem.opacity);
+            const opNum = parseFloat(String(wdItem.opacity));
             /* pathShape/cone use the 0.999 "no override" sentinel (export clamps default 1→0.999 to dodge a WD bug that drops color at opacity 1). Snap ≥0.999 back to default so round-trips preserve the implicit "1". */
             const isDefaultSentinel = (
                 (item.data_deviceid === 'pathShape' || item.data_deviceid === 'cone')
@@ -564,9 +689,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
                     let roleObj = Object.keys(roleKey);
                     if (roleObj.length > 0) {
                         if (wdItem.role && wdItem.role === roleObj[0]) {
-                            item.data_role = {};
-                            item.data_role.index = index;
-                            item.data_role.value = roleObj[0];
+                            item.data_role = { index, value: roleObj[0] };
                             delete wdItem.role;
                         }
                     }
@@ -575,12 +698,13 @@ window.VRC.io.workspaceDesignerImport = (function () {
         }
 
         if ('mount' in wdItem) {
-            if (data_deviceid === 'ceilingMicPro') {
-                const vrcMount = {
+            if (data_deviceid === 'ceilingMicPro' && typeof wdItem.mount === 'string') {
+                const mounts: Record<string, string> = {
                     suspended: 'ceilingMount',
                     normal: 'ceilingBracket',
                     recessed: 'dropCeilingGrid'
-                }[wdItem.mount];
+                };
+                const vrcMount = mounts[wdItem.mount];
                 if (vrcMount) wdItem.mount = vrcMount;
             }
             if (deviceType.mounts) {
@@ -588,9 +712,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
                     let mountObj = Object.keys(mountKey);
                     if (mountObj.length > 0) {
                         if (wdItem.mount && wdItem.mount === mountObj[0]) {
-                            item.data_mount = {};
-                            item.data_mount.index = index;
-                            item.data_mount.value = mountObj[0];
+                            item.data_mount = { index, value: mountObj[0] };
                             delete wdItem.mount;
                         }
                     }
@@ -604,7 +726,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
         /* For wdText the `comment` field falls through to the unused-keys merger so it lands INSIDE the JSON blob (the free-text prefix slot is reserved for the rendered glyph, wdItem.text, captured earlier). See CLAUDE.md / notes/WORKSPACE_DESIGNER.md. */
         let comment = '';
-        if (wdItem.comment && data_deviceid !== 'wdText') {
+        if (typeof wdItem.comment === 'string' && wdItem.comment && data_deviceid !== 'wdText') {
             comment = wdItem.comment.trim();
             delete wdItem.comment;
         };
@@ -689,7 +811,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
     }
 
 
-    function appendConvertedItem(wdItem, deviceId, roomObj2, workspaceObj, context) {
+    function appendConvertedItem(wdItem: WorkspaceDesignerIncomingObject, deviceId: string, roomObj2: CanvasSyncRoomState, workspaceObj: WorkspaceDesignerIncomingRoom, context: WorkspaceDesignerImportContext) {
         const result = convertItem(wdItem, deviceId, roomObj2, workspaceObj, context);
         if (!result) return;
         if (result.removeDefaultWalls === false) {
@@ -697,24 +819,26 @@ window.VRC.io.workspaceDesignerImport = (function () {
             return;
         }
         if (!Array.isArray(roomObj2.items)) roomObj2.items = [];
-        roomObj2.items.push(result.item);
+        if (result.item) roomObj2.items.push(result.item);
     }
 
-    function convertDocument(workspaceObj, sourceRoom, context) {
+    function convertDocument(value: unknown, sourceRoom: CanvasSyncRoomState, context: WorkspaceDesignerImportContext): WorkspaceDesignerImportedRoom {
+        const workspaceObj = readRoom(value);
+        const vrcData = workspaceObj.vrcData;
 
-        const unknownObjects = [];
-        const warnings = [];
+        const unknownObjects: WorkspaceDesignerIncomingObject[] = [];
+        const warnings: string[] = [];
         let showDualRoomVisionNotice = false;
         let roomObj2 = structuredClone(sourceRoom);
-        roomObj2.room = {};
+        roomObj2.room = { roomWidth: undefined, roomLength: undefined };
         roomObj2.unit = 'meters';
 
-        roomObj2.name = workspaceObj.title || '';
+        roomObj2.name = typeof workspaceObj.title === 'string' ? workspaceObj.title : '';
         roomObj2.workspace.addCeiling = false;
         roomObj2.workspace.removeDefaultWalls = true;
         roomObj2.room.roomHeight = 2;
 
-        roomObj2.roomId = workspaceObj.roomId || sourceRoom.roomId;
+        roomObj2.roomId = typeof workspaceObj.roomId === 'string' && workspaceObj.roomId || sourceRoom.roomId;
 
         const importedSoftware = wdMeetingPlatformToSoftware(workspaceObj.meetingPlatform);
         if (importedSoftware) roomObj2.software = importedSoftware;
@@ -723,34 +847,21 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
 
         /* create a structured clone of the array of customObjects. Once an item is parsed, delete it from the array */
-        let wdItems = structuredClone(workspaceObj.customObjects);
+        const wdItems: Array<WorkspaceDesignerIncomingObject | null | undefined> = structuredClone(workspaceObj.customObjects);
 
         /* determine if this is the NEW default walls */
         let defaultWallCount = 0;
-        let roomSurfaces = {};
+        const roomSurfaces: Partial<CanvasSyncRoomState['roomSurfaces']> = {};
 
         for (let i = wdItems.length - 1; i >= 0; i--) {
 
             let wdItem = wdItems[i];
 
-            if (wdItem.id === 'leftwall' || wdItem.id === 'rightwall' || wdItem.id === 'videowall' || wdItem.id === 'backwall') {
+            if (wdItem && isRoomSurfaceId(wdItem.id)) {
                 defaultWallCount++;
-                roomSurfaces[wdItem.id] = {};
-
-                if ('model' in wdItem) {
-                    roomSurfaces[wdItem.id].type = wdItem.model;
-                } else {
-                    roomSurfaces[wdItem.id].type = 'regular';
-                }
-
-                if ('acousticTreatment' in wdItem) {
-                    roomSurfaces[wdItem.id].acousticTreatment = wdItem.acousticTreatment;
-                }
-
-                if ('door' in wdItem) {
-                    roomSurfaces[wdItem.id].door = wdItem.door;
-                }
-
+                const surface = readSurface(wdItem);
+                surface.type = typeof wdItem.model === 'string' ? wdItem.model : 'regular';
+                roomSurfaces[wdItem.id] = surface;
             }
 
         }
@@ -758,35 +869,20 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
         if (defaultWallCount === 4) {
 
-            roomObj2.roomSurfaces = roomSurfaces;
+            roomObj2.roomSurfaces = { ...roomObj2.roomSurfaces, ...roomSurfaces };
         }
 
-        if ('roomShape' in workspaceObj && 'roomSurfaces' in workspaceObj.roomShape) {
-
-            workspaceObj.roomShape.roomSurfaces.forEach(wallObj => {
-                roomObj2.roomSurfaces[wallObj.objectId] = {};
-
-                if ('type' in wallObj) {
-                    roomObj2.roomSurfaces[wallObj.objectId].type = wallObj.type;
-                }
-
-                if ('acousticTreatment' in wallObj) {
-                    roomObj2.roomSurfaces[wallObj.objectId].acousticTreatment = wallObj.acousticTreatment;
-                }
-
-                if ('door' in wallObj) {
-                    roomObj2.roomSurfaces[wallObj.objectId].door = wallObj.door;
-                }
-
-            });
+        for (const wallObj of readRecords(workspaceObj.roomShape?.roomSurfaces)) {
+            if (!isRoomSurfaceId(wallObj.objectId)) continue;
+            roomObj2.roomSurfaces[wallObj.objectId] = readSurface(wallObj);
         }
 
         /* find the floor */
         let isFloor = false;
         if (workspaceObj.roomShape) {
-            roomObj2.room.roomWidth = workspaceObj.roomShape.width;
-            roomObj2.room.roomLength = workspaceObj.roomShape.length;
-            roomObj2.room.roomHeight = workspaceObj.roomShape.height || roomObj2.room.roomHeight;
+            roomObj2.room.roomWidth = readMeasurement(workspaceObj.roomShape.width);
+            roomObj2.room.roomLength = readMeasurement(workspaceObj.roomShape.length);
+            roomObj2.room.roomHeight = readMeasurement(workspaceObj.roomShape.height) || roomObj2.room.roomHeight;
             if (workspaceObj.roomShape.manual) {
                 roomObj2.workspace.removeDefaultWalls = false;
             }
@@ -796,14 +892,14 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
             for (let i = 0; i < wdItems.length; i++) {
                 let wdItem = wdItems[i];
-                if ((wdItem.objectType === 'floor' || wdItem.id === 'primaryFloor')) {
+                if (wdItem && (wdItem.objectType === 'floor' || wdItem.id === 'primaryFloor')) {
                     isFloor = true;
                     if ('length' in wdItem) {
-                        roomObj2.room.roomWidth = wdItem.width;
-                        roomObj2.room.roomLength = wdItem.length;
+                        roomObj2.room.roomWidth = readMeasurement(wdItem.width);
+                        roomObj2.room.roomLength = readMeasurement(wdItem.length);
                     } else {
-                        roomObj2.room.roomWidth = wdItem.scale[0];
-                        roomObj2.room.roomLength = wdItem.scale[2]
+                        roomObj2.room.roomWidth = readMeasurement(readVector(wdItem.scale)[0]);
+                        roomObj2.room.roomLength = readMeasurement(readVector(wdItem.scale)[2])
                     }
                     wdItem.objectType = 'floor';
 
@@ -816,7 +912,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
         /* with the new default walls (defaultWallCount === 4), they sit on the floor, so subtract 0.2 */
         if (defaultWallCount === 4) {
-            roomObj2.room.roomWidth = roomObj2.room.roomWidth - 0.2;
+            roomObj2.room.roomWidth = Number(roomObj2.room.roomWidth) - 0.2;
         }
 
         if (!isFloor) {
@@ -840,9 +936,9 @@ window.VRC.io.workspaceDesignerImport = (function () {
                 console.info('Import Workspace Designer: adding ceiling');
                 roomObj2.workspace.addCeiling = true;
                 if ('position' in wdItem) {
-                    roomObj2.room.roomHeight = wdItem.position[1];
+                    roomObj2.room.roomHeight = readMeasurement(readVector(wdItem.position)[1]);
                     if ('scale' in wdItem) {
-                        roomObj2.room.roomHeight = roomObj2.room.roomHeight - wdItem.scale[1] / 2;
+                        roomObj2.room.roomHeight = Number(roomObj2.room.roomHeight) - Number(readVector(wdItem.scale)[1]) / 2;
                     }
                 }
 
@@ -867,7 +963,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
             }
             if (mainDevicePlaceholderIdxs.length > 0 && roomVisionMainCamIdxs.length > 0) {
                 mainDevicePlaceholderIdxs.forEach(function (i) { wdItems[i] = null; });
-                roomVisionMainCamIdxs.forEach(function (i) { wdItems[i].role = 'crossview'; });
+                roomVisionMainCamIdxs.forEach(function (i) { const camera = wdItems[i]; if (camera) camera.role = 'crossview'; });
                 /* Defer past importJson()'s 3000ms closeAllDialogModals() timer (same 3200ms pattern as the xConfig post-import dialog) so it isn't force-closed. */
                 showDualRoomVisionNotice = true;
             }
@@ -876,11 +972,11 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
         for (let i = 0; i < wdItems.length; i++) {
             let wdItem = wdItems[i];
-            let candidateKey = {};
+            let candidateKey: Record<string, unknown> = {};
             let highHitCount = 0;
 
             let candidateKeyName = 'none';
-            let candidateWdItem = {};
+            let candidateWdItem: WorkspaceDesignerIncomingObject | undefined;
 
             if (wdItem) {
 
@@ -928,7 +1024,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
                     wdItem.color = '#808080'; /* color for column */
                     wdItem.width = 0.08;
                     if ('comment' in wdItem) {
-                        if (!wdItem.comment.startsWith('Display21_9')) {
+                        if (!String(wdItem.comment).startsWith('Display21_9')) {
                             wdItem.comment = 'Display21_9:' + wdItem.comment;
                         }
                     } else {
@@ -949,7 +1045,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
                     if ((keyItem.objectType === wdItem.objectType)) {
                         hits = hits + 200;
 
-                        if ('idRegex' in keyItem && 'id' in wdItem) {
+                        if (typeof keyItem.idRegex === 'string' || keyItem.idRegex instanceof RegExp) {
                             let regex = new RegExp(keyItem.idRegex);
                             if (regex.test(wdItem.id)) {
                                 hits = hits + 100;
@@ -999,9 +1095,10 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
                         if ('scale' in keyItem && 'scale' in wdItem) {
 
-                            if (keyItem.scale[0] === wdItem.scale[0] && keyItem.scale[0] === wdItem.scale[0] && keyItem.scale[0] === wdItem.scale[0]) {
+                            const firstAxis = keyItem.scale?.[0];
+                            if (firstAxis === readVector(wdItem.scale)[0]) {
 
-                                if (keyItem.scale[0] === 1 && keyItem.scale[0] === 1 && keyItem.scale[0] === 1) {
+                                if (firstAxis === 1) {
                                     hits = hits + 2;
                                 }
                                 else {
@@ -1073,7 +1170,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
                      * through because the workspaceKey.color !== wdItem.color check fails. */
                     const __chosenKey = context.catalogs.workspaceKey[candidateKeyName];
                     if (__chosenKey && 'color' in __chosenKey
-                        && candidateWdItem.color === __chosenKey.color) {
+                        && candidateWdItem && candidateWdItem.color === __chosenKey.color) {
                         delete candidateWdItem.color;
                     }
                 }
@@ -1096,7 +1193,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
                     candidateWdItem = structuredClone(wdItem);
                 }
 
-                if (Object.keys(candidateKey).length === 0) {
+                if (!candidateWdItem || Object.keys(candidateKey).length === 0) {
                     console.info('Import Workspace Designer: Match not found for:', JSON.stringify(wdItem));
 
                     unknownObjects.push(wdItem);
@@ -1132,27 +1229,28 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
         }
 
-        if (workspaceObj.data && workspaceObj.data.vrc && workspaceObj.data.vrc.workspace && workspaceObj.data.vrc.workspace.theme) {
-            roomObj2.workspace.theme = workspaceObj.data.vrc.workspace.theme;
+        const theme = readRecord(vrcData?.workspace)?.theme;
+        if (typeof theme === 'string' && theme) {
+            roomObj2.workspace.theme = theme;
 
 
             console.info('sourceRoom.workspace.theme: ', roomObj2.workspace.theme);
         }
 
-        if (workspaceObj.data && workspaceObj.data.vrc && workspaceObj.data.vrc.multiRoomFloorPlanMode) {
+        if (vrcData?.multiRoomFloorPlanMode) {
             roomObj2.multiRoomFloorPlanMode = true;
         }
 
-        if ('data' in workspaceObj && 'vrc' in workspaceObj.data && 'backgroundImageFile' in workspaceObj.data.vrc) {
-            if (context.helpers.isValidBackgroundImageDataUrl(workspaceObj.data.vrc.backgroundImageFile)) {
+        if (vrcData && 'backgroundImageFile' in vrcData) {
+            if (context.helpers.isValidBackgroundImageDataUrl(vrcData.backgroundImageFile)) {
                 /* Same SVG strip as the .vrc.json path; an SVG that sanitizes to nothing is dropped entirely. */
-                roomObj2.backgroundImageFile = context.helpers.sanitizeSvgDataUrl(workspaceObj.data.vrc.backgroundImageFile);
+                roomObj2.backgroundImageFile = context.helpers.sanitizeSvgDataUrl(vrcData.backgroundImageFile);
                 if (!roomObj2.backgroundImageFile) delete roomObj2.backgroundImageFile;
-                roomObj2.backgroundImage = workspaceObj.data.vrc.backgroundImage;
+                assignRoomBackground(roomObj2, vrcData.backgroundImage);
             } else {
-                console.warn('[VRC] WD import has invalid backgroundImageFile ,  skipping:', String(workspaceObj.data.vrc.backgroundImageFile).slice(0, 80));
-                if (workspaceObj.data.vrc.backgroundImage) {
-                    roomObj2.backgroundImage = workspaceObj.data.vrc.backgroundImage;
+                console.warn('[VRC] WD import has invalid backgroundImageFile ,  skipping:', String(vrcData.backgroundImageFile).slice(0, 80));
+                if (vrcData.backgroundImage) {
+                    assignRoomBackground(roomObj2, vrcData.backgroundImage);
                 }
             }
         }
@@ -1160,11 +1258,11 @@ window.VRC.io.workspaceDesignerImport = (function () {
         /* Restore VRC-only vrcText items from data.vrc.vrcTexts (verbatim meters, VRC top-left frame) by cloning into roomObj2.items;
          * layerName → layerid via resolveImportLayerName(). MUST run BEFORE the groups / customItems restores, which rebuild member
          * arrays by scanning items for data_groupId / data_customItemId. */
-        if (workspaceObj.data && workspaceObj.data.vrc && Array.isArray(workspaceObj.data.vrc.vrcTexts)) {
+        if (Array.isArray(vrcData?.vrcTexts)) {
             if (!Array.isArray(roomObj2.items)) roomObj2.items = [];
-            workspaceObj.data.vrc.vrcTexts.forEach(vt => {
-                if (!vt || vt.data_deviceid !== 'vrcText') return;
-                const item = structuredClone(vt);
+            readRecords(vrcData?.vrcTexts).forEach(vt => {
+                if (!isIncomingObject(vt) || vt.data_deviceid !== 'vrcText') return;
+                const item: PlacedItemRecord = { ...structuredClone(vt), id: vt.id, data_deviceid: 'vrcText' };
                 /* layerName ⇒ layerid (empty/missing ⇒ Default '0'). */
                 item.data_layerId = vt.layerName
                     ? resolveImportLayerName(vt.layerName, roomObj2, context.layers)
@@ -1175,11 +1273,11 @@ window.VRC.io.workspaceDesignerImport = (function () {
         }
 
         /* Restore VRC-only dimensionLine items from data.vrc.dimensionLines ,  mirror of the vrcTexts block (clone, resolve layerName; run before groups/customItems restores). */
-        if (workspaceObj.data && workspaceObj.data.vrc && Array.isArray(workspaceObj.data.vrc.dimensionLines)) {
+        if (Array.isArray(vrcData?.dimensionLines)) {
             if (!Array.isArray(roomObj2.items)) roomObj2.items = [];
-            workspaceObj.data.vrc.dimensionLines.forEach(dl => {
-                if (!dl || dl.data_deviceid !== 'dimensionLine') return;
-                const item = structuredClone(dl);
+            readRecords(vrcData?.dimensionLines).forEach(dl => {
+                if (!isIncomingObject(dl) || dl.data_deviceid !== 'dimensionLine') return;
+                const item: PlacedItemRecord = { ...structuredClone(dl), id: dl.id, data_deviceid: 'dimensionLine' };
                 item.data_layerId = dl.layerName
                     ? resolveImportLayerName(dl.layerName, roomObj2, context.layers)
                     : '0';
@@ -1189,11 +1287,11 @@ window.VRC.io.workspaceDesignerImport = (function () {
         }
 
         /* Restore ceilingGrid items from data.vrc.ceilingGrids ,  mirror of the vrcTexts/dimensionLines blocks (matching gridLines~* boxes were already dropped in the scoring loop; run before groups/customItems restores). */
-        if (workspaceObj.data && workspaceObj.data.vrc && Array.isArray(workspaceObj.data.vrc.ceilingGrids)) {
+        if (Array.isArray(vrcData?.ceilingGrids)) {
             if (!Array.isArray(roomObj2.items)) roomObj2.items = [];
-            workspaceObj.data.vrc.ceilingGrids.forEach(cg => {
-                if (!cg || cg.data_deviceid !== 'ceilingGrid') return;
-                const item = structuredClone(cg);
+            readRecords(vrcData?.ceilingGrids).forEach(cg => {
+                if (!isIncomingObject(cg) || cg.data_deviceid !== 'ceilingGrid') return;
+                const item: PlacedItemRecord = { ...structuredClone(cg), id: cg.id, data_deviceid: 'ceilingGrid' };
                 item.data_layerId = cg.layerName
                     ? resolveImportLayerName(cg.layerName, roomObj2, context.layers)
                     : '0';
@@ -1204,11 +1302,11 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
         /* Restore wallCustomWindow items from data.vrc.customWindowWalls ,  mirror of the ceilingGrids
          * block above (matching customWindow~* segments were already dropped in the scoring loop). */
-        if (workspaceObj.data && workspaceObj.data.vrc && Array.isArray(workspaceObj.data.vrc.customWindowWalls)) {
+        if (Array.isArray(vrcData?.customWindowWalls)) {
             if (!Array.isArray(roomObj2.items)) roomObj2.items = [];
-            workspaceObj.data.vrc.customWindowWalls.forEach(cw => {
-                if (!cw || cw.data_deviceid !== 'wallCustomWindow') return;
-                const item = structuredClone(cw);
+            readRecords(vrcData?.customWindowWalls).forEach(cw => {
+                if (!isIncomingObject(cw) || cw.data_deviceid !== 'wallCustomWindow') return;
+                const item: PlacedItemRecord = { ...structuredClone(cw), id: cw.id, data_deviceid: 'wallCustomWindow' };
                 item.data_layerId = cw.layerName
                     ? resolveImportLayerName(cw.layerName, roomObj2, context.layers)
                     : '0';
@@ -1219,16 +1317,15 @@ window.VRC.io.workspaceDesignerImport = (function () {
 
         /* Restore VRC Parent Items from data.vrc.parentItems (verbatim meters); child WD primitives were already dropped via the vrcParent
          * early-continue. MUST run BEFORE the groups/customItems restores (member-array rebuild). See CLAUDE.md "Parent Items". */
-        if (workspaceObj.data && workspaceObj.data.vrc && Array.isArray(workspaceObj.data.vrc.parentItems)) {
+        if (Array.isArray(vrcData?.parentItems)) {
             if (!Array.isArray(roomObj2.items)) roomObj2.items = [];
-            workspaceObj.data.vrc.parentItems.forEach(p => {
-                if (!p || !p.itemId || !p.data_deviceid) return;
+            readRecords(vrcData?.parentItems).forEach(p => {
+                if (typeof p.itemId !== 'string' || !p.itemId || typeof p.data_deviceid !== 'string' || !p.data_deviceid) return;
                 if (!context.catalogs.deviceTypes[p.data_deviceid]) {
                     console.info('Import WD: parentItem device not registered:', p.data_deviceid);
                     return;
                 }
-                const item = structuredClone(p);
-                item.id = p.itemId;
+                const item: PlacedItemRecord = { ...structuredClone(p), id: p.itemId, data_deviceid: p.data_deviceid };
                 delete item.itemId;
                 item.data_layerId = p.layerName
                     ? resolveImportLayerName(p.layerName, roomObj2, context.layers)
@@ -1242,21 +1339,21 @@ window.VRC.io.workspaceDesignerImport = (function () {
             });
         }
 
-        resolveImportedGroupIds(roomObj2, workspaceObj.data && workspaceObj.data.vrc);
+        resolveImportedGroupIds(roomObj2, vrcData);
 
         /* Restore VRC Groups from data.vrc.groups (paired with the per-item "groupId" attr from wdItemToRoomObjItem). Geometry is meters in VRC
          * top-left coords, copied straight across; groupMembers is rebuilt below by scanning items for data_groupId (empty groups dropped). */
-        if (workspaceObj.data && workspaceObj.data.vrc && Array.isArray(workspaceObj.data.vrc.groups)) {
+        if (Array.isArray(vrcData?.groups)) {
             context.helpers.ensureGroups(roomObj2);
-            workspaceObj.data.vrc.groups.forEach(g => {
-                if (!g || !g.groupid) return;
+            readRecords(vrcData?.groups).forEach(g => {
+                if (typeof g.groupid !== 'string' || !g.groupid) return;
                 /* Group layer resolves to the same layerid its members got (groups always share their members' layer). */
                 const groupLayerId = g.layerName
                     ? resolveImportLayerName(g.layerName, roomObj2, context.layers)
                     : '0';
-                roomObj2.groups.push({
+                (roomObj2.groups ??= []).push({
                     groupid: g.groupid,
-                    name: g.name || '',
+                    name: typeof g.name === 'string' ? g.name : '',
                     data_layerId: groupLayerId,
                     x: Number(g.x) || 0,
                     y: Number(g.y) || 0,
@@ -1274,25 +1371,25 @@ window.VRC.io.workspaceDesignerImport = (function () {
                 roomObj2.items.forEach(it => {
                     if (!it.data_groupId) return;
                     const grp = roomObj2.groups.find(gr => gr.groupid === it.data_groupId);
-                    if (grp) grp.groupMembers.push(it.id);
+                    if (grp) (grp.groupMembers ??= []).push(it.id);
                 });
                 roomObj2.groups = roomObj2.groups.filter(gr => gr.groupMembers && gr.groupMembers.length);
             }
         }
 
         /* Restore VRC CustomItems from data.vrc.customItems ,  mirror of the Groups block above (meters, layerName→layerid, customItemMembers rebuilt by scanning data_customItemId, empties dropped). */
-        if (workspaceObj.data && workspaceObj.data.vrc && Array.isArray(workspaceObj.data.vrc.customItems)) {
+        if (Array.isArray(vrcData?.customItems)) {
             context.helpers.ensureCustomItems(roomObj2);
-            workspaceObj.data.vrc.customItems.forEach(c => {
-                if (!c || !c.customitemid) return;
+            readRecords(vrcData?.customItems).forEach(c => {
+                if (typeof c.customitemid !== 'string' || !c.customitemid) return;
                 const customItemLayerId = c.layerName
                     ? resolveImportLayerName(c.layerName, roomObj2, context.layers)
                     : '0';
                 roomObj2.customItems.push({
                     customitemid: c.customitemid,
                     /* Preserve family/template id if present; else the boot backfill assigns one. */
-                    customItemBaseId: c.customItemBaseId || undefined,
-                    name: c.name || '',
+                    customItemBaseId: typeof c.customItemBaseId === 'string' && c.customItemBaseId || undefined,
+                    name: typeof c.name === 'string' ? c.name : '',
                     /* Metadata; older WD files lack these ,  collapse to ''/'1' for consistent types. */
                     author: c.author ? String(c.author) : '',
                     description: c.description ? String(c.description) : '',
@@ -1313,7 +1410,7 @@ window.VRC.io.workspaceDesignerImport = (function () {
                 roomObj2.items.forEach(it => {
                     if (!it.data_customItemId) return;
                     const cit = roomObj2.customItems.find(c => c.customitemid === it.data_customItemId);
-                    if (cit) cit.customItemMembers.push(it.id);
+                    if (cit) (cit.customItemMembers ??= []).push(it.id);
                 });
                 roomObj2.customItems = roomObj2.customItems.filter(c => c.customItemMembers && c.customItemMembers.length);
             }
@@ -1328,8 +1425,8 @@ window.VRC.io.workspaceDesignerImport = (function () {
             unknownObjects,
             warnings,
             ui: {
-                removeDefaultWalls: roomObj2.workspace.removeDefaultWalls,
-                addCeiling: roomObj2.workspace.addCeiling,
+                removeDefaultWalls: !!roomObj2.workspace.removeDefaultWalls,
+                addCeiling: !!roomObj2.workspace.addCeiling,
             },
             showDualRoomVisionNotice,
         };

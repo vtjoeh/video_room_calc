@@ -138,7 +138,7 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`js/io/workspaceDesignerBridge.js`](../js/io/workspaceDesignerBridge.js) | Workspace Designer document workflows, messaging and live previews. |
 | [`src/js/io/workspaceDesignerExport.ts`](../src/js/io/workspaceDesignerExport.ts) | Encode individual Workspace Designer primitives. Compiles to `build/js/io/workspaceDesignerExport.js`. |
 | [`src/js/io/workspaceDesignerExportChildren.ts`](../src/js/io/workspaceDesignerExportChildren.ts) | Build derived Workspace Designer objects for parent devices, grids, custom walls, and Room Parts. |
-| [`js/io/workspaceDesignerImport.js`](../js/io/workspaceDesignerImport.js) | Convert a Workspace Designer document into staged room data. |
+| [`src/js/io/workspaceDesignerImport.ts`](../src/js/io/workspaceDesignerImport.ts) | Validate and convert a Workspace Designer document into staged room data. Compiles to `build/js/io/workspaceDesignerImport.js`. |
 | [`js/io/workspaceDesignerRoomExport.js`](../js/io/workspaceDesignerRoomExport.js) | Build a Workspace Designer room document from the active design. |
 | [`src/js/io/workspaceDesignerRoomMetadata.ts`](../src/js/io/workspaceDesignerRoomMetadata.ts) | Append VRC metadata for Workspace Designer round trips. Compiles to `build/js/io/workspaceDesignerRoomMetadata.js`. |
 | [`src/js/io/xconfig.ts`](../src/js/io/xconfig.ts) | Parse and export RoomOS configuration text and stage imported devices. Compiles to `build/js/io/xconfig.js`. |
@@ -217,7 +217,7 @@ in sync when adding or moving an eager script.
 36. `src/js/items/workspaceKey.ts` → `build/js/items/workspaceKey.js`
 37. `src/js/items/certifiedDisplays.ts` → `build/js/items/certifiedDisplays.js`
 38. `src/js/items/menuItemsAndMessages.ts` → `build/js/items/menuItemsAndMessages.js`
-39. `js/io/workspaceDesignerImport.js`
+39. `src/js/io/workspaceDesignerImport.ts` → `build/js/io/workspaceDesignerImport.js`
 40. `src/js/io/shareableUrlValues.ts` → `build/js/io/shareableUrlValues.js`
 41. `src/js/io/shareableUrl.ts` → `build/js/io/shareableUrl.js`
 42. `src/js/io/shareableUrlState.ts` → `build/js/io/shareableUrlState.js`
