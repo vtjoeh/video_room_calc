@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 const context = vm.createContext({});
-vm.runInContext(readFileSync(join(__dirname, '..', 'build/js/items/itemKinds.js'), 'utf8'), context);
+vm.runInContext(readFileSync(join(__dirname, '..', 'dist/build/js/items/itemKinds.js'), 'utf8'), context);
 
 for (const [name, input, expected] of [
     ['isTopLeftAnchoredGroup', 'tables', true],

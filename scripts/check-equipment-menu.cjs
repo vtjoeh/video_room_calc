@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 const window = { VRC: { items: {} } };
 const context = vm.createContext({ window });
-vm.runInContext(readFileSync(join(__dirname, '..', 'build/js/items/equipmentMenu.js'), 'utf8'), context);
+vm.runInContext(readFileSync(join(__dirname, '..', 'dist/build/js/items/equipmentMenu.js'), 'utf8'), context);
 
 const byId = {
     later: { id: 'later', type: 'videoDevice', equipment: { order: 20 } },

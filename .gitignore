@@ -3,4 +3,6 @@
 .vscode/
 .claude/launch.json
 node_modules/
+__pycache__/
 build/
+dist/

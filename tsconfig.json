@@ -6,7 +6,7 @@
     "strict": true,
     "noEmitOnError": true,
     "rootDir": "src",
-    "outDir": "build",
+    "outDir": "dist/build",
     "types": []
   },
   "include": ["src/**/*.ts", "src/**/*.d.ts"],

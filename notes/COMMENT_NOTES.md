@@ -53,7 +53,7 @@ vertical structure (min already 0 → no shift).
 ## Storage and Local Data dialog
 
 Implemented in `src/js/ui/storage.ts`, compiled to
-`build/js/ui/storage.js`. Opened from Details → Settings → "Storage and Local
+`dist/build/js/ui/storage.js`. Opened from Details → Settings → "Storage and Local
 Data…". Shows per-bucket counts plus a `navigator.storage.estimate()` total
 when available, and offers two destructive actions:
 

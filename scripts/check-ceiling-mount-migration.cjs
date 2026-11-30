@@ -13,7 +13,7 @@ const context = vm.createContext({
     allDeviceTypes,
     isRecord: value => value !== null && typeof value === 'object' && !Array.isArray(value),
 });
-vm.runInContext(readFileSync(join(__dirname, '..', 'build/js/migrations/ceilingKitMounts.js'), 'utf8'), context);
+vm.runInContext(readFileSync(join(__dirname, '..', 'dist/build/js/migrations/ceilingKitMounts.js'), 'utf8'), context);
 
 const room = { items: [
     { data_deviceid: 'ceilingMicPro', data_mount: 'suspended' },

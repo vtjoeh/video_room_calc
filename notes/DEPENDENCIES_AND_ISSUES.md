@@ -22,8 +22,9 @@ vendored into `js/` and served from the same origin:
 
 TypeScript 5.9.3 is pinned as a development-only npm dependency. It is not a
 browser dependency. `npm ci` installs it, `npm run typecheck` checks the editor and service worker, and `npm run build` writes one classic script per TypeScript source
-under `build/js/`. `scripts/prepare-deployment.py` builds these scripts before
-including them in the static artifact. Vendored browser libraries remain
+under `dist/build/js/`, inside the complete deployable site. `npm run build`
+clears and assembles `dist/`; `scripts/prepare-deployment.py` copies only that
+site tree when an immutable external deployment directory is needed. Vendored browser libraries remain
 unchanged.
 
 DOMPurify was previously pulled from
@@ -35,7 +36,7 @@ replacing the file, not editing a URL.
 
 The browser loads the vendored libraries and editor scripts directly.
 [MODULE_MAP.md](MODULE_MAP.md) lists their order and responsibilities.
-`loadScriptOnce()` in `src/js/util/browser.ts` compiles to `build/js/util/browser.js` and loads optional modules on demand,
+`loadScriptOnce()` in `src/js/util/browser.ts` compiles to `dist/build/js/util/browser.js` and loads optional modules on demand,
 including QR codes, RoomOS dropdown overrides, DXF support, the Path Editor,
 the Window Editor, and legacy item migration.
 
@@ -54,7 +55,7 @@ the eager and lazy browser scripts, and core assets. Its cache name is
 `vrc-pwa-${CACHE_VERSION}`, where `CACHE_VERSION` is
 `APP_VERSION + '-' + BUILD_VERSION` (the `-` suffix omitted when
 `BUILD_VERSION` is empty), both read from `js/version.js` via
-`importScripts()` in the compiled `build/sw.js`. The root `sw.js` loader
+`importScripts()` in the compiled `dist/build/sw.js`. The root `sw.js` loader
 keeps the service worker URL and scope stable.
 
 **`js/version.js` is the single source of truth for the app version.**
@@ -110,7 +111,7 @@ narrower: Application → Service Workers → Unregister, then Application
 
 ## Webex storage proof of concept
 
-`src/js/pocLoginCloud.ts` compiles to `build/js/pocLoginCloud.js`. The
+`src/js/pocLoginCloud.ts` compiles to `dist/build/js/pocLoginCloud.js`. The
 editor runs the integration behind `?testLogin=1` and loads the Webex SDK
 when a session needs it. Without the flag or its saved setting, startup
 requires no Webex SDK request.

@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 const window = { VRC: { items: {} } };
 const context = vm.createContext({ window });
-vm.runInContext(readFileSync(join(__dirname, '..', 'build/js/items/catalog.js'), 'utf8'), context);
+vm.runInContext(readFileSync(join(__dirname, '..', 'dist/build/js/items/catalog.js'), 'utf8'), context);
 
 window.VRC.items.registerType('chair', 'chairs', [
     { id: 'chair-b', key: 'SB', name: 'B' },

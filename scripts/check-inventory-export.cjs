@@ -37,7 +37,7 @@ const context = vm.createContext({
     },
 });
 
-vm.runInContext(readFileSync(join(__dirname, '..', 'build/js/io/inventory.js'), 'utf8'), context);
+vm.runInContext(readFileSync(join(__dirname, '..', 'dist/build/js/io/inventory.js'), 'utf8'), context);
 context.exportInventoryCsv(true);
 
 assert.equal(downloads.length, 1);

@@ -14,7 +14,7 @@ Point, room-part wall, URL RGB, and compact custom-window value codecs live in
 `src/js/io/shareableUrlValues.ts`, injected into the encoder and decoder workflows.
 The room entity encoder returns the `L`, `H`, and `J` blocks plus their
 reference maps. `src/js/io/shareableUrlState.ts` compiles to
-`build/js/io/shareableUrlState.js`; it maps room header, visibility, wall,
+`dist/build/js/io/shareableUrlState.js`; it maps room header, visibility, wall,
 layer, Group, and Custom Item records through
 `VRC.io.shareableUrlState.applyRoomEntityToken()`.
 `applyItemToken()` maps item

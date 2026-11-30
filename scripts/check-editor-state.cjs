@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const window = { VRC: { state: {} } };
 const context = vm.createContext({ window, console });
 for (const file of ['roomItems.js', 'layers.js']) {
-    vm.runInContext(readFileSync(join(__dirname, '..', `build/js/state/${file}`), 'utf8'), context);
+    vm.runInContext(readFileSync(join(__dirname, '..', `dist/build/js/state/${file}`), 'utf8'), context);
 }
 
 const state = window.VRC.state;

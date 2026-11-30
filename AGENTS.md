@@ -10,8 +10,8 @@ files it points to.
 A browser app for laying out Cisco video meeting rooms on a 2D canvas, with a
 round trip to Cisco's Workspace Designer for 3D. The editor uses classic
 browser scripts and Konva.js, with third-party libraries vendored in `js/`.
-TypeScript sources compile one file at a time into `build/js/` for
-static hosting. See `notes/MODULE_MAP.md` for the compile and startup rules.
+TypeScript sources compile into the complete static site under `dist/`.
+See `notes/MODULE_MAP.md` for the compile and startup rules.
 
 | Where | What |
 |-------|------|
@@ -19,14 +19,15 @@ static hosting. See `notes/MODULE_MAP.md` for the compile and startup rules.
 | `src/main.ts`, `src/js/app/runtime.ts` | Startup, shared editor state, and event wiring |
 | `src/js/io/`, `src/js/state/`, `src/js/render/`, `src/js/input/` | Feature modules by responsibility. See `notes/MODULE_MAP.md` for current status |
 | `js/version.js` | `APP_VERSION` and `BUILD_VERSION`, read by the page and the service worker |
-| `src/js/` | Editable TypeScript sources, mirrored to `build/js/` by `npm run build` |
-| `build/js/` | Generated browser scripts, ignored in source control and included in deployment output |
-| `src/js/items/objects/` | One TypeScript definition file per design object type, compiled to `build/js/items/objects/` |
+| `src/js/` | Editable TypeScript sources |
+| `dist/` | Generated static site. Deploy this folder's contents |
+| `dist/build/` | Generated browser scripts and service worker, ignored in source control |
+| `src/js/items/objects/` | One TypeScript definition file per design object type, compiled under `dist/build/js/items/objects/` |
 | `src/js/items/` | Catalog registration, item classification, Equipment rules, replacement choices, and Workspace Designer mappings. Artwork remains under `js/items/images/` |
 | `src/js/util/` | Shared helpers |
 | `src/sw.ts`, `sw.js` | Cache-first service worker source and root entry point. Why the version rule below matters |
 | `notes/` | Detailed references, one topic per file |
-| `scripts/` | Optional helper tools. The deployment preparer builds TypeScript before staging and scripts are never deployed |
+| `scripts/` | Build and deployment helpers. These are not copied into `dist/` |
 | `CLAUDE.md` | The full developer reference, 4,500 lines (see below) |
 
 ## Where the detail is
@@ -122,7 +123,7 @@ python3 -m http.server 5180
 ```
 
 Only run the second command when no VRC server is already active. Open
-`http://localhost:5180/RoomCalculator.html` for browser checks.
+`http://localhost:5180/dist/RoomCalculator.html` for browser checks.
 
 ## Git
 

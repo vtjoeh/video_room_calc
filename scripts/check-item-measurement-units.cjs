@@ -16,8 +16,8 @@ const context = vm.createContext({
     isActiveRoomPart: false,
 });
 for (const path of [
-    'build/js/util/units.js', 'build/js/util/values.js', 'build/js/ui/roomSettings.js',
-    'build/js/io/workspaceDesignerRoomMetadata.js',
+    'dist/build/js/util/units.js', 'dist/build/js/util/values.js', 'dist/build/js/ui/roomSettings.js',
+    'dist/build/js/io/workspaceDesignerRoomMetadata.js',
 ]) {
     vm.runInContext(readFileSync(join(__dirname, '..', path), 'utf8'), context, { filename: path });
 }

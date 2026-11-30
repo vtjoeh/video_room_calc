@@ -1,7 +1,7 @@
 # Konva.js Reference (VRC-specific)
 
 A short reference for the Konva.js API conventions used throughout
-`js/render/` and `src/js/state/canvasSync.ts` (compiled to `build/js/state/canvasSync.js`). The deep-dive on Konva footguns lives in
+`js/render/` and `src/js/state/canvasSync.ts` (compiled to `dist/build/js/state/canvasSync.js`). The deep-dive on Konva footguns lives in
 `TECH_NOTES_KONVA.md` — read that **first** before changing anything
 that uses `Konva.*`.
 

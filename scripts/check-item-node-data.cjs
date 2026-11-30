@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 const context = vm.createContext({ structuredClone });
-vm.runInContext(readFileSync(join(__dirname, '..', 'build/js/items/itemNodeData.js'), 'utf8'), context);
+vm.runInContext(readFileSync(join(__dirname, '..', 'dist/build/js/items/itemNodeData.js'), 'utf8'), context);
 const itemNodeData = vm.runInContext('itemNodeData', context);
 
 const item = {

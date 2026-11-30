@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 const window = { VRC: { io: {} } };
 const context = vm.createContext({ window, console });
-vm.runInContext(readFileSync(join(__dirname, '..', 'build/js/io/shareableUrlValues.js'), 'utf8'), context);
+vm.runInContext(readFileSync(join(__dirname, '..', 'dist/build/js/io/shareableUrlValues.js'), 'utf8'), context);
 const values = window.VRC.io.shareableUrlValues;
 
 assert.deepEqual(Array.from(values.parsePoints('125 -250')), [1.25, -2.5]);

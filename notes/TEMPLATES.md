@@ -29,7 +29,7 @@ const templates = [
 ```
 
 Templates are loaded via the `loadTemplate(url)` function. The page loads
-the compiled `build/js/templates.js` eagerly before the deferred editor scripts.
+the compiled `dist/build/js/templates.js` eagerly before the deferred editor scripts.
 `ensureTemplatesPopulated()` is invoked synchronously from the top of
 `onLoad()` (single-flight via the `_templatesPopulationPromise`
 guard) so the dialog's tiles are already in the DOM by the time the

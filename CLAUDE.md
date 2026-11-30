@@ -65,7 +65,11 @@ video_room_calculator/
 │       ├── ui/              # Editor panels, menus, and dialogs
 │       └── util/            # Shared geometry, units, and browser helpers
 ├── sw.js                   # Stable root service worker loader
-├── build/                  # Generated classic scripts
+├── dist/                   # Complete generated static site, deploy this folder
+│   ├── RoomCalculator.html
+│   ├── assets/
+│   ├── js/
+│   └── build/               # Compiled classic scripts and service worker
 ├── scripts/                 # Optional helper tools, never deployed (prepare-deployment.py)
 ├── data/                    # Device specifications
 │   ├── README.md            # Documentation for data files
@@ -85,11 +89,12 @@ The current module inventory and loading order
 live in [notes/MODULE_MAP.md](notes/MODULE_MAP.md). Update it whenever logic
 moves between modules.
 
-The app is hosted as static files. TypeScript sources under `src/` compile to
-classic browser scripts under `build/` with `npm run build`; run
-`npm run typecheck` for strict checking and `npm test` for fixtures before
-serving `RoomCalculator.html`. The root `sw.js` loader retains the service
-worker scope and runs the compiled `build/sw.js` from `src/sw.ts`. During the
+The app is hosted as static files. `npm run build` assembles the complete site
+under `dist/`, with TypeScript sources compiled to classic browser scripts under
+`dist/build/`. Deploy the contents of `dist/`. Run `npm run typecheck` for strict
+checking and `npm test` for fixtures before serving `dist/RoomCalculator.html`.
+The root `sw.js` loader retains the service worker scope and runs the compiled
+`dist/build/sw.js` from `src/sw.ts`. During the
 migration rollout the worker retains cached Path Editor, Window Editor, and
 DXF scripts for tabs that still request their previous URLs.
 
@@ -236,7 +241,7 @@ the legacy shape:
 | IndexedDB undo/redo hydration | `bootHydrateThenOnLoad()` in `src/main.ts` (after `idbReady.then(...)`) | Walks `undoArray` + `redoArray`; if any entry has the legacy shape, lazy-loads the helper and runs `window.VRC.migrations.migrateLegacyItemsShape(entry)` across both arrays before `onLoad()`. |
 | Shareable URL parser and item encoder | `VRC.io.shareableUrl.parseTokens()` / `encodeItem()` and `VRC.io.shareableUrlState.applyItemToken()` | Parses and encodes compact token records, then maps decoded records into the flat array; no migration needed. |
 
-`src/js/migrations/legacyItemsShape.ts` compiles to `build/js/migrations/legacyItemsShape.js` and exposes a single function
+`src/js/migrations/legacyItemsShape.ts` compiles to `dist/build/js/migrations/legacyItemsShape.js` and exposes a single function
 `window.VRC.migrations.migrateLegacyItemsShape(obj)`:
 
 - No-op if `obj.items` is already an array.
@@ -2148,7 +2153,7 @@ depending on the main app having already opened a picker elsewhere. Same default
 **Footgun — a native `<dialog>` shown via `showModal()` renders in the
 browser's top layer, which always wins over z-index for anything
 outside that dialog's own subtree.** `colorPickerPopover`
-(`src/js/colorPicker.ts`, compiled to `build/js/colorPicker.js`) is a normal `<div>` singleton, lazily built and
+(`src/js/colorPicker.ts`, compiled to `dist/build/js/colorPicker.js`) is a normal `<div>` singleton, lazily built and
 appended to `document.body` the first time ANY caller opens it —
 fine for the main app (no competing modal), but opening it from
 inside the Window Editor's modal `<dialog>` drew the popover BEHIND
@@ -4173,7 +4178,7 @@ A VRC Layer lets the user:
 The Layers tab uses a 5-column row layout: `[hide/show btn] [lock/unlock btn] [name] [select items btn] [delete btn]`.
 The layer data rules for reserved layers, visibility and lock queries, hidden-item
 export filtering, and URL layer numbering live in `src/js/state/layers.ts`. The
-canvas effects and Layers tab workflow live in `src/js/ui/layerPanel.ts`, compiled to `build/js/ui/layerPanel.js`.
+canvas effects and Layers tab workflow live in `src/js/ui/layerPanel.ts`, compiled to `dist/build/js/ui/layerPanel.js`.
 
 A **header row** at the top of the list mirrors the same columns and exposes global actions across **all** layers:
 - **Global hide/show button** — if any layer is hidden, shows all; otherwise hides all (and clears the canvas selection).
@@ -4531,9 +4536,8 @@ Konva methods used in VRC, and the VRC-specific Konva patterns.
 The Webex cloud storage proof of concept is owned by
 `src/js/pocLoginCloud.ts`. See [notes/DEPENDENCIES_AND_ISSUES.md](notes/DEPENDENCIES_AND_ISSUES.md).
 
-Core browser libraries are vendored in `js/`. The TypeScript build
-emits classic scripts under `build/`, which the deployment preparer
-includes in the static site. See `notes/DEPENDENCIES_AND_ISSUES.md` for
+Core browser libraries are vendored in `js/`. The TypeScript build emits classic scripts under `dist/build/`, and
+`dist/` is the complete static site to deploy. See `notes/DEPENDENCIES_AND_ISSUES.md` for
 script loading and `notes/MODULE_MAP.md` for the startup shims.
 
 ---

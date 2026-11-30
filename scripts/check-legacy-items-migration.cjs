@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 const window = { VRC: {} };
 const context = vm.createContext({ window, console });
-vm.runInContext(readFileSync(join(__dirname, '..', 'build/js/migrations/legacyItemsShape.js'), 'utf8'), context);
+vm.runInContext(readFileSync(join(__dirname, '..', 'dist/build/js/migrations/legacyItemsShape.js'), 'utf8'), context);
 
 const legacyRoom = { items: { cameras: [{ id: 'camera-1' }], chairs: [{ id: 'chair-1' }], ignored: null } };
 assert.equal(window.VRC.migrations.migrateLegacyItemsShape(legacyRoom), legacyRoom);

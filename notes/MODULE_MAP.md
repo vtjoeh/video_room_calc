@@ -7,23 +7,24 @@ for the room model vocabulary.
 ## TypeScript build
 
 TypeScript files under `src/js/` compile individually to the matching path
-under `build/js/`. The output remains classic scripts so eager and deferred
+under `dist/build/js/`. The output remains classic scripts so eager and deferred
 script order, lexical globals, and inline HTML handlers keep their existing
 behavior. `npm ci`, `npm run typecheck`, `npm run build`, and
 `npm test` are the local commands. The service worker uses a separate strict
-WebWorker configuration, emits `build/sw.js`, and runs through the root
-`sw.js` loader to retain its scope. The deployment preparer
-checks that the source tree is clean, builds the compiler output, and includes
-`build/` in the immutable static artifact. Generated files are ignored in the
-source checkout. Do not add imports or exports to a script until its browser
-loading contract has been migrated with it.
+WebWorker configuration, emits `dist/build/sw.js`, and runs through the root
+`sw.js` loader to retain its scope. `npm run build` clears and assembles the
+complete static site under `dist/`, including its HTML pages, assets, runtime
+libraries, and compiled scripts. Deploy the contents of `dist/`. The browser
+paths remain relative to that site root, so scripts still load from `./build/`.
+Generated files are ignored in the source checkout. Do not add imports or
+exports to a script until its browser loading contract has been migrated with it.
 
 Two first-party JavaScript files support startup and deployment.
 
 | File | Purpose |
 | --- | --- |
-| `js/version.js` | Supplies the same app version and build stamp to the page and service worker. The deployment preparer substitutes its content-based build ID in the staged copy. |
-| `sw.js` | Loads `build/sw.js` from the root service worker URL so its registration and cache scope stay stable. |
+| `js/version.js` | Supplies the same app version and build stamp to the page and service worker. The build writes a content-based build ID into `dist/js/version.js`. |
+| `sw.js` | Loads `./build/sw.js` from the root service worker URL so its registration and cache scope stay stable. |
 
 ## Startup and shared state
 
@@ -48,10 +49,10 @@ is served; the browser still runs classic scripts without a server runtime.
 
 | Module | Owns |
 | --- | --- |
-| [`src/js/theme.ts`](../src/js/theme.ts) | Apply and persist the selected theme and control the accessible theme picker. Compiles to `build/js/theme.js` and loads in the page head. |
-| [`src/js/constants.ts`](../src/js/constants.ts) | Initialize the VRC namespace and provide typed shared script paths and query keys. Compiles to `build/js/constants.js`. |
-| [`src/js/app/diagnostics.ts`](../src/js/app/diagnostics.ts) | Typed performance overlay and session diagnostics. Compiles to `build/js/app/diagnostics.js`. |
-| [`src/js/app/runtime.ts`](../src/js/app/runtime.ts) | Initialize shared editor state and wire browser and Konva handlers. Compiles to `build/js/app/runtime.js`. |
+| [`src/js/theme.ts`](../src/js/theme.ts) | Apply and persist the selected theme and control the accessible theme picker. Compiles to `dist/build/js/theme.js` and loads in the page head. |
+| [`src/js/constants.ts`](../src/js/constants.ts) | Initialize the VRC namespace and provide typed shared script paths and query keys. Compiles to `dist/build/js/constants.js`. |
+| [`src/js/app/diagnostics.ts`](../src/js/app/diagnostics.ts) | Typed performance overlay and session diagnostics. Compiles to `dist/build/js/app/diagnostics.js`. |
+| [`src/js/app/runtime.ts`](../src/js/app/runtime.ts) | Initialize shared editor state and wire browser and Konva handlers. Compiles to `dist/build/js/app/runtime.js`. |
 | [`src/main.ts`](../src/main.ts) | Restore history and preferences, load the room, and register the service worker. |
 | [`src/sw.ts`](../src/sw.ts) | Precache the app, retain cached legacy lazy scripts during a rollout, and serve cached assets through the root `sw.js` loader. |
 
@@ -59,44 +60,44 @@ is served; the browser still runs classic scripts without a server runtime.
 
 | Module | Owns |
 | --- | --- |
-| [`src/js/items/objects/`](../src/js/items/objects/) | Strictly checked design definitions, compiled to `build/js/items/objects/` in the same script order. See `js/items/README.md`. |
+| [`src/js/items/objects/`](../src/js/items/objects/) | Strictly checked design definitions, compiled to `dist/build/js/items/objects/` in the same script order. See `js/items/README.md`. |
 | [`js/items/images/`](../js/items/images/) | Shared design object artwork. |
-| [`src/js/items/catalog.ts`](../src/js/items/catalog.ts) | Register types, build ID and URL lookups, and preserve rendering groups and saved catalog order. Compiles to `build/js/items/catalog.js`; shared catalog types live in `src/types/catalog.d.ts`. |
-| [`src/js/items/equipmentMenu.ts`](../src/js/items/equipmentMenu.ts) | Map catalog types to sidebar sections, applying placement and legacy visibility. Compiles to `build/js/items/equipmentMenu.js`. |
-| [`src/js/items/itemTypeChoices.ts`](../src/js/items/itemTypeChoices.ts) | Find supported replacements and variant picker options from catalog definitions. Compiles to `build/js/items/itemTypeChoices.js`. |
-| [`src/js/items/workspaceKey.ts`](../src/js/items/workspaceKey.ts) | Own Workspace Designer metadata mappings for catalog IDs. Compiles to `build/js/items/workspaceKey.js`. |
-| [`src/js/items/certifiedDisplays.ts`](../src/js/items/certifiedDisplays.ts) | Own append-only certified display entries and saved indexes. Compiles to `build/js/items/certifiedDisplays.js`. |
-| [`src/js/items/itemKinds.ts`](../src/js/items/itemKinds.ts) | Shared checks for item behavior used in editing, rendering, and persistence. Compiles to `build/js/items/itemKinds.js`. |
-| [`src/js/items/itemNodeData.ts`](../src/js/items/itemNodeData.ts) | Optional placed-item settings shared by node creation, canvas sync, and clipboard copy. Compiles to `build/js/items/itemNodeData.js`. |
+| [`src/js/items/catalog.ts`](../src/js/items/catalog.ts) | Register types, build ID and URL lookups, and preserve rendering groups and saved catalog order. Compiles to `dist/build/js/items/catalog.js`; shared catalog types live in `src/types/catalog.d.ts`. |
+| [`src/js/items/equipmentMenu.ts`](../src/js/items/equipmentMenu.ts) | Map catalog types to sidebar sections, applying placement and legacy visibility. Compiles to `dist/build/js/items/equipmentMenu.js`. |
+| [`src/js/items/itemTypeChoices.ts`](../src/js/items/itemTypeChoices.ts) | Find supported replacements and variant picker options from catalog definitions. Compiles to `dist/build/js/items/itemTypeChoices.js`. |
+| [`src/js/items/workspaceKey.ts`](../src/js/items/workspaceKey.ts) | Own Workspace Designer metadata mappings for catalog IDs. Compiles to `dist/build/js/items/workspaceKey.js`. |
+| [`src/js/items/certifiedDisplays.ts`](../src/js/items/certifiedDisplays.ts) | Own append-only certified display entries and saved indexes. Compiles to `dist/build/js/items/certifiedDisplays.js`. |
+| [`src/js/items/itemKinds.ts`](../src/js/items/itemKinds.ts) | Shared checks for item behavior used in editing, rendering, and persistence. Compiles to `dist/build/js/items/itemKinds.js`. |
+| [`src/js/items/itemNodeData.ts`](../src/js/items/itemNodeData.ts) | Optional placed-item settings shared by node creation, canvas sync, and clipboard copy. Compiles to `dist/build/js/items/itemNodeData.js`. |
 
 ### Editor state
 
 | Module | Owns |
 | --- | --- |
-| [`src/js/state/bundles.ts`](../src/js/state/bundles.ts) | Group and Custom Item membership, selection and transforms. Compiles to `build/js/state/bundles.js`. |
-| [`src/js/state/canvasSync.ts`](../src/js/state/canvasSync.ts) | Reconcile flat room items, VRC bundle records, overlay state, and Konva nodes for save, redraw and history. Compiles to `build/js/state/canvasSync.js`. |
-| [`src/js/state/clipboard.ts`](../src/js/state/clipboard.ts) | Keep distinct clipboard records for placed items and complete Groups or Custom Items, then remap their IDs during paste. Compiles to `build/js/state/clipboard.js`. |
-| [`src/js/idbStorage.ts`](../src/js/idbStorage.ts) | IndexedDB transactions, undo and redo hydration, and persisted floor plan and Custom Item records. Compiles to `build/js/idbStorage.js`. |
-| [`src/js/state/customItemLibrary.ts`](../src/js/state/customItemLibrary.ts) | Own typed saved Custom Item records, meter conversion, and the library membership cache. Compiles to `build/js/state/customItemLibrary.js`. |
-| [`src/js/state/customWindowWalls.ts`](../src/js/state/customWindowWalls.ts) | Derive window and wall spans from unknown records and prune out of range records on export. Compiles to `build/js/state/customWindowWalls.js`. |
-| [`src/js/state/itemCommands.ts`](../src/js/state/itemCommands.ts) | Insert, edit, delete, select and rotate placed items. Compiles to `build/js/state/itemCommands.js`. |
-| [`src/js/state/layers.ts`](../src/js/state/layers.ts) | Own reserved layers, defaults, lock and visibility lookups, and URL numbering. Compiles to `build/js/state/layers.js`. |
-| [`src/js/state/roomHistory.ts`](../src/js/state/roomHistory.ts) | Own undo/redo snapshots, validate restored room records, and navigate history. Compiles to `build/js/state/roomHistory.js`. |
-| [`src/js/state/roomItems.ts`](../src/js/state/roomItems.ts) | Read category views and deduplicate the flat placed item list. Compiles to `build/js/state/roomItems.js`. |
-| [`src/js/state/undoApply.ts`](../src/js/state/undoApply.ts) | Classify room snapshot diffs for incremental undo and redo. Compiles to `build/js/state/undoApply.js`. |
-| [`src/js/state/roomParts.ts`](../src/js/state/roomParts.ts) | Room Part mode, active room state and floor plan membership. Compiles to `build/js/state/roomParts.js`. |
+| [`src/js/state/bundles.ts`](../src/js/state/bundles.ts) | Group and Custom Item membership, selection and transforms. Compiles to `dist/build/js/state/bundles.js`. |
+| [`src/js/state/canvasSync.ts`](../src/js/state/canvasSync.ts) | Reconcile flat room items, VRC bundle records, overlay state, and Konva nodes for save, redraw and history. Compiles to `dist/build/js/state/canvasSync.js`. |
+| [`src/js/state/clipboard.ts`](../src/js/state/clipboard.ts) | Keep distinct clipboard records for placed items and complete Groups or Custom Items, then remap their IDs during paste. Compiles to `dist/build/js/state/clipboard.js`. |
+| [`src/js/idbStorage.ts`](../src/js/idbStorage.ts) | IndexedDB transactions, undo and redo hydration, and persisted floor plan and Custom Item records. Compiles to `dist/build/js/idbStorage.js`. |
+| [`src/js/state/customItemLibrary.ts`](../src/js/state/customItemLibrary.ts) | Own typed saved Custom Item records, meter conversion, and the library membership cache. Compiles to `dist/build/js/state/customItemLibrary.js`. |
+| [`src/js/state/customWindowWalls.ts`](../src/js/state/customWindowWalls.ts) | Derive window and wall spans from unknown records and prune out of range records on export. Compiles to `dist/build/js/state/customWindowWalls.js`. |
+| [`src/js/state/itemCommands.ts`](../src/js/state/itemCommands.ts) | Insert, edit, delete, select and rotate placed items. Compiles to `dist/build/js/state/itemCommands.js`. |
+| [`src/js/state/layers.ts`](../src/js/state/layers.ts) | Own reserved layers, defaults, lock and visibility lookups, and URL numbering. Compiles to `dist/build/js/state/layers.js`. |
+| [`src/js/state/roomHistory.ts`](../src/js/state/roomHistory.ts) | Own undo/redo snapshots, validate restored room records, and navigate history. Compiles to `dist/build/js/state/roomHistory.js`. |
+| [`src/js/state/roomItems.ts`](../src/js/state/roomItems.ts) | Read category views and deduplicate the flat placed item list. Compiles to `dist/build/js/state/roomItems.js`. |
+| [`src/js/state/undoApply.ts`](../src/js/state/undoApply.ts) | Classify room snapshot diffs for incremental undo and redo. Compiles to `dist/build/js/state/undoApply.js`. |
+| [`src/js/state/roomParts.ts`](../src/js/state/roomParts.ts) | Room Part mode, active room state and floor plan membership. Compiles to `dist/build/js/state/roomParts.js`. |
 
 ### Canvas rendering
 
 | Module | Owns |
 | --- | --- |
 | [`src/js/render/coverage.ts`](../src/js/render/coverage.ts) | Camera, display, microphone and speaker coverage overlays. |
-| [`src/js/render/customItemMenu.ts`](../src/js/render/customItemMenu.ts) | Sort and populate typed saved Custom Item records in the sidebar. Compiles to `build/js/render/customItemMenu.js`. |
-| [`src/js/render/customItemThumbnail.ts`](../src/js/render/customItemThumbnail.ts) | Render previews of saved Custom Items with a temporary Konva stage. Compiles to `build/js/render/customItemThumbnail.js`. |
+| [`src/js/render/customItemMenu.ts`](../src/js/render/customItemMenu.ts) | Sort and populate typed saved Custom Item records in the sidebar. Compiles to `dist/build/js/render/customItemMenu.js`. |
+| [`src/js/render/customItemThumbnail.ts`](../src/js/render/customItemThumbnail.ts) | Render previews of saved Custom Items with a temporary Konva stage. Compiles to `dist/build/js/render/customItemThumbnail.js`. |
 | [`src/js/render/deviceNodes.ts`](../src/js/render/deviceNodes.ts) | Image item nodes, equipment labels and composite device geometry. |
 | [`src/js/render/floorPlans.ts`](../src/js/render/floorPlans.ts) | Floor plan images on the canvas and their scaling controls. |
 | [`src/js/render/itemGeometry.ts`](../src/js/render/itemGeometry.ts) | Strict coordinate transforms and measurement for placed items. |
-| [`src/js/render/itemImages.ts`](../src/js/render/itemImages.ts) | Typed image caching, preload, and small item highlights. Compiles to `build/js/render/itemImages.js`. |
+| [`src/js/render/itemImages.ts`](../src/js/render/itemImages.ts) | Typed image caching, preload, and small item highlights. Compiles to `dist/build/js/render/itemImages.js`. |
 | [`src/js/render/proceduralShapes.ts`](../src/js/render/proceduralShapes.ts) | Procedural item rendering and shape specific resize behavior. |
 | [`src/js/render/roomCanvas.ts`](../src/js/render/roomCanvas.ts) | Room drawing, grid, title and default wall previews. |
 
@@ -108,26 +109,26 @@ is served; the browser still runs classic scripts without a server runtime.
 | [`src/js/ui/dialogs.ts`](../src/js/ui/dialogs.ts) | Common dialogs, action menus and status messages. |
 | [`src/js/ui/equipment.ts`](../src/js/ui/equipment.ts) | Equipment sidebar and Quick Add picker. |
 | [`src/js/ui/itemDetails.ts`](../src/js/ui/itemDetails.ts) | Item Details fields, type changes and formatting controls. |
-| [`src/js/colorPicker.ts`](../src/js/colorPicker.ts) | Lazily render and apply shared color and opacity controls. Compiles to `build/js/colorPicker.js`. |
-| [`src/js/ui/layerPanel.ts`](../src/js/ui/layerPanel.ts) | Manage VRC layer records and apply visibility and lock state to Konva nodes. Compiles to `build/js/ui/layerPanel.js`. |
-| [`src/js/ui/quickSetup.ts`](../src/js/ui/quickSetup.ts) | Type checked Quick Setup device and layout creation. Compiles to `build/js/ui/quickSetup.js`. |
-| [`src/js/ui/dropdownOverride.ts`](../src/js/ui/dropdownOverride.ts) | Lazy RoomOS dropdown dialog fallback. Compiles to `build/js/ui/dropdownOverride.js`. |
-| [`src/js/ui/reachDialogs.ts`](../src/js/ui/reachDialogs.ts) | Certified displays, display reach and speaker reach settings. Compiles to `build/js/ui/reachDialogs.js`. |
+| [`src/js/colorPicker.ts`](../src/js/colorPicker.ts) | Lazily render and apply shared color and opacity controls. Compiles to `dist/build/js/colorPicker.js`. |
+| [`src/js/ui/layerPanel.ts`](../src/js/ui/layerPanel.ts) | Manage VRC layer records and apply visibility and lock state to Konva nodes. Compiles to `dist/build/js/ui/layerPanel.js`. |
+| [`src/js/ui/quickSetup.ts`](../src/js/ui/quickSetup.ts) | Type checked Quick Setup device and layout creation. Compiles to `dist/build/js/ui/quickSetup.js`. |
+| [`src/js/ui/dropdownOverride.ts`](../src/js/ui/dropdownOverride.ts) | Lazy RoomOS dropdown dialog fallback. Compiles to `dist/build/js/ui/dropdownOverride.js`. |
+| [`src/js/ui/reachDialogs.ts`](../src/js/ui/reachDialogs.ts) | Certified displays, display reach and speaker reach settings. Compiles to `dist/build/js/ui/reachDialogs.js`. |
 | [`src/js/ui/roomSettings.ts`](../src/js/ui/roomSettings.ts) | Room dimensions, units and default wall controls. |
-| [`src/js/ui/shell.ts`](../src/js/ui/shell.ts) | Strictly typed tabs, sidebar controls, and scroll hints. Compiles to `build/js/ui/shell.js`. |
-| [`src/js/ui/splitView.ts`](../src/js/ui/splitView.ts) | Manage Workspace Designer split view controls, sizing, and drag behavior. Compiles to `build/js/ui/splitView.js`. |
-| [`src/js/ui/storage.ts`](../src/js/ui/storage.ts) | Typed IndexedDB usage summaries and local data controls. Compiles to `build/js/ui/storage.js`. |
-| [`src/js/ui/templates.ts`](../src/js/ui/templates.ts) | Typed template selection, room restoration, and default unit handling. Compiles to `build/js/ui/templates.js`. |
+| [`src/js/ui/shell.ts`](../src/js/ui/shell.ts) | Strictly typed tabs, sidebar controls, and scroll hints. Compiles to `dist/build/js/ui/shell.js`. |
+| [`src/js/ui/splitView.ts`](../src/js/ui/splitView.ts) | Manage Workspace Designer split view controls, sizing, and drag behavior. Compiles to `dist/build/js/ui/splitView.js`. |
+| [`src/js/ui/storage.ts`](../src/js/ui/storage.ts) | Typed IndexedDB usage summaries and local data controls. Compiles to `dist/build/js/ui/storage.js`. |
+| [`src/js/ui/templates.ts`](../src/js/ui/templates.ts) | Typed template selection, room restoration, and default unit handling. Compiles to `dist/build/js/ui/templates.js`. |
 
 ### Input
 
 | Module | Owns |
 | --- | --- |
-| [`src/js/pathEditor/pathEditor.ts`](../src/js/pathEditor/pathEditor.ts) | Lazy SVG Path Editor, loaded from `build/js/pathEditor/pathEditor.js`. |
-| [`src/js/windowEditor/windowEditor.ts`](../src/js/windowEditor/windowEditor.ts) | Lazy Window Editor, loaded from `build/js/windowEditor/windowEditor.js`. |
+| [`src/js/pathEditor/pathEditor.ts`](../src/js/pathEditor/pathEditor.ts) | Lazy SVG Path Editor, loaded from `dist/build/js/pathEditor/pathEditor.js`. |
+| [`src/js/windowEditor/windowEditor.ts`](../src/js/windowEditor/windowEditor.ts) | Lazy Window Editor, loaded from `dist/build/js/windowEditor/windowEditor.js`. |
 | [`src/js/input/canvasPointer.ts`](../src/js/input/canvasPointer.ts) | Canvas pointer, pan, scroll and zoom interactions. |
 | [`src/js/input/equipmentDrag.ts`](../src/js/input/equipmentDrag.ts) | Insert equipment from clicks, drags and touch gestures. |
-| [`src/js/input/keyboard.ts`](../src/js/input/keyboard.ts) | Strict keyboard shortcut dispatch with typed browser events and editor action contracts. Compiles to `build/js/input/keyboard.js`. |
+| [`src/js/input/keyboard.ts`](../src/js/input/keyboard.ts) | Strict keyboard shortcut dispatch with typed browser events and editor action contracts. Compiles to `dist/build/js/input/keyboard.js`. |
 | [`src/js/input/shapeTools.ts`](../src/js/input/shapeTools.ts) | Polygon and path editing, measuring and Window Editor launch. |
 | [`src/js/input/snapping.ts`](../src/js/input/snapping.ts) | Snap placed items and selections to increments and guides. |
 | [`src/js/input/wallBuilder.ts`](../src/js/input/wallBuilder.ts) | Wall drawing and snapping at wall junctions. |
@@ -137,33 +138,33 @@ is served; the browser still runs classic scripts without a server runtime.
 | Module | Owns |
 | --- | --- |
 | [`src/js/pocLoginCloud.ts`](../src/js/pocLoginCloud.ts) | Webex storage proof of concept, guarded by `?testLogin=1`. |
-| [`src/js/dxfWriter.ts`](../src/js/dxfWriter.ts) | Write AutoCAD R12 geometry and text. Loads on DXF export from `build/js/dxfWriter.js`. |
-| [`src/js/dxfBlockLibrary.ts`](../src/js/dxfBlockLibrary.ts) | Route DXF layers and define reusable device blocks. Loads on DXF export from `build/js/dxfBlockLibrary.js`. |
+| [`src/js/dxfWriter.ts`](../src/js/dxfWriter.ts) | Write AutoCAD R12 geometry and text. Loads on DXF export from `dist/build/js/dxfWriter.js`. |
+| [`src/js/dxfBlockLibrary.ts`](../src/js/dxfBlockLibrary.ts) | Route DXF layers and define reusable device blocks. Loads on DXF export from `dist/build/js/dxfBlockLibrary.js`. |
 | [`src/js/io/dxfExport.ts`](../src/js/io/dxfExport.ts) | DXF document generation and download. |
-| [`src/js/io/floorPlanFiles.ts`](../src/js/io/floorPlanFiles.ts) | Import, validate, store and restore floor plan artwork. Compiles to `build/js/io/floorPlanFiles.js`. |
-| [`src/js/io/imageExport.ts`](../src/js/io/imageExport.ts) | Typed PNG and transparent PNG exports from the canvas. Compiles to `build/js/io/imageExport.js`. |
-| [`src/js/io/inventory.ts`](../src/js/io/inventory.ts) | Strictly checked equipment inventory grouping and CSV export. Compiles to `build/js/io/inventory.js`. |
-| [`src/js/io/roomFile.ts`](../src/js/io/roomFile.ts) | Read untrusted uploads, route file formats, and build VRC save payloads. Compiles to `build/js/io/roomFile.js`. |
-| [`src/js/io/shareableLink.ts`](../src/js/io/shareableLink.ts) | Share link creation, URL loading and application state wiring. Compiles to `build/js/io/shareableLink.js`. |
-| [`src/js/io/shareableUrl.ts`](../src/js/io/shareableUrl.ts) | Parse the compact token stream and encode room and item records. Compiles to `build/js/io/shareableUrl.js`. |
-| [`src/js/io/shareableUrlState.ts`](../src/js/io/shareableUrlState.ts) | Validate URL token values, apply decoded room and item fields, and rebuild bundle membership. Compiles to `build/js/io/shareableUrlState.js`. |
-| [`src/js/io/shareableUrlValues.ts`](../src/js/io/shareableUrlValues.ts) | Encode and decode compound fields such as wall settings and custom windows. Compiles to `build/js/io/shareableUrlValues.js`. |
-| [`src/js/io/workspaceDesignerBridge.ts`](../src/js/io/workspaceDesignerBridge.ts) | Workspace Designer document workflows, messaging and live previews. Compiles to `build/js/io/workspaceDesignerBridge.js`. |
-| [`src/js/io/workspaceDesignerExport.ts`](../src/js/io/workspaceDesignerExport.ts) | Encode individual Workspace Designer primitives. Compiles to `build/js/io/workspaceDesignerExport.js`. |
+| [`src/js/io/floorPlanFiles.ts`](../src/js/io/floorPlanFiles.ts) | Import, validate, store and restore floor plan artwork. Compiles to `dist/build/js/io/floorPlanFiles.js`. |
+| [`src/js/io/imageExport.ts`](../src/js/io/imageExport.ts) | Typed PNG and transparent PNG exports from the canvas. Compiles to `dist/build/js/io/imageExport.js`. |
+| [`src/js/io/inventory.ts`](../src/js/io/inventory.ts) | Strictly checked equipment inventory grouping and CSV export. Compiles to `dist/build/js/io/inventory.js`. |
+| [`src/js/io/roomFile.ts`](../src/js/io/roomFile.ts) | Read untrusted uploads, route file formats, and build VRC save payloads. Compiles to `dist/build/js/io/roomFile.js`. |
+| [`src/js/io/shareableLink.ts`](../src/js/io/shareableLink.ts) | Share link creation, URL loading and application state wiring. Compiles to `dist/build/js/io/shareableLink.js`. |
+| [`src/js/io/shareableUrl.ts`](../src/js/io/shareableUrl.ts) | Parse the compact token stream and encode room and item records. Compiles to `dist/build/js/io/shareableUrl.js`. |
+| [`src/js/io/shareableUrlState.ts`](../src/js/io/shareableUrlState.ts) | Validate URL token values, apply decoded room and item fields, and rebuild bundle membership. Compiles to `dist/build/js/io/shareableUrlState.js`. |
+| [`src/js/io/shareableUrlValues.ts`](../src/js/io/shareableUrlValues.ts) | Encode and decode compound fields such as wall settings and custom windows. Compiles to `dist/build/js/io/shareableUrlValues.js`. |
+| [`src/js/io/workspaceDesignerBridge.ts`](../src/js/io/workspaceDesignerBridge.ts) | Workspace Designer document workflows, messaging and live previews. Compiles to `dist/build/js/io/workspaceDesignerBridge.js`. |
+| [`src/js/io/workspaceDesignerExport.ts`](../src/js/io/workspaceDesignerExport.ts) | Encode individual Workspace Designer primitives. Compiles to `dist/build/js/io/workspaceDesignerExport.js`. |
 | [`src/js/io/workspaceDesignerExportChildren.ts`](../src/js/io/workspaceDesignerExportChildren.ts) | Build derived Workspace Designer objects for parent devices, grids, custom walls, and Room Parts. |
-| [`src/js/io/workspaceDesignerImport.ts`](../src/js/io/workspaceDesignerImport.ts) | Validate and convert a Workspace Designer document into staged room data. Compiles to `build/js/io/workspaceDesignerImport.js`. |
-| [`src/js/io/workspaceDesignerRoomExport.ts`](../src/js/io/workspaceDesignerRoomExport.ts) | Build a Workspace Designer room document from the active design. Compiles to `build/js/io/workspaceDesignerRoomExport.js`. |
-| [`src/js/io/workspaceDesignerRoomMetadata.ts`](../src/js/io/workspaceDesignerRoomMetadata.ts) | Append VRC metadata for Workspace Designer round trips. Compiles to `build/js/io/workspaceDesignerRoomMetadata.js`. |
-| [`src/js/io/xconfig.ts`](../src/js/io/xconfig.ts) | Parse and export RoomOS configuration text and stage imported devices. Compiles to `build/js/io/xconfig.js`. |
+| [`src/js/io/workspaceDesignerImport.ts`](../src/js/io/workspaceDesignerImport.ts) | Validate and convert a Workspace Designer document into staged room data. Compiles to `dist/build/js/io/workspaceDesignerImport.js`. |
+| [`src/js/io/workspaceDesignerRoomExport.ts`](../src/js/io/workspaceDesignerRoomExport.ts) | Build a Workspace Designer room document from the active design. Compiles to `dist/build/js/io/workspaceDesignerRoomExport.js`. |
+| [`src/js/io/workspaceDesignerRoomMetadata.ts`](../src/js/io/workspaceDesignerRoomMetadata.ts) | Append VRC metadata for Workspace Designer round trips. Compiles to `dist/build/js/io/workspaceDesignerRoomMetadata.js`. |
+| [`src/js/io/xconfig.ts`](../src/js/io/xconfig.ts) | Parse and export RoomOS configuration text and stage imported devices. Compiles to `dist/build/js/io/xconfig.js`. |
 
 ### Shared helpers
 
 | Module | Owns |
 | --- | --- |
-| [`src/js/util/browser.ts`](../src/js/util/browser.ts) | Checked DOM lookups, browser detection, and lazy script loading. Compiles to `build/js/util/browser.js`. |
-| [`src/js/util/geometry.ts`](../src/js/util/geometry.ts) | Strictly typed polygon, segment, and point geometry helpers. Compiles to `build/js/util/geometry.js`. |
-| [`src/js/util/units.ts`](../src/js/util/units.ts) | Convert room units, dimensions, and display values. Own cone, ceiling grid, and Custom Window Wall measurement conversion. Compiles to `build/js/util/units.js`. |
-| [`src/js/util/values.ts`](../src/js/util/values.ts) | Shared record guard, value comparison, and numeric helpers. Compiles to `build/js/util/values.js`. |
+| [`src/js/util/browser.ts`](../src/js/util/browser.ts) | Checked DOM lookups, browser detection, and lazy script loading. Compiles to `dist/build/js/util/browser.js`. |
+| [`src/js/util/geometry.ts`](../src/js/util/geometry.ts) | Strictly typed polygon, segment, and point geometry helpers. Compiles to `dist/build/js/util/geometry.js`. |
+| [`src/js/util/units.ts`](../src/js/util/units.ts) | Convert room units, dimensions, and display values. Own cone, ceiling grid, and Custom Window Wall measurement conversion. Compiles to `dist/build/js/util/units.js`. |
+| [`src/js/util/values.ts`](../src/js/util/values.ts) | Shared record guard, value comparison, and numeric helpers. Compiles to `dist/build/js/util/values.js`. |
 
 ## Workspace Designer import contract
 
@@ -196,109 +197,109 @@ in sync when adding or moving an eager script. The page head loads
 
 1. `js/version.js`
 2. `js/konva.min.js`
-3. `src/js/constants.ts` → `build/js/constants.js`
-4. `src/js/items/catalog.ts` → `build/js/items/catalog.js`
-5. `src/js/items/objects/accessibility.ts` → `build/js/items/objects/accessibility.js`
-6. `src/js/items/objects/annotations.ts` → `build/js/items/objects/annotations.js`
-7. `src/js/items/objects/cabinets.ts` → `build/js/items/objects/cabinets.js`
-8. `src/js/items/objects/cables.ts` → `build/js/items/objects/cables.js`
-9. `src/js/items/objects/cameras.ts` → `build/js/items/objects/cameras.js`
-10. `src/js/items/objects/ceilingFixtures.ts` → `build/js/items/objects/ceilingFixtures.js`
-11. `src/js/items/objects/chairs.ts` → `build/js/items/objects/chairs.js`
-12. `src/js/items/objects/codecs.ts` → `build/js/items/objects/codecs.js`
-13. `src/js/items/objects/columns.ts` → `build/js/items/objects/columns.js`
-14. `src/js/items/objects/desktopEquipment.ts` → `build/js/items/objects/desktopEquipment.js`
-15. `src/js/items/objects/displays.ts` → `build/js/items/objects/displays.js`
-16. `src/js/items/objects/doors.ts` → `build/js/items/objects/doors.js`
-17. `src/js/items/objects/floorSurfaces.ts` → `build/js/items/objects/floorSurfaces.js`
-18. `src/js/items/objects/headsets.ts` → `build/js/items/objects/headsets.js`
-19. `src/js/items/objects/microphones.ts` → `build/js/items/objects/microphones.js`
-20. `src/js/items/objects/navigators.ts` → `build/js/items/objects/navigators.js`
-21. `src/js/items/objects/people.ts` → `build/js/items/objects/people.js`
-22. `src/js/items/objects/phones.ts` → `build/js/items/objects/phones.js`
-23. `src/js/items/objects/plants.ts` → `build/js/items/objects/plants.js`
-24. `src/js/items/objects/projectors.ts` → `build/js/items/objects/projectors.js`
-25. `src/js/items/objects/roomParts.ts` → `build/js/items/objects/roomParts.js`
-26. `src/js/items/objects/shapes.ts` → `build/js/items/objects/shapes.js`
-27. `src/js/items/objects/sofas.ts` → `build/js/items/objects/sofas.js`
-28. `src/js/items/objects/speakers.ts` → `build/js/items/objects/speakers.js`
-29. `src/js/items/objects/switches.ts` → `build/js/items/objects/switches.js`
-30. `src/js/items/objects/tables.ts` → `build/js/items/objects/tables.js`
-31. `src/js/items/objects/unknownObjects.ts` → `build/js/items/objects/unknownObjects.js`
-32. `src/js/items/objects/videoDevices.ts` → `build/js/items/objects/videoDevices.js`
-33. `src/js/items/objects/walls.ts` → `build/js/items/objects/walls.js`
-34. `src/js/items/equipmentMenu.ts` → `build/js/items/equipmentMenu.js`
-35. `src/js/items/itemTypeChoices.ts` → `build/js/items/itemTypeChoices.js`
-36. `src/js/items/workspaceKey.ts` → `build/js/items/workspaceKey.js`
-37. `src/js/items/certifiedDisplays.ts` → `build/js/items/certifiedDisplays.js`
-38. `src/js/items/menuItemsAndMessages.ts` → `build/js/items/menuItemsAndMessages.js`
-39. `src/js/io/workspaceDesignerImport.ts` → `build/js/io/workspaceDesignerImport.js`
-40. `src/js/io/shareableUrlValues.ts` → `build/js/io/shareableUrlValues.js`
-41. `src/js/io/shareableUrl.ts` → `build/js/io/shareableUrl.js`
-42. `src/js/io/shareableUrlState.ts` → `build/js/io/shareableUrlState.js`
-43. `src/js/io/workspaceDesignerRoomMetadata.ts` → `build/js/io/workspaceDesignerRoomMetadata.js`
-44. `src/js/io/workspaceDesignerExport.ts` → `build/js/io/workspaceDesignerExport.js`
-45. `src/js/state/customItemLibrary.ts` → `build/js/state/customItemLibrary.js`
-46. `src/js/state/roomItems.ts` → `build/js/state/roomItems.js`
-47. `src/js/state/layers.ts` → `build/js/state/layers.js`
-48. `src/js/state/customWindowWalls.ts` → `build/js/state/customWindowWalls.js`
-49. `src/js/io/workspaceDesignerExportChildren.ts` → `build/js/io/workspaceDesignerExportChildren.js`
-50. `src/js/render/customItemThumbnail.ts` → `build/js/render/customItemThumbnail.js`
-51. `src/js/render/customItemMenu.ts` → `build/js/render/customItemMenu.js`
-52. `src/js/util/units.ts` → `build/js/util/units.js`
-53. `src/js/migrations/ceilingKitMounts.ts` → `build/js/migrations/ceilingKitMounts.js`
-54. `src/js/state/undoApply.ts` → `build/js/state/undoApply.js`
-55. `src/js/idbStorage.ts` → `build/js/idbStorage.js`
-56. `src/js/templates.ts` → `build/js/templates.js`
-57. `src/js/app/diagnostics.ts` → `build/js/app/diagnostics.js`
-58. `build/js/input/canvasPointer.js`
-59. `build/js/input/equipmentDrag.js`
-60. `src/js/input/keyboard.ts` → `build/js/input/keyboard.js`
-61. `build/js/input/shapeTools.js`
-62. `build/js/input/snapping.js`
-63. `build/js/input/wallBuilder.js`
-64. `build/js/io/dxfExport.js`
-65. `src/js/io/floorPlanFiles.ts` → `build/js/io/floorPlanFiles.js`
-66. `src/js/io/imageExport.ts` → `build/js/io/imageExport.js`
-67. `src/js/io/inventory.ts` → `build/js/io/inventory.js`
-68. `src/js/io/roomFile.ts` → `build/js/io/roomFile.js`
-69. `src/js/io/shareableLink.ts` → `build/js/io/shareableLink.js`
-70. `src/js/io/workspaceDesignerBridge.ts` → `build/js/io/workspaceDesignerBridge.js`
-71. `src/js/io/workspaceDesignerRoomExport.ts` → `build/js/io/workspaceDesignerRoomExport.js`
-72. `src/js/io/xconfig.ts` → `build/js/io/xconfig.js`
-73. `src/js/items/itemKinds.ts` → `build/js/items/itemKinds.js`
-74. `src/js/items/itemNodeData.ts` → `build/js/items/itemNodeData.js`
-75. `build/js/render/coverage.js`
-76. `build/js/render/deviceNodes.js`
-77. `src/js/render/floorPlans.ts` → `build/js/render/floorPlans.js`
-78. `src/js/render/itemGeometry.ts` → `build/js/render/itemGeometry.js`
-79. `src/js/render/itemImages.ts` → `build/js/render/itemImages.js`
-80. `build/js/render/proceduralShapes.js`
-81. `build/js/render/roomCanvas.js`
-82. `src/js/state/bundles.ts` → `build/js/state/bundles.js`
-83. `src/js/state/canvasSync.ts` → `build/js/state/canvasSync.js`
-84. `src/js/state/clipboard.ts` → `build/js/state/clipboard.js`
-85. `src/js/state/itemCommands.ts` → `build/js/state/itemCommands.js`
-86. `src/js/state/roomHistory.ts` → `build/js/state/roomHistory.js`
-87. `src/js/state/roomParts.ts` → `build/js/state/roomParts.js`
-88. `build/js/ui/customItems.js`
-89. `build/js/ui/dialogs.js`
-90. `build/js/ui/equipment.js`
-91. `build/js/ui/itemDetails.js`
-92. `src/js/ui/layerPanel.ts` → `build/js/ui/layerPanel.js`
-93. `src/js/ui/quickSetup.ts` → `build/js/ui/quickSetup.js`
-94. `src/js/ui/reachDialogs.ts` → `build/js/ui/reachDialogs.js`
-95. `build/js/ui/roomSettings.js`
-96. `src/js/ui/shell.ts` → `build/js/ui/shell.js`
-97. `src/js/ui/splitView.ts` → `build/js/ui/splitView.js`
-98. `src/js/ui/storage.ts` → `build/js/ui/storage.js`
-99. `src/js/ui/templates.ts` → `build/js/ui/templates.js`
-100. `src/js/util/browser.ts` → `build/js/util/browser.js`
-101. `src/js/util/geometry.ts` → `build/js/util/geometry.js`
-102. `src/js/util/values.ts` → `build/js/util/values.js`
-103. `src/js/app/runtime.ts` → `build/js/app/runtime.js`
-104. `src/main.ts` → `build/main.js`
-105. `build/js/pocLoginCloud.js`
+3. `src/js/constants.ts` → `dist/build/js/constants.js`
+4. `src/js/items/catalog.ts` → `dist/build/js/items/catalog.js`
+5. `src/js/items/objects/accessibility.ts` → `dist/build/js/items/objects/accessibility.js`
+6. `src/js/items/objects/annotations.ts` → `dist/build/js/items/objects/annotations.js`
+7. `src/js/items/objects/cabinets.ts` → `dist/build/js/items/objects/cabinets.js`
+8. `src/js/items/objects/cables.ts` → `dist/build/js/items/objects/cables.js`
+9. `src/js/items/objects/cameras.ts` → `dist/build/js/items/objects/cameras.js`
+10. `src/js/items/objects/ceilingFixtures.ts` → `dist/build/js/items/objects/ceilingFixtures.js`
+11. `src/js/items/objects/chairs.ts` → `dist/build/js/items/objects/chairs.js`
+12. `src/js/items/objects/codecs.ts` → `dist/build/js/items/objects/codecs.js`
+13. `src/js/items/objects/columns.ts` → `dist/build/js/items/objects/columns.js`
+14. `src/js/items/objects/desktopEquipment.ts` → `dist/build/js/items/objects/desktopEquipment.js`
+15. `src/js/items/objects/displays.ts` → `dist/build/js/items/objects/displays.js`
+16. `src/js/items/objects/doors.ts` → `dist/build/js/items/objects/doors.js`
+17. `src/js/items/objects/floorSurfaces.ts` → `dist/build/js/items/objects/floorSurfaces.js`
+18. `src/js/items/objects/headsets.ts` → `dist/build/js/items/objects/headsets.js`
+19. `src/js/items/objects/microphones.ts` → `dist/build/js/items/objects/microphones.js`
+20. `src/js/items/objects/navigators.ts` → `dist/build/js/items/objects/navigators.js`
+21. `src/js/items/objects/people.ts` → `dist/build/js/items/objects/people.js`
+22. `src/js/items/objects/phones.ts` → `dist/build/js/items/objects/phones.js`
+23. `src/js/items/objects/plants.ts` → `dist/build/js/items/objects/plants.js`
+24. `src/js/items/objects/projectors.ts` → `dist/build/js/items/objects/projectors.js`
+25. `src/js/items/objects/roomParts.ts` → `dist/build/js/items/objects/roomParts.js`
+26. `src/js/items/objects/shapes.ts` → `dist/build/js/items/objects/shapes.js`
+27. `src/js/items/objects/sofas.ts` → `dist/build/js/items/objects/sofas.js`
+28. `src/js/items/objects/speakers.ts` → `dist/build/js/items/objects/speakers.js`
+29. `src/js/items/objects/switches.ts` → `dist/build/js/items/objects/switches.js`
+30. `src/js/items/objects/tables.ts` → `dist/build/js/items/objects/tables.js`
+31. `src/js/items/objects/unknownObjects.ts` → `dist/build/js/items/objects/unknownObjects.js`
+32. `src/js/items/objects/videoDevices.ts` → `dist/build/js/items/objects/videoDevices.js`
+33. `src/js/items/objects/walls.ts` → `dist/build/js/items/objects/walls.js`
+34. `src/js/items/equipmentMenu.ts` → `dist/build/js/items/equipmentMenu.js`
+35. `src/js/items/itemTypeChoices.ts` → `dist/build/js/items/itemTypeChoices.js`
+36. `src/js/items/workspaceKey.ts` → `dist/build/js/items/workspaceKey.js`
+37. `src/js/items/certifiedDisplays.ts` → `dist/build/js/items/certifiedDisplays.js`
+38. `src/js/items/menuItemsAndMessages.ts` → `dist/build/js/items/menuItemsAndMessages.js`
+39. `src/js/io/workspaceDesignerImport.ts` → `dist/build/js/io/workspaceDesignerImport.js`
+40. `src/js/io/shareableUrlValues.ts` → `dist/build/js/io/shareableUrlValues.js`
+41. `src/js/io/shareableUrl.ts` → `dist/build/js/io/shareableUrl.js`
+42. `src/js/io/shareableUrlState.ts` → `dist/build/js/io/shareableUrlState.js`
+43. `src/js/io/workspaceDesignerRoomMetadata.ts` → `dist/build/js/io/workspaceDesignerRoomMetadata.js`
+44. `src/js/io/workspaceDesignerExport.ts` → `dist/build/js/io/workspaceDesignerExport.js`
+45. `src/js/state/customItemLibrary.ts` → `dist/build/js/state/customItemLibrary.js`
+46. `src/js/state/roomItems.ts` → `dist/build/js/state/roomItems.js`
+47. `src/js/state/layers.ts` → `dist/build/js/state/layers.js`
+48. `src/js/state/customWindowWalls.ts` → `dist/build/js/state/customWindowWalls.js`
+49. `src/js/io/workspaceDesignerExportChildren.ts` → `dist/build/js/io/workspaceDesignerExportChildren.js`
+50. `src/js/render/customItemThumbnail.ts` → `dist/build/js/render/customItemThumbnail.js`
+51. `src/js/render/customItemMenu.ts` → `dist/build/js/render/customItemMenu.js`
+52. `src/js/util/units.ts` → `dist/build/js/util/units.js`
+53. `src/js/migrations/ceilingKitMounts.ts` → `dist/build/js/migrations/ceilingKitMounts.js`
+54. `src/js/state/undoApply.ts` → `dist/build/js/state/undoApply.js`
+55. `src/js/idbStorage.ts` → `dist/build/js/idbStorage.js`
+56. `src/js/templates.ts` → `dist/build/js/templates.js`
+57. `src/js/app/diagnostics.ts` → `dist/build/js/app/diagnostics.js`
+58. `dist/build/js/input/canvasPointer.js`
+59. `dist/build/js/input/equipmentDrag.js`
+60. `src/js/input/keyboard.ts` → `dist/build/js/input/keyboard.js`
+61. `dist/build/js/input/shapeTools.js`
+62. `dist/build/js/input/snapping.js`
+63. `dist/build/js/input/wallBuilder.js`
+64. `dist/build/js/io/dxfExport.js`
+65. `src/js/io/floorPlanFiles.ts` → `dist/build/js/io/floorPlanFiles.js`
+66. `src/js/io/imageExport.ts` → `dist/build/js/io/imageExport.js`
+67. `src/js/io/inventory.ts` → `dist/build/js/io/inventory.js`
+68. `src/js/io/roomFile.ts` → `dist/build/js/io/roomFile.js`
+69. `src/js/io/shareableLink.ts` → `dist/build/js/io/shareableLink.js`
+70. `src/js/io/workspaceDesignerBridge.ts` → `dist/build/js/io/workspaceDesignerBridge.js`
+71. `src/js/io/workspaceDesignerRoomExport.ts` → `dist/build/js/io/workspaceDesignerRoomExport.js`
+72. `src/js/io/xconfig.ts` → `dist/build/js/io/xconfig.js`
+73. `src/js/items/itemKinds.ts` → `dist/build/js/items/itemKinds.js`
+74. `src/js/items/itemNodeData.ts` → `dist/build/js/items/itemNodeData.js`
+75. `dist/build/js/render/coverage.js`
+76. `dist/build/js/render/deviceNodes.js`
+77. `src/js/render/floorPlans.ts` → `dist/build/js/render/floorPlans.js`
+78. `src/js/render/itemGeometry.ts` → `dist/build/js/render/itemGeometry.js`
+79. `src/js/render/itemImages.ts` → `dist/build/js/render/itemImages.js`
+80. `dist/build/js/render/proceduralShapes.js`
+81. `dist/build/js/render/roomCanvas.js`
+82. `src/js/state/bundles.ts` → `dist/build/js/state/bundles.js`
+83. `src/js/state/canvasSync.ts` → `dist/build/js/state/canvasSync.js`
+84. `src/js/state/clipboard.ts` → `dist/build/js/state/clipboard.js`
+85. `src/js/state/itemCommands.ts` → `dist/build/js/state/itemCommands.js`
+86. `src/js/state/roomHistory.ts` → `dist/build/js/state/roomHistory.js`
+87. `src/js/state/roomParts.ts` → `dist/build/js/state/roomParts.js`
+88. `dist/build/js/ui/customItems.js`
+89. `dist/build/js/ui/dialogs.js`
+90. `dist/build/js/ui/equipment.js`
+91. `dist/build/js/ui/itemDetails.js`
+92. `src/js/ui/layerPanel.ts` → `dist/build/js/ui/layerPanel.js`
+93. `src/js/ui/quickSetup.ts` → `dist/build/js/ui/quickSetup.js`
+94. `src/js/ui/reachDialogs.ts` → `dist/build/js/ui/reachDialogs.js`
+95. `dist/build/js/ui/roomSettings.js`
+96. `src/js/ui/shell.ts` → `dist/build/js/ui/shell.js`
+97. `src/js/ui/splitView.ts` → `dist/build/js/ui/splitView.js`
+98. `src/js/ui/storage.ts` → `dist/build/js/ui/storage.js`
+99. `src/js/ui/templates.ts` → `dist/build/js/ui/templates.js`
+100. `src/js/util/browser.ts` → `dist/build/js/util/browser.js`
+101. `src/js/util/geometry.ts` → `dist/build/js/util/geometry.js`
+102. `src/js/util/values.ts` → `dist/build/js/util/values.js`
+103. `src/js/app/runtime.ts` → `dist/build/js/app/runtime.js`
+104. `src/main.ts` → `dist/build/main.js`
+105. `dist/build/js/pocLoginCloud.js`
 
 ## Updating agent context
 
