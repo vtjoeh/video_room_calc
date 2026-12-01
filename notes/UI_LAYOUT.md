@@ -142,7 +142,8 @@ so they win over both.
 
 `?themelab` in the address opens `js/themeLab.js`, a floating panel with a
 colour per surface, the three Momentum base colours, presets, a header style
-choice and Copy CSS. It stays on for the tab (`?themelab=off` turns it off),
+choice, Copy CSS and Paste CSS (which loads what Copy CSS wrote, so a set of
+values can be handed to someone else). It stays on for the tab (`?themelab=off` turns it off),
 keeps its values per theme in `localStorage.vrcThemeLab`, and never touches a
 room file. A modal dialog makes the panel inert, so its Sample dialog button
 opens the Save dialog non-modally instead.

@@ -311,10 +311,69 @@
 
     function showCss(css) {
         const area = panel.querySelector('.vrcLabCss');
+        panel.querySelector('.vrcLabApply').hidden = true;
         area.hidden = false;
+        area.readOnly = true;
         area.value = css;
         area.select();
         flash('Select all and copy from the box');
+    }
+
+    function togglePasteBox() {
+        const area = panel.querySelector('.vrcLabCss');
+        const applyBtn = panel.querySelector('.vrcLabApply');
+        const opening = area.hidden || area.readOnly;
+        area.hidden = !opening;
+        applyBtn.hidden = !opening;
+        if (!opening) return;
+        area.readOnly = false;
+        area.value = '';
+        area.placeholder = 'Paste CSS copied from the theme lab here, then press Apply';
+        area.focus();
+    }
+
+    /* Reads what Copy CSS writes. A theme named in the CSS is replaced whole; one that is not named is left alone.
+       The hover and pressed lines are skipped, since they are derived again from the button colour. */
+    function importCss(css) {
+        const found = {};
+        const blocks = /:root\[data-theme="(light|dark)"\]\s*(\.ContainerHeader)?\s*\{([^}]*)\}/g;
+        let block;
+        let count = 0;
+        let skipped = 0;
+        while ((block = blocks.exec(css))) {
+            const theme = block[1];
+            const inHeader = !!block[2];
+            found[theme] = found[theme] || emptyTheme();
+            const decls = /(--[\w-]+)\s*:\s*([^;]+);/g;
+            let d;
+            while ((d = decls.exec(block[3]))) {
+                const prop = d[1];
+                const value = d[2].trim();
+                if (/-(hover|pressed)$/.test(prop)) continue;
+                const knob = KNOBS.find(k => (k.prop || k.key) === prop && !!k.header === inHeader)
+                    || KNOBS.find(k => (k.prop || k.key) === prop);
+                if (!knob || !isColor(value)) { skipped++; continue; }
+                found[theme].vars[knob.key] = value;
+                count++;
+            }
+        }
+        const schemes = /\/\*\s*(light|dark): header uses the (light|dark) scheme/g;
+        let m;
+        while ((m = schemes.exec(css))) {
+            if (found[m[1]]) found[m[1]].headerScheme = m[2];
+        }
+        const themes = Object.keys(found);
+        if (!count) {
+            flash('No theme lab colours found in that text');
+            return;
+        }
+        themes.forEach(theme => { state[theme] = found[theme]; });
+        save();
+        apply();
+        refreshPanel();
+        panel.querySelector('.vrcLabCss').hidden = true;
+        panel.querySelector('.vrcLabApply').hidden = true;
+        flash(`Loaded ${count} colours for ${themes.join(' and ')}` + (skipped ? `, skipped ${skipped} it did not recognise` : ''));
     }
 
     /* A modal dialog makes everything outside it inert, this panel included, so the sample opens non-modally. */
@@ -432,12 +491,16 @@
                 onclick: () => { state[currentTheme()] = emptyTheme(); save(); apply(); refreshPanel(); },
             }),
             el('button', { type: 'button', text: 'Copy CSS', onclick: copyCss }),
+            el('button', { type: 'button', text: 'Paste CSS', title: 'Load colours from CSS that Copy CSS produced', onclick: togglePasteBox }),
             el('button', { type: 'button', text: 'Sample dialog', title: 'Opens the Save dialog without blocking the page, so this panel stays usable', onclick: toggleSampleDialog }),
         ]));
         body.appendChild(el('div', { class: 'vrcLabNote' }));
-        const area = el('textarea', { class: 'vrcLabCss', readonly: '' });
+        const area = el('textarea', { class: 'vrcLabCss', readonly: '', spellcheck: 'false' });
         area.hidden = true;
         body.appendChild(area);
+        const applyBtn = el('button', { type: 'button', class: 'vrcLabApply', text: 'Apply', onclick: () => importCss(area.value) });
+        applyBtn.hidden = true;
+        body.appendChild(applyBtn);
 
         panel = el('div', { id: 'vrcThemeLab' }, [head, body]);
         panel.classList.toggle('collapsed', state.collapsed);
@@ -451,6 +514,8 @@
 
         /* The app's own shortcuts (Delete, Space, Ctrl+Z) listen on the document, so typing here stops at the panel. */
         panel.addEventListener('keydown', e => e.stopPropagation());
+        /* The app takes a pasted image as a floor plan; a paste into this panel is only ever text for the panel. */
+        panel.addEventListener('paste', e => e.stopPropagation());
 
         let drag = null;
         head.addEventListener('pointerdown', e => {
