@@ -106,7 +106,7 @@
         dark: {
             'As shipped': preset({}),
             'Charcoal': preset({
-                surface: '#26282b', background: '#1d1f22', fill: '#33363a', dialog: '#303337',
+                surface: '#161717', background: '#1d1f22', fill: '#33363a', dialog: '#303337',
                 headerLine: '#3a3d42', margin: '#3a3d42', floor: '#e9eaec',
                 button: '#dfe1e4', buttonText: '#1d1f22', pickerLine: '#ffffff40',
             }),
@@ -150,8 +150,31 @@
 
     const HEADER_SCHEMES = [['match', 'Match theme'], ['light', 'Light header'], ['dark', 'Dark header']];
 
+    /* What each theme starts as when the lab is on and nothing has been saved for it yet. */
+    const DEFAULT_PRESET = { light: 'Soft grey, blue header', dark: 'Charcoal' };
+
     function emptyTheme() {
         return { vars: {}, headerScheme: 'match' };
+    }
+
+    function fromPreset(theme, name) {
+        const chosen = PRESETS[theme][name];
+        return { vars: Object.assign({}, chosen.vars), headerScheme: chosen.headerScheme };
+    }
+
+    const defaultTheme = theme => fromPreset(theme, DEFAULT_PRESET[theme]);
+
+    /* The preset whose colours and header style are exactly what the theme holds now, if there is one. */
+    function matchingPreset(theme) {
+        const t = state[theme];
+        const same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+        const keys = Object.keys(t.vars);
+        return Object.keys(PRESETS[theme]).find(name => {
+            const p = PRESETS[theme][name];
+            const pKeys = Object.keys(p.vars);
+            return p.headerScheme === t.headerScheme && pKeys.length === keys.length
+                && pKeys.every(k => k in t.vars && same(p.vars[k], t.vars[k]));
+        }) || '';
     }
 
     function load() {
@@ -162,8 +185,8 @@
             saved = {};
         }
         return {
-            light: Object.assign(emptyTheme(), saved.light),
-            dark: Object.assign(emptyTheme(), saved.dark),
+            light: saved.light ? Object.assign(emptyTheme(), saved.light) : defaultTheme('light'),
+            dark: saved.dark ? Object.assign(emptyTheme(), saved.dark) : defaultTheme('dark'),
             pos: saved.pos || null,
             collapsed: !!saved.collapsed,
         };
@@ -273,9 +296,13 @@
         Object.entries(themeButtons).forEach(([name, btn]) => btn.classList.toggle('on', name === theme));
 
         presetSelect.textContent = '';
-        presetSelect.appendChild(el('option', { value: '', text: 'Choose a preset…' }));
-        Object.keys(PRESETS[theme]).forEach(name => presetSelect.appendChild(el('option', { value: name, text: name })));
-        presetSelect.value = '';
+        const current = matchingPreset(theme);
+        if (!current) presetSelect.appendChild(el('option', { value: '', text: 'Custom' }));
+        Object.keys(PRESETS[theme]).forEach(name => {
+            const label = name === DEFAULT_PRESET[theme] ? name + ' (default)' : name;
+            presetSelect.appendChild(el('option', { value: name, text: label }));
+        });
+        presetSelect.value = current;
 
         schemeSelect.value = t.headerScheme;
 
@@ -443,9 +470,8 @@
 
         presetSelect = el('select', {
             onchange: () => {
-                const chosen = PRESETS[currentTheme()][presetSelect.value];
-                if (!chosen) return;
-                state[currentTheme()] = { vars: Object.assign({}, chosen.vars), headerScheme: chosen.headerScheme };
+                if (!PRESETS[currentTheme()][presetSelect.value]) return;
+                state[currentTheme()] = fromPreset(currentTheme(), presetSelect.value);
                 save();
                 apply();
                 refreshPanel();
@@ -487,8 +513,8 @@
         body.appendChild(el('div', { class: 'vrcLabSep' }));
         body.appendChild(el('div', { class: 'vrcLabFoot' }, [
             el('button', {
-                type: 'button', text: 'Reset this theme',
-                onclick: () => { state[currentTheme()] = emptyTheme(); save(); apply(); refreshPanel(); },
+                type: 'button', text: 'Reset this theme', title: 'Back to the default preset for this theme',
+                onclick: () => { state[currentTheme()] = defaultTheme(currentTheme()); save(); apply(); refreshPanel(); },
             }),
             el('button', { type: 'button', text: 'Copy CSS', onclick: copyCss }),
             el('button', { type: 'button', text: 'Paste CSS', title: 'Load colours from CSS that Copy CSS produced', onclick: togglePasteBox }),

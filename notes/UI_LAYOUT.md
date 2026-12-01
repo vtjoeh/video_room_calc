@@ -148,6 +148,13 @@ keeps its values per theme in `localStorage.vrcThemeLab`, and never touches a
 room file. A modal dialog makes the panel inert, so its Sample dialog button
 opens the Save dialog non-modally instead.
 
+With the lab on, a theme that has nothing saved yet starts from a default
+preset (`DEFAULT_PRESET` in `themeLab.js`: Soft grey, blue header for Light and
+Charcoal for Dark), and Reset this theme goes back to it. As shipped is still in
+the list for the shipped look. The Preset box names the preset the current
+colours match exactly, or reads Custom. The address name is matched in any
+case, so `?themeLab` works too. None of this applies without the lab.
+
 The app loads a local copy of Inter and the Momentum icon font. When updating
 the icon package, copy the glyph mappings used by the HTML and JavaScript from
 the same package version as `MomentumFontIcon.woff2`. Use `currentColor` for
