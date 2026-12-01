@@ -85,6 +85,22 @@ DevTools → Application → **Storage** → **Clear site data** (or,
 narrower: Application → Service Workers → Unregister, then Application
 → Cache Storage → delete the `vrc-pwa-*` entry, then reload).
 
+### A test copy in a subfolder of the live site
+
+A second copy of the app served from a subfolder shares the live site's
+origin, so the live service worker (scope `/`) controls its pages too. The
+copy's own `sw.js` cannot install there: `PRECACHE_ASSETS` starts with `./`,
+the bare folder address, which the host answers with a 404, and one failed
+entry fails the whole `cache.addAll()`. The live worker then caches the
+copy's files cache-first under the live cache name, so a later update to the
+copy is not seen until the live site's version changes.
+
+Deploy `scripts/test-copy-sw.js` as the copy's `sw.js` instead. It installs,
+claims its own folder (the narrower scope wins) and has no fetch handler, so
+the copy loads from the network every time and never touches the live
+cache. The first load after the swap is still answered by the live worker;
+the second is fresh. Do not merge that file over the real `sw.js`.
+
 ## Common Issues & Solutions
 
 | Issue | Solution |
