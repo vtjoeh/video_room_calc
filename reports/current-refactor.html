@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Video Room Calculator refactor report</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f6f8;
+      --surface: #fff;
+      --surface-2: #edf2f7;
+      --text: #14212e;
+      --muted: #526170;
+      --line: #d5dde5;
+      --blue: #1769aa;
+      --blue-soft: #dceeff;
+      --green: #137654;
+      --green-soft: #dff5ea;
+      --amber: #885600;
+      --amber-soft: #fff0cf;
+      --red: #9b3838;
+      --red-soft: #ffe4e1;
+      --shadow: 0 14px 38px rgb(17 38 60 / 8%);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #101820;
+        --surface: #19232d;
+        --surface-2: #202e3a;
+        --text: #edf4fa;
+        --muted: #b5c1cc;
+        --line: #344453;
+        --blue: #79baff;
+        --blue-soft: #193957;
+        --green: #6bd4a9;
+        --green-soft: #163c31;
+        --amber: #ffd27b;
+        --amber-soft: #43351c;
+        --red: #ff9a91;
+        --red-soft: #472727;
+        --shadow: 0 14px 38px rgb(0 0 0 / 22%);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    main { width: min(1160px, calc(100% - 36px)); margin: 32px auto 64px; }
+    .eyebrow { color: var(--blue); font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 8px 0 8px; font-size: clamp(30px, 5vw, 48px); line-height: 1.08; letter-spacing: -.04em; }
+    h2 { margin: 0 0 14px; font-size: 21px; line-height: 1.25; letter-spacing: -.02em; }
+    h3 { margin: 0 0 6px; font-size: 16px; }
+    p { margin: 0; }
+    .lede { max-width: 760px; color: var(--muted); font-size: 17px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 26px; }
+    .pill { padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 22px 0; }
+    .stat, .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+    .stat { min-height: 118px; padding: 18px; }
+    .stat strong { display: block; font-size: 30px; line-height: 1.1; letter-spacing: -.04em; }
+    .stat span { display: block; margin-top: 9px; color: var(--muted); font-size: 13px; }
+    .layout { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; align-items: start; }
+    .panel { padding: 22px; }
+    .panel + .panel { margin-top: 16px; }
+    .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; align-items: stretch; }
+    .flow-step { position: relative; min-height: 122px; padding: 14px; border-radius: 12px; background: var(--surface-2); }
+    .flow-step:not(:last-child)::after { content: "→"; position: absolute; right: -10px; top: 43%; z-index: 1; width: 20px; color: var(--blue); background: var(--surface); border-radius: 50%; text-align: center; font-weight: 800; }
+    .flow-step b { display: block; margin-bottom: 6px; }
+    .flow-step small { display: block; color: var(--muted); font-size: 12px; }
+    .domain-list { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .domain { padding: 12px; border-radius: 11px; background: var(--surface-2); }
+    .domain b { display: block; font-size: 14px; }
+    .domain small { color: var(--muted); }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .compare-col { padding: 14px; border-radius: 12px; background: var(--surface-2); }
+    .compare-col strong { display: block; margin-bottom: 6px; }
+    .compare-col p { color: var(--muted); font-size: 13px; }
+    .delta { margin: 13px 0 0; }
+    .delta-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+    .track { height: 9px; overflow: hidden; border-radius: 8px; background: var(--surface-2); }
+    .fill { height: 100%; border-radius: inherit; background: var(--blue); }
+    .fill.old { width: 100%; opacity: .45; }
+    .fill.new { width: 17.4%; min-width: 10px; }
+    .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+    .good { border-top: 4px solid var(--green); }
+    .tradeoff { border-top: 4px solid var(--amber); }
+    .finding { border-top: 4px solid var(--red); }
+    .points { display: grid; gap: 12px; }
+    .point { display: grid; grid-template-columns: 24px 1fr; gap: 9px; }
+    .mark { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; background: var(--green-soft); color: var(--green); font-weight: 800; }
+    .tradeoff .mark { background: var(--amber-soft); color: var(--amber); }
+    .finding .mark { background: var(--red-soft); color: var(--red); }
+    .point p { color: var(--muted); font-size: 13px; }
+    .point b { color: var(--text); }
+    .note { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--red-soft); color: var(--text); font-size: 13px; }
+    .source { margin-top: 10px; color: var(--muted); font-size: 12px; }
+    code { padding: 2px 5px; border-radius: 5px; background: var(--surface-2); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    footer { margin-top: 18px; color: var(--muted); font-size: 12px; }
+    @media (max-width: 800px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+      .layout, .columns { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      main { width: min(100% - 24px, 1160px); margin-top: 20px; }
+      .flow { grid-template-columns: 1fr 1fr; }
+      .flow-step:not(:last-child)::after { display: none; }
+      .domain-list { grid-template-columns: 1fr; }
+      .panel { padding: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">Branch comparison · refactor overview</div>
+      <h1>Video Room Calculator</h1>
+      <p class="lede">The current branch moves the browser app from hand maintained JavaScript into a strict TypeScript build, while preserving its static site and classic script runtime.</p>
+      <div class="meta" aria-label="Compared revisions">
+        <span class="pill">base main · 50925ba</span>
+        <span class="pill">current codex/bomcgoni/roomcalc-refactor · f8a87c9</span>
+        <span class="pill">snapshot · 2026-12-01 UTC</span>
+      </div>
+    </header>
+
+    <section class="stats" aria-label="Change summary">
+      <article class="stat"><strong>120</strong><span>commits after main</span></article>
+      <article class="stat"><strong>359</strong><span>changed paths, including 206 detected renames</span></article>
+      <article class="stat"><strong>116</strong><span>TypeScript source files under <code>src/</code></span></article>
+      <article class="stat"><strong>+4,135</strong><span>net text lines across the full diff, with extensive moves</span></article>
+    </section>
+
+    <div class="layout">
+      <section>
+        <article class="panel">
+          <h2>What changed in the architecture</h2>
+          <div class="flow" role="img" aria-label="TypeScript sources compile to classic browser scripts, which are assembled into the static dist site and served under the existing service worker scope">
+            <div class="flow-step"><b>Typed source</b><small>116 files in <code>src/</code>, grouped by editor responsibility</small></div>
+            <div class="flow-step"><b>Strict compile</b><small>TypeScript 5.9, strict checks, separate worker config</small></div>
+            <div class="flow-step"><b>Static output</b><small>Build assembles the deployable site in <code>dist/</code></small></div>
+            <div class="flow-step"><b>Browser runtime</b><small>Classic scripts and service worker keep existing loading contracts</small></div>
+          </div>
+          <p class="source">The project still uses browser globals and ordered script loading. TypeScript is compiled with <code>module: none</code> to retain inline handlers and shared runtime bindings.</p>
+        </article>
+        <article class="panel">
+          <h2>Responsibilities now have clearer homes</h2>
+          <div class="domain-list">
+            <div class="domain"><b>Items and catalog</b><small>Definitions, classification, equipment rules, Workspace Designer mappings</small></div>
+            <div class="domain"><b>State and persistence</b><small>Room parts, layers, bundles, history, clipboard, IndexedDB</small></div>
+            <div class="domain"><b>Input and rendering</b><small>Canvas gestures, shape tools, geometry, device nodes, overlays</small></div>
+            <div class="domain"><b>Import and export</b><small>Share links, DXF, Workspace Designer, xConfiguration, floor plans</small></div>
+            <div class="domain"><b>User interface</b><small>Dialogs, equipment, templates, settings, split view and storage controls</small></div>
+            <div class="domain"><b>Build and deployment</b><small>Source compilation, static site assembly, service worker compilation</small></div>
+          </div>
+        </article>
+      </section>
+
+      <aside>
+        <article class="panel">
+          <h2>JavaScript source footprint</h2>
+          <div class="delta">
+            <div class="delta-label"><span>Files under <code>js/</code> at main</span><b>23</b></div>
+            <div class="track" aria-hidden="true"><div class="fill old"></div></div>
+          </div>
+          <div class="delta">
+            <div class="delta-label"><span>Files under <code>js/</code> now</span><b>4</b></div>
+            <div class="track" aria-hidden="true"><div class="fill new"></div></div>
+          </div>
+          <p class="source">The four remaining files are three vendored libraries and the version bootstrap. Application code now lives in TypeScript source and builds into <code>dist/build/</code>.</p>
+        </article>
+        <article class="panel">
+          <h2>Migration sequence</h2>
+          <div class="points">
+            <div class="point"><span class="mark">1</span><p><b>Extract and organize.</b> Split state helpers and feature logic, then group design definitions and artwork.</p></div>
+            <div class="point"><span class="mark">2</span><p><b>Add a strict build.</b> Type check the classic scripts and service worker, then assemble the static deployment tree.</p></div>
+            <div class="point"><span class="mark">3</span><p><b>Migrate by feature.</b> Catalog, state, UI, input, rendering, editors, and file workflows move in focused commits.</p></div>
+            <div class="point"><span class="mark">4</span><p><b>Protect existing formats.</b> The branch retains legacy data migration and explicit URL and Workspace Designer mappings.</p></div>
+          </div>
+        </article>
+      </aside>
+    </div>
+
+    <section class="columns" aria-label="Advantages and tradeoffs">
+      <article class="panel good">
+        <h2>Pros</h2>
+        <div class="points">
+          <div class="point"><span class="mark">+</span><p><b>Errors move earlier.</b> Strict TypeScript checks run before output is emitted, and the worker has its own type check.</p></div>
+          <div class="point"><span class="mark">+</span><p><b>Ownership is easier to find.</b> Modules group related behavior across state, rendering, input, UI, and data conversion.</p></div>
+          <div class="point"><span class="mark">+</span><p><b>Domain seams are more explicit.</b> Shared types and focused codecs make persisted values, catalog metadata, and conversion rules easier to inspect.</p></div>
+          <div class="point"><span class="mark">+</span><p><b>Deployment is repeatable.</b> One build assembles the static site and compiled scripts, with the service worker compiled from TypeScript.</p></div>
+          <div class="point"><span class="mark">+</span><p><b>Migration is incremental.</b> The commit history is split by feature, making individual moves easier to reason about than a single rewrite.</p></div>
+        </div>
+      </article>
+      <article class="panel tradeoff">
+        <h2>Cons and tradeoffs</h2>
+        <div class="points">
+          <div class="point"><span class="mark">!</span><p><b>Runtime coupling remains.</b> Script order, globals, and ambient declarations still define many dependencies. The code is typed, but not yet running as ES modules.</p></div>
+          <div class="point"><span class="mark">!</span><p><b>The comparison is hard to audit as one change.</b> There are 44,612 insertions and 40,477 deletions across 359 paths. Many are moves, but review still spans a large surface.</p></div>
+          <div class="point"><span class="mark">!</span><p><b>Build tooling is now required.</b> A deployable site depends on the TypeScript compiler and the site assembly step. Editing source alone does not update <code>dist/</code>.</p></div>
+          <div class="point"><span class="mark">!</span><p><b>Compatibility stays a constraint.</b> Saved rooms, shareable links, and Workspace Designer conversions need careful regression coverage as the modules evolve.</p></div>
+        </div>
+      </article>
+    </section>
+
+    <article class="panel finding" style="margin-top:16px">
+      <h2>Review note</h2>
+      <div class="point"><span class="mark">!</span><p><b>Documentation style rule breach.</b> New prose in <code>CLAUDE.md</code> contains many em dashes. The repo instructions in <code>AGENTS.md</code> prohibit em dashes and hyphens used to break up sentences. This is a clear standards issue in the compared diff.</p></div>
+      <p class="note">No originating issue or refactor acceptance spec was found in the branch commit subjects or the tracked spec locations. The report therefore assesses the architecture and documented repo rules, not completion against an external checklist.</p>
+      <p class="source">Review scope: <code>git diff main...HEAD</code>. Main: <code>50925ba</code>. Current: <code>f8a87c9</code>. TypeScript source count and path statistics are from the current checkout.</p>
+    </article>
+    <footer>Snapshot only. This report does not claim a build or browser behavior verification of the refactor.</footer>
+  </main>
+</body>
+</html>
