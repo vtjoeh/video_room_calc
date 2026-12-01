@@ -35,16 +35,18 @@ const THEME_STORAGE_KEY = 'vrcTheme';
     };
 
     /* ?themelab turns the theme lab on for this tab and ?themelab=off turns it off. Kept in sessionStorage
-       because the app rewrites its own address as the room changes. */
+       because the app rewrites its own address as the room changes. A copy served from a folder named
+       themelab (rc/themeLab) has it on without the parameter, unless this tab turned it off. */
     try {
         /* The name is matched in any case, so ?themeLab works too. */
         const labEntry = [...new URLSearchParams(location.search)].find(([name]) => name.toLowerCase() === 'themelab');
         const labParam = labEntry ? labEntry[1].toLowerCase() : null;
         if (labParam !== null) {
-            if (labParam === 'off' || labParam === '0') sessionStorage.removeItem('vrcThemeLabOn');
-            else sessionStorage.setItem('vrcThemeLabOn', '1');
+            sessionStorage.setItem('vrcThemeLabOn', labParam === 'off' || labParam === '0' ? '0' : '1');
         }
-        if (sessionStorage.getItem('vrcThemeLabOn') === '1') {
+        const inLabFolder = location.pathname.toLowerCase().split('/').includes('themelab');
+        const labState = sessionStorage.getItem('vrcThemeLabOn');
+        if (labState === '1' || (inLabFolder && labState !== '0')) {
             const script = document.createElement('script');
             script.src = './js/themeLab.js';
             script.defer = true;
