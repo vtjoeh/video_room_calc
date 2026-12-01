@@ -3537,8 +3537,10 @@ hr.rightClickHorizontalLine {
   width: 620px;
   max-width: 90vw;
   height: 500px;
-  background-color: var(--mds-color-theme-background-solid-secondary-normal);
+  background-color: var(--vrc-dialog-bg);
   color: var(--mds-color-theme-text-primary-normal);
+  border: 1px solid var(--mds-color-theme-outline-secondary-normal);
+  box-shadow: var(--vrc-shadow-3);
   padding: 1.5em;
   flex-direction: column;
   gap: 1em;
@@ -3547,7 +3549,7 @@ hr.rightClickHorizontalLine {
 }
 
 .quick-dialog input {
-  background-color: var(--mds-color-theme-background-solid-tertiary-normal);
+  background-color: var(--vrc-input-bg);
   color: var(--mds-color-theme-text-primary-normal);
 }
 
