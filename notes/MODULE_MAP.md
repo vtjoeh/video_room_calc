@@ -69,10 +69,12 @@ shared editor state and calls feature registration functions in startup order.
 | --- | --- |
 | [`src/js/items/objects/`](../src/js/items/objects/) | Strictly checked design definitions, compiled to `dist/build/js/items/objects/` in the same script order. See `js/items/README.md`. |
 | [`js/items/images/`](../js/items/images/) | Shared design object artwork. |
-| [`src/js/items/catalog.ts`](../src/js/items/catalog.ts) | Register types, build ID and URL lookups, and preserve rendering groups and saved catalog order. Compiles to `dist/build/js/items/catalog.js`; shared catalog types live in `src/types/catalog.d.ts`. |
+| [`src/js/items/catalog.ts`](../src/js/items/catalog.ts) | Register definitions, adapt the Chair and Ceiling Fan to the current editor and Workspace Designer interfaces, and build ID and URL lookups. Compiles to `dist/build/js/items/catalog.js`. Shared catalog types live in `src/types/catalog.d.ts`. |
+| [`src/js/items/renderOrderGroups.ts`](../src/js/items/renderOrderGroups.ts) | Declare named render order values for the migrated items. The pilot retains the existing Konva stack. |
+| [`scripts/check-item-keys.mts`](../scripts/check-item-keys.mts) | Validate URL key and ID uniqueness across shipped definitions and refresh the documentation key map in update mode. |
 | [`src/js/items/equipmentMenu.ts`](../src/js/items/equipmentMenu.ts) | Map catalog types to sidebar sections, applying placement and legacy visibility. Compiles to `dist/build/js/items/equipmentMenu.js`. |
 | [`src/js/items/itemTypeChoices.ts`](../src/js/items/itemTypeChoices.ts) | Find supported replacements and variant picker options from catalog definitions. Compiles to `dist/build/js/items/itemTypeChoices.js`. |
-| [`src/js/items/workspaceKey.ts`](../src/js/items/workspaceKey.ts) | Own Workspace Designer metadata mappings for catalog IDs. Compiles to `dist/build/js/items/workspaceKey.js`. |
+| [`src/js/items/workspaceKey.ts`](../src/js/items/workspaceKey.ts) | Keep Workspace Designer mappings and import precedence. The Chair and Ceiling Fan mappings are read from their catalog definitions. Compiles to `dist/build/js/items/workspaceKey.js`. |
 | [`src/js/items/certifiedDisplays.ts`](../src/js/items/certifiedDisplays.ts) | Own append-only certified display entries and saved indexes. Compiles to `dist/build/js/items/certifiedDisplays.js`. |
 | [`src/js/items/itemKinds.ts`](../src/js/items/itemKinds.ts) | Shared checks for item behavior used in editing, rendering, and persistence. Compiles to `dist/build/js/items/itemKinds.js`. |
 | [`src/js/items/itemNodeData.ts`](../src/js/items/itemNodeData.ts) | Optional placed-item settings shared by node creation, canvas sync, and clipboard copy. Compiles to `dist/build/js/items/itemNodeData.js`. |

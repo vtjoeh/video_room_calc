@@ -1122,7 +1122,9 @@ behaviour is purely a WD-layer concern. URL encoding,
 `.vrc.json` import/export, undo/redo, copy/paste, layers, groups, and
 custom items are all unaffected and require no special handling.
 
-The mechanism is opt-in per device via two new fields in
+The Ceiling Fan authors its parts in `src/js/items/objects/ceilingFixtures.ts`.
+The catalog translates that recipe to the existing export interface.
+The mechanism is opt-in per device via two fields in
 `workspaceKey[deviceid]`:
 
 ```javascript

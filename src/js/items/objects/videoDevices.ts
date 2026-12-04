@@ -247,10 +247,10 @@
     window.VRC.items.registerType('videoDevice', 'videoDevices', systems);
 
     window.VRC.items.registerType('videoDevice', 'microphones', [
-        { name: 'Board Pro 75 G3', id: 'dummyMenuBoardPro75G3', frontImage: 'brdPro75G2FS-front.png', newItem: true, equipment: { order: 20, section: 'boardPro' }, },
-        { name: 'Board Pro 55 G3', id: 'dummyMenuBoardPro55G3', frontImage: 'brdPro55G2FS-front.png', newItem: true, equipment: { order: 10, section: 'boardPro' }, },
-        { name: 'Board Pro 75 G2', id: 'dummyMenuBoardPro75G2', frontImage: 'brdPro75G2FS-front.png', equipment: { order: 40, section: 'boardPro' }, },
-        { name: 'Board Pro 55 G2', id: 'dummyMenuBoardPro55G2', frontImage: 'brdPro55G2FS-front.png', equipment: { order: 30, section: 'boardPro' }, },
-        { name: 'Room Kit EQX', id: 'dummyMenuRoomKitEQX', frontImage: 'roomKitEqxFS-front.png', equipment: { order: 50 }, },
+        { name: 'Board Pro 75 G3', id: 'dummyMenuBoardPro75G3', pickerOnly: true, frontImage: 'brdPro75G2FS-front.png', newItem: true, equipment: { order: 20, section: 'boardPro' }, },
+        { name: 'Board Pro 55 G3', id: 'dummyMenuBoardPro55G3', pickerOnly: true, frontImage: 'brdPro55G2FS-front.png', newItem: true, equipment: { order: 10, section: 'boardPro' }, },
+        { name: 'Board Pro 75 G2', id: 'dummyMenuBoardPro75G2', pickerOnly: true, frontImage: 'brdPro75G2FS-front.png', equipment: { order: 40, section: 'boardPro' }, },
+        { name: 'Board Pro 55 G2', id: 'dummyMenuBoardPro55G2', pickerOnly: true, frontImage: 'brdPro55G2FS-front.png', equipment: { order: 30, section: 'boardPro' }, },
+        { name: 'Room Kit EQX', id: 'dummyMenuRoomKitEQX', pickerOnly: true, frontImage: 'roomKitEqxFS-front.png', equipment: { order: 50 }, },
     ]);
 })();

@@ -1,18 +1,53 @@
-window.VRC.items.registerType('ceilingFixture', 'microphones', [
-    {
-        name: "Ceiling Fan",
-        id: "ceilingFan",
-        key: "NB",
-        topImage: 'ceilingFan-top.png',
-        frontImage: 'ceilingFan-menu.png',
-        width: 1000,
-        depth: 1000,
-        height: 400,
-        defaultVert: 2280,
-        defaultLayerId: "1",
+window.VRC.items.registerItem('microphones', {
+    id: 'ceilingFan',
+    key: 'NB',
+    name: 'Ceiling Fan',
+    type: 'ceilingFixture',
+    videoRoomCalculator: {
+        geometry: { unit: 'mm', width: 1000, depth: 1000, height: 400, anchor: 'center' },
+        placement: { defaultElevationMm: 2280, defaultLayerId: '1' },
         equipment: false,
+        render: {
+            order: { group: 'upperEquipment' },
+            properties: {
+                renderer: 'image',
+                images: { top: 'ceilingFan-top.png', menu: 'ceilingFan-menu.png' },
+            },
+        },
     },
-]);
+    workspaceDesigner: {
+        kind: 'assembled',
+        composition: {
+            unit: 'm',
+            origin: 'parentTopLeft',
+            components: [
+                {
+                    deviceId: 'box',
+                    offset: { x: 0.9834, y: 0.0976, elevation: 0.0213 },
+                    dimensions: { width: 1.2527279599127055, depth: 0.13106399580595213, height: 0.006095999804928007 },
+                    rotationDegrees: 135,
+                },
+                {
+                    deviceId: 'box',
+                    offset: { x: 0.9498, y: 0.9906, elevation: 0.0213 },
+                    dimensions: { width: 1.2618719596200971, depth: 0.13106399580595213, height: 0.006095999804928007 },
+                    rotationDegrees: -135,
+                },
+                {
+                    deviceId: 'cylinder',
+                    offset: { x: 0.3768, y: 0.3201, elevation: 0 },
+                    dimensions: { width: 0.2804159910266883, depth: 0.2804159910266883, height: 0.06095999804928007 },
+                },
+                {
+                    deviceId: 'cylinderPole',
+                    offset: { x: 0.5018, y: 0.4572, elevation: 0 },
+                    dimensions: { width: 0.030479999024640034, depth: 0.030479999024640034 },
+                    heightRule: 'toCeiling',
+                },
+            ],
+        },
+    },
+});
 
 window.VRC.items.registerType('ceilingFixture', 'tables', [
     {

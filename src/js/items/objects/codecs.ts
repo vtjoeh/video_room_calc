@@ -2,6 +2,7 @@ window.VRC.items.registerType('codec', 'microphones', [
     {
         name: "Codec (for cable map)",
         id: "dummyMenuCodec",
+        pickerOnly: true,
         topImage: 'codec-top.png',
         frontImage: 'dummyMenuCodec-menu.png',
         equipment: { order: 20 },

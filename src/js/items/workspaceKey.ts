@@ -109,7 +109,7 @@ workspaceKey.quadCam = { objectType: 'quadcam', role: 'crossview', yOffset: 0.07
 workspaceKey.quadCamExt = { objectType: 'quadcam', role: 'crossview', yOffset: 0.076 };
 workspaceKey.quadPtz4kExt = { objectType: 'quadcam', role: 'crossview', yOffset: 0.076 };
 
-workspaceKey.chair = { objectType: 'chair' };
+workspaceKey.chair = window.VRC.items.getWorkspaceDesignerMapping('chair');
 workspaceKey.chairSwivel = { objectType: 'chair', model: 'swivel' };
 workspaceKey.chairHigh = { objectType: 'chair', model: 'high' };
 workspaceKey.plant = { objectType: 'plant', scale: [1, 1, 1] };
@@ -330,60 +330,7 @@ workspaceKey.roomKitEqQuadPtz4k = { objectType: 'videoDevice', model: 'Room Kit 
 // };
 
 
-workspaceKey.ceilingFan = {
-    parentItem: true,
-    childItemParts: [
-        {
-            "data_deviceid": "box",
-            "x": 0.9834,
-            "y": 0.0976,
-            "width": 1.2527279599127055,
-            "height": 0.13106399580595213,
-            "rotation": 135,
-            "data_zPosition": 0.0213,
-            "data_vHeight": 0.006095999804928007,
-            "data_tilt": 0,
-            "data_slant": 0
-        },
-        {
-            "data_deviceid": "box",
-            "x": 0.9498,
-            "y": 0.9906,
-            "width": 1.2618719596200971,
-            "height": 0.13106399580595213,
-            "rotation": -135,
-            "data_zPosition": 0.0213,
-            "data_vHeight": 0.006095999804928007,
-            "data_tilt": 0,
-            "data_slant": 0
-        },
-        {
-            "data_deviceid": "cylinder",
-            "x": 0.3768,
-            "y": 0.3201,
-            "width": 0.2804159910266883,
-            "height": 0.2804159910266883,
-            "rotation": 0,
-            "data_zPosition": 0,
-            "data_vHeight": 0.06095999804928007,
-            "data_tilt": 0,
-            "data_slant": 0
-        },
-        {
-            /* cylinderPole hangs from the room's actual ceiling down to this z (see CLAUDE.md "Ceiling Pole") — no data_vHeight here, its length is always derived, never stored. */
-            "data_deviceid": "cylinderPole",
-            "x": 0.5018,
-            "y": 0.4572,
-            "width": 0.030479999024640034,
-            "height": 0.030479999024640034,
-            "rotation": 0,
-            "data_zPosition": 0,
-            "data_tilt": 0,
-            "data_slant": 0
-        }
-    ],
-};
-
+workspaceKey.ceilingFan = window.VRC.items.getWorkspaceDesignerMapping('ceilingFan');
 
 
 /* Generated from Custom Item "Security Camera (generic)" — paste into js/items/workspaceKey.js. */

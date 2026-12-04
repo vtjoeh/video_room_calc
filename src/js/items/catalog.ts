@@ -4,6 +4,7 @@
         renderGroup: CatalogRenderGroup;
         definitions: CatalogDefinition[] | ((scale: number) => CatalogDefinition[]);
     }> = [];
+    const workspaceMappings = new Map<string, WorkspaceDesignerKeyDefinition>();
 
     function registerType(
         type: string,
@@ -11,6 +12,47 @@
         definitions: CatalogDefinition[] | ((scale: number) => CatalogDefinition[]),
     ): void {
         registrations.push({ type, renderGroup, definitions });
+    }
+
+    function registerItem(legacyGroup: 'chairs' | 'microphones', definition: CatalogItemDefinition): void {
+        const { id, key, name, type, videoRoomCalculator, workspaceDesigner } = definition;
+        const { geometry, placement, equipment, render } = videoRoomCalculator;
+        const { images, opacity } = render.properties;
+        const order = typeof render.order === 'number' ? render.order : itemRenderOrderGroups[render.order.group];
+        if (!Number.isFinite(order)) throw new Error(`Invalid render order for ${id}`);
+
+        // Project the new authoring shape onto the fields used by the current editor.
+        const item: CatalogDefinition = {
+            id, key, name, width: geometry.width, depth: geometry.depth,
+            topImage: images.top, frontImage: images.menu,
+        };
+        if (geometry.height !== undefined) item.height = geometry.height;
+        if (placement?.defaultElevationMm !== undefined) item.defaultVert = placement.defaultElevationMm;
+        if (placement?.defaultLayerId !== undefined) item.defaultLayerId = placement.defaultLayerId;
+        if (equipment !== undefined) item.equipment = equipment;
+        if (opacity !== undefined) item.opacity = opacity;
+        registerType(type, legacyGroup, [item]);
+
+        const mapping: WorkspaceDesignerKeyDefinition = workspaceDesigner.kind === 'native'
+            ? { objectType: workspaceDesigner.objectType }
+            : {
+                parentItem: true,
+                childItemParts: workspaceDesigner.composition.components.map(part => ({
+                    data_deviceid: part.deviceId,
+                    x: part.offset.x, y: part.offset.y, data_zPosition: part.offset.elevation,
+                    width: part.dimensions.width, height: part.dimensions.depth,
+                    rotation: part.rotationDegrees ?? 0,
+                    data_tilt: 0, data_slant: 0,
+                    ...(part.heightRule === 'toCeiling' ? {} : { data_vHeight: part.dimensions.height }),
+                })),
+            };
+        workspaceMappings.set(id, mapping);
+    }
+
+    function getWorkspaceDesignerMapping(id: string): WorkspaceDesignerKeyDefinition {
+        const mapping = workspaceMappings.get(id);
+        if (!mapping) throw new Error(`Missing Workspace Designer mapping for ${id}`);
+        return mapping;
     }
 
     const existingKeyOrder: Partial<Record<CatalogCategory, string>> = {
@@ -84,7 +126,8 @@
                 item.parentGroup = groupName;
                 byId[item.id] = item;
                 keyById[item.id] = item.key;
-                byKey[String(item.key)] = {
+                if (item.key === undefined) continue;
+                byKey[item.key] = {
                     groupName,
                     data_deviceid: item.id,
                     name: item.name,
@@ -101,5 +144,5 @@
         return imageDirectory + fileName;
     }
 
-    window.VRC.items = { registerType, createCatalog, imageUrl };
+    window.VRC.items = { registerType, registerItem, getWorkspaceDesignerMapping, createCatalog, imageUrl };
 })();

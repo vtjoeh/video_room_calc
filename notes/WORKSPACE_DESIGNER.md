@@ -66,6 +66,11 @@ workspaceKey.roomBar = {
 };
 ```
 
+The Chair and Ceiling Fan author their mappings in their object files.
+The catalog supplies those mappings to the existing table in their
+original import precedence positions. The Chair exports as one native
+object. The fan assembly retains its existing parent and child wire format.
+
 **Coordinate System Differences:**
 
 - VRC x = Designer x

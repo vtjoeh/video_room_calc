@@ -115,7 +115,10 @@ Room surface encoding is owned by
 
 ## Item Type Prefixes (UPPERCASE)
 
-Each device/furniture type has a 2-character uppercase key:
+Each device/furniture type has a 2-character uppercase key.
+See the [generated key map](ITEM_KEY_MAP.md) for current assignments.
+The catalog defines these keys. Run `npm run items:keys:update` to refresh
+the documentation after changing the definitions.
 
 **Video Devices (A_):**
 

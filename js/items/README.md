@@ -10,11 +10,31 @@ A placed item refers to a catalog definition by `data_deviceid`.
 Catalog registration and lookup, Equipment rules, and replacement choices
 live in this folder alongside `objects/` and `images/`.
 
+The **Chair** and **Ceiling Fan** use `registerItem` with one definition
+containing `videoRoomCalculator` and `workspaceDesigner` settings. The Chair
+has a native Workspace Designer mapping. The Ceiling Fan defines a four
+part assembly in meters and remains one placed item in VRC.
+The catalog projects both definitions into the existing editor and export
+interfaces during the migration. The pilot validates named and numeric
+render orders against [the order registry](../../src/js/items/renderOrderGroups.ts).
+The existing Konva group and sibling order still drive canvas stacking.
+
 | Setting | What it controls |
 | --- | --- |
 | First argument to `registerType` | Sets `type` for every definition in that block. |
 | Second argument to `registerType` | Keeps the existing canvas and export routing via `parentGroup`. Follow a nearby item with the same rendering behavior. |
 | `equipment` | Optional sidebar placement, visibility, and order. |
+
+## URL key registry
+
+Placeable definitions have a unique two letter uppercase URL key. Retired
+definitions retain their keys for saved links. Explicit `pickerOnly` entries
+open a choice of objects and omit the URL key.
+The [generated key map](../../notes/ITEM_KEY_MAP.md) lists assigned keys and
+their source files. Run `npm run items:keys:update` after a catalog edit,
+or `npm run items:keys:check` for a read only check.
+The check runs in `npm test` and requires Node 22.18 or later for native
+TypeScript execution. The app builds its URL lookup from the catalog.
 
 ## Add a table
 

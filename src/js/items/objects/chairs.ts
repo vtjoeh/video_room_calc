@@ -31,18 +31,27 @@ window.VRC.items.registerType('chair', 'tables', [
     },
 ]);
 
-window.VRC.items.registerType('chair', 'chairs', [
-    {
-        name: "Chair",
-        id: "chair",
-        key: "SA",
-        topImage: 'chair-top.png',
-        frontImage: 'chair-front.png',
-        width: 640,
-        depth: 640,
-        opacity: 0.7,
+window.VRC.items.registerItem('chairs', {
+    id: 'chair',
+    key: 'SA',
+    name: 'Chair',
+    type: 'chair',
+    videoRoomCalculator: {
+        geometry: { unit: 'mm', width: 640, depth: 640, anchor: 'center' },
         equipment: { order: 10 },
+        render: {
+            order: { group: 'floorObjectsBack' },
+            properties: {
+                renderer: 'image',
+                images: { top: 'chair-top.png', menu: 'chair-front.png' },
+                opacity: 0.7,
+            },
+        },
     },
+    workspaceDesigner: { kind: 'native', objectType: 'chair' },
+});
+
+window.VRC.items.registerType('chair', 'chairs', [
     {
         name: "Pouf (round stool)",
         id: 'pouf',

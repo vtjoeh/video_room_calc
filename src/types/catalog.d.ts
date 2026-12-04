@@ -4,6 +4,50 @@ type CatalogCategory =
 
 type CatalogRenderGroup = CatalogCategory | 'cameras';
 
+type ItemRenderOrder = number | { group: keyof typeof itemRenderOrderGroups };
+
+interface CatalogItemDefinition {
+    id: string;
+    key: string;
+    name: string;
+    type: string;
+    videoRoomCalculator: {
+        geometry: {
+            unit: 'mm';
+            width: number;
+            depth: number;
+            height?: number;
+            anchor: 'center';
+        };
+        placement?: { defaultElevationMm?: number; defaultLayerId?: string };
+        equipment?: false | EquipmentPlacement;
+        render: {
+            order: ItemRenderOrder;
+            properties: {
+                renderer: 'image';
+                images: { top: string; menu: string };
+                opacity?: number;
+            };
+        };
+    };
+    workspaceDesigner: { kind: 'native'; objectType: string } | {
+        kind: 'assembled';
+        composition: {
+            unit: 'm';
+            origin: 'parentTopLeft';
+            components: CatalogAssemblyComponent[];
+        };
+    };
+}
+
+type CatalogAssemblyComponent = {
+    offset: { x: number; y: number; elevation: number };
+    rotationDegrees?: number;
+} & (
+    | { deviceId: 'box' | 'cylinder'; dimensions: { width: number; depth: number; height: number }; heightRule?: never }
+    | { deviceId: 'cylinderPole'; dimensions: { width: number; depth: number }; heightRule: 'toCeiling' }
+);
+
 interface CatalogDefinition {
     id: string;
     key?: string;
@@ -35,6 +79,7 @@ interface CatalogDefinition {
     }>;
     cameraOnly?: boolean;
     retired?: boolean;
+    pickerOnly?: true;
     equipment?: false | EquipmentPlacement;
     [key: string]: unknown;
 }
@@ -54,6 +99,8 @@ interface CatalogKeySummary {
 }
 
 interface VrcCatalogApi {
+    registerItem(legacyGroup: 'chairs' | 'microphones', definition: CatalogItemDefinition): void;
+    getWorkspaceDesignerMapping(id: string): WorkspaceDesignerKeyDefinition;
     displayMetrics?: Record<string, number>;
     replacementOptions?: (currentId: string, byId: Record<string, CatalogDefinition>) => string[];
     variantOptions?: (pickerId: string, byId: Record<string, CatalogDefinition>) => string[];

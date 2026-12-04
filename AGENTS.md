@@ -43,7 +43,7 @@ count.
 |------------|-----------|
 | Domain terminology | `CONTEXT.md` |
 | Architecture, module locations, persistence, refactor direction | `notes/MODULE_MAP.md`, `notes/TECH_NOTES.md` |
-| Adding or retiring a design object | `js/items/README.md`, then `notes/MODULE_MAP.md` |
+| Adding or retiring a design object | `js/items/README.md`, then `notes/MODULE_MAP.md`. See `notes/ITEM_KEY_MAP.md` for assigned URL keys. |
 | Anything Konva | `notes/TECH_NOTES_KONVA.md`, then `notes/KONVA.md` |
 | Shareable links (`?x=`) | `notes/URL_ENCODING.md`, then `notes/MODULE_MAP.md` |
 | Workspace Designer import and export | `notes/WORKSPACE_DESIGNER.md`, then `notes/MODULE_MAP.md` |

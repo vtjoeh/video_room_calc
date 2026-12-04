@@ -2,6 +2,7 @@ window.VRC.items.registerType('switch', 'microphones', [
     {
         name: "Cisco Switch",
         id: "dummyMenuSwitch",
+        pickerOnly: true,
         topImage: 'switch-top.png',
         frontImage: 'dummyMenuSwitch-menu.png',
         equipment: { order: 10 },
