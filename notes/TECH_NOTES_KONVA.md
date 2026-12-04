@@ -1,7 +1,7 @@
 # Konva Traps & Gotchas (VRC-specific)
 
 A reference of every Konva.js footgun that has bitten — or is likely to
-bite — work on canvas modules. Read this **before** touching anything
+bite: work on canvas modules. Read this **before** touching anything
 that uses `Konva.*`, especially selectors, transforms, custom node
 attributes, or the `roomObj` ↔ canvas sync.
 
@@ -614,7 +614,7 @@ step 3. On a 50-item rotation this is the difference between
   (`canvas modules listed in notes/MODULE_MAP.md`).
 - The zoom handler — `nodesCopy` snapshot at
   `canvas modules listed in notes/MODULE_MAP.md`, reattach at `:17771`.
-- The arrow-key nudge handler — `canvas modules listed in notes/MODULE_MAP.md`
+- The arrow-key nudge handler: `canvas modules listed in notes/MODULE_MAP.md`
   (`trNodesCopy` variant).
 
 ### Companion mitigation: hide coverage groups for very large selections

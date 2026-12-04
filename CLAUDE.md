@@ -257,10 +257,10 @@ the legacy shape:
 `src/js/state/roomItems.ts` owns the flat item helpers. Each method receives
 the room and device catalogue explicitly:
 
-- `VRC.state.roomItems.getItemsByParentGroup('videoDevices', roomObj, allDeviceTypes)` — filter (O(n)).
-- `VRC.state.roomItems.firstItemOfParentGroup('videoDevices', roomObj, allDeviceTypes)` — first match (O(n) until hit).
-- `VRC.state.roomItems.bucketItemsByParentGroup(roomObj, allDeviceTypes)` — one O(n) pass returning the category buckets used by WD, xConfig, and other exporters.
-- `VRC.state.roomItems.dedupe(roomObj)` — removes later duplicate IDs and preserves the first item.
+- `VRC.state.roomItems.getItemsByParentGroup('videoDevices', roomObj, allDeviceTypes)`: filter (O(n)).
+- `VRC.state.roomItems.firstItemOfParentGroup('videoDevices', roomObj, allDeviceTypes)`: first match (O(n) until hit).
+- `VRC.state.roomItems.bucketItemsByParentGroup(roomObj, allDeviceTypes)`: one O(n) pass returning the category buckets used by WD, xConfig, and other exporters.
+- `VRC.state.roomItems.dedupe(roomObj)`: removes later duplicate IDs and preserves the first item.
 
 **Performance rules (locked in by the flatten refactor):**
 
@@ -413,7 +413,7 @@ re-routed to `cone` after the scoring loop in `workspaceDesignerImport.convertIt
 | Details panel | "Width" relabels to "Radius" (the input shows `width / 2`); "Length" hidden (a circle has no second axis); a new "Radius2" input is shown for cone, populated from `data_radius2`. `updateFormatDetails()` is split into TWO cone blocks: the early block (just below the panel-show switch) toggles label text + length-div / radius2-div visibility; the late block (immediately after the canonical `itemWidth.value = round(shape.width()/scale)` line and the dimensionLine override) writes the half-of-width value into the Radius input AND fills the Radius2 input. Splitting was required because the early block's value-write was being clobbered by the canonical assignment (the bug fixed in v0.1.65x). `updateItem()` reads the radius input and writes `item.width = 2 × radius1`, then forces `item.height = item.width` via the existing `sphere/cylinder/cone` branch. |
 | WD export | `VRC.io.workspaceDesignerExport.encodeWallItem()` cone branch: `objectType: 'cylinder'`, `radius`, `radius2`, `length` (from `data_vHeight` or room height), and the standard tilt/rotation/slant rotation triple. `width`/`height` are deleted before push. `VRC.util.itemMeasurements` in [src/js/util/units.ts](src/js/util/units.ts) scales `data_radius2` at full precision for WD geometry and rounds it to hundredths for the editor and cross-unit paste. |
 | WD import | Post-scoring override at the end of the WD import loop converts `wdItem.objectType === 'cylinder' && 'radius2' in wdItem` to `candidateKeyName = 'cone'`. The width/height/data_vHeight/position branches all extend the existing cylinder cases to cover cone, and a final block deletes both `wdItem.radius` and `wdItem.radius2` so they don't survive into `roomObj.items`. |
-| Defaults | Radius = 0.1 m (0.33 ft), Radius2 = 0.3 m (0.98 ft), Height (data_vHeight) = 0.8 m (2.63 ft). Defaults are applied in three places: (1) `insertTable()` width default (`width = 0.2 × scale` → diameter 0.2 m → radius1 0.1 m); (2) the cone `else if` branch in `insertTable()` (sets `tblWallFlr.data_radius2` when `attrs.data_radius2 == null`); (3) the cone device-def has `default_vHeight: 800` (mm), which `insertItemFromMenu()` reads and writes to `attrs.data_vHeight` BEFORE the `roomObj.items.push(attrs)` so the value survives the first canvasToJson cycle. **Why no insertTable() default for `data_vHeight`?** Because `updateRoomObjFromTrNode()`'s patch branch (the map-hit code that runs when an item is already in `roomObjItemsMap`) does NOT mirror `data_vHeight` from the Konva node back into the roomObj item — only the push branch carries `data_vHeight` forward via the initial `attrs`. A Konva-node-only `data_vHeight` default in `insertTable()` would be lost on the very next canvasToJson, leaving the Details panel showing a blank Height field with the room-height placeholder. These defaults apply on Equipment and Quick Add insertion and on `.vrc.json` / URL / WD import paths. |
+| Defaults | Radius = 0.1 m (0.33 ft), Radius2 = 0.3 m (0.98 ft), Height (data_vHeight) = 0.8 m (2.63 ft). Defaults are applied in three places: (1) `insertTable()` width default (`width = 0.2 × scale` → diameter 0.2 m → radius1 0.1 m); (2) the cone `else if` branch in `insertTable()` (sets `tblWallFlr.data_radius2` when `attrs.data_radius2 == null`); (3) the cone device-def has `default_vHeight: 800` (mm), which `insertItemFromMenu()` reads and writes to `attrs.data_vHeight` BEFORE the `roomObj.items.push(attrs)` so the value survives the first canvasToJson cycle. **Why no insertTable() default for `data_vHeight`?** Because `updateRoomObjFromTrNode()`'s patch branch (the map-hit code that runs when an item is already in `roomObjItemsMap`) does NOT mirror `data_vHeight` from the Konva node back into the roomObj item: only the push branch carries `data_vHeight` forward via the initial `attrs`. A Konva-node-only `data_vHeight` default in `insertTable()` would be lost on the very next canvasToJson, leaving the Details panel showing a blank Height field with the room-height placeholder. These defaults apply on Equipment and Quick Add insertion and on `.vrc.json` / URL / WD import paths. |
 | Menu placement | Cone is defined as a shape in `src/js/items/objects/shapes.ts` with URL key `WQ`. The shape type goes under Walls / Objects. |
 | 0.999 opacity sentinel | Inherited from pathShape — see "cone-only WD opacity sentinel (`0.999`)" above. Same export clamp, same import-side snap-back. |
 
@@ -713,7 +713,7 @@ white" is satisfied by simply clearing the override.
 |----------|------|-------------|
 | `onLoad()` | — | Main entry point, parses URL, initializes canvas |
 | `getQueryString()` | — | Parses URL parameters into roomObj |
-| `VRC.io.shareableUrl.parseTokens()` / `VRC.io.shareableUrlState` | — | Parses compressed URL tokens and maps room and item state, then rebuilds Group and Custom Item member lists. `parseShortenedXYUrl()` supplies app dependencies and coordinates decode |
+| `VRC.io.shareableUrl.parseTokens()` / `VRC.io.shareableUrlState` |  | Parses compressed URL tokens and maps room and item state, then rebuilds Group and Custom Item member lists. `parseShortenedXYUrl()` supplies app dependencies and coordinates decode |
 | `loadTemplate()` | - | Loads a template by URL string |
 
 ### Drawing & Rendering
@@ -874,7 +874,7 @@ Otherwise returns **false** and the fast path runs.
    (matches the original "new edit invalidates redo" behaviour).
 
 The trNodes-only branch is the reason `roomObj.trNodes` ("Does not need
-to be saved in URL" — see the comment in `src/js/app/runtime.ts`) never
+to be saved in URL": see the comment in `src/js/app/runtime.ts`) never
 makes it into the undo stack as a standalone entry. Snapshots pushed for
 real edits still capture whatever `trNodes` was current at push time —
 the snapshot *shape* is unchanged. Selection IS restored on undo/redo
@@ -964,7 +964,7 @@ All ids are sets; orchestrator iteration order is `removedIds` →
 |----------|------|-------------|
 | `createShareableLink()` | — | Generates shareable URL |
 | `copyLinkToClipboard()` | — | Copies link to clipboard |
-| `VRC.io.shareableUrl.encodeItem()` | — | Encodes a single item from an explicit context |
+| `VRC.io.shareableUrl.encodeItem()` |  | Encodes a single item from an explicit context |
 
 ### File Operations
 
@@ -983,7 +983,7 @@ All ids are sets; orchestrator iteration order is `removedIds` →
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `convertMetersFeet()` | — | Converts between units. Walks `roomObj.items` AND `roomObj.groups` (group rect geometry is also stored in unit-space and would otherwise drift away from its members on the next `drawRoom()`). Lives in `src/js/util/units.ts`. |
+| `convertMetersFeet()` |  | Converts between units. Walks `roomObj.items` AND `roomObj.groups` (group rect geometry is also stored in unit-space and would otherwise drift away from its members on the next `drawRoom()`). Lives in `src/js/util/units.ts`. |
 | `convertToMeters()` | — | Normalizes to meters |
 | `convertToUnit()` | — | Converts value to current unit |
 
@@ -1297,7 +1297,7 @@ Two numeric normalizations run before serialization:
 | Concern | Location |
 |---------|----------|
 | Button HTML | `#customItemEditCopyAsParentBtn` in `RoomCalculator.html` (next to `#customItemEditExportBtn` / `#customItemEditRemoveBtn`; `display: none` by default; orange `#ff8c00` background with black text and `#d97400` border) |
-| Visibility wire-up | `openEditCustomItemDialog()` in `src/js/ui/customItems.ts` — toggles `display` based on `localStorage.getItem('test') === 'true'` on every open, then rewires `onclick` to the captured `baseId` |
+| Visibility wire-up | `openEditCustomItemDialog()` in `src/js/ui/customItems.ts`: toggles `display` based on `localStorage.getItem('test') === 'true'` on every open, then rewires `onclick` to the captured `baseId` |
 | Conversion handler | `copyCustomItemAsParentTemplate(baseId)` in `src/js/ui/customItems.ts`, just below `openEditCustomItemDialog`. Reads from the Quick Add cache (`_customItemQuickAddRecordsCache`) when populated; falls back to a fresh `idbStore.customItemGet(baseId)`. Field whitelist mirrors the set read by `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` |
 
 ### What is intentionally NOT in scope
@@ -1317,11 +1317,11 @@ Two numeric normalizations run before serialization:
 | Concern | Location |
 |---------|----------|
 | Catalog assembly | `workspaceDesigner.composition` in the Design object definition. The catalog derives the exporter fields. |
-| Export — pre-pass | `exportRoomObjToWorkspace()` in `src/js/io/workspaceDesignerRoomExport.ts`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
-| Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) use `workspaceObjDisplayPush()`, which adapts `VRC.io.workspaceDesignerExport.encodeDisplayItem()` to emit the WD object; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top — see "Parent anchor" above |
-| Export — parent metadata builder | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder pattern; emits meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields (`data_tilt`, `data_slant`, `data_vHeight`, `data_fill`, `data_opacity`, `data_color`, `data_role`, `data_mount`, `data_hiddenInDesigner`, `data_labelField`) when present |
-| Import — drop children | `workspaceDesignerImport.convertDocument()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |
-| Import — restore parents | `workspaceDesignerImport.convertDocument()`, block immediately after the `data.vrc.dimensionLines` restore and BEFORE the `data.vrc.groups` / `data.vrc.customItems` restore (so the bundle-membership rebuild passes pick up the restored parent items). Resolves `layerName` via `workspaceDesignerImport.resolveImportLayerName()`, maps `group` → `data_groupId`, `customItem` → `data_customItemId` |
+| Export: pre-pass | `exportRoomObjToWorkspace()` in `src/js/io/workspaceDesignerRoomExport.ts`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
+| Export: children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) use `workspaceObjDisplayPush()`, which adapts `VRC.io.workspaceDesignerExport.encodeDisplayItem()` to emit the WD object; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top: see "Parent anchor" above |
+| Export: parent metadata builder | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder pattern; emits meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields (`data_tilt`, `data_slant`, `data_vHeight`, `data_fill`, `data_opacity`, `data_color`, `data_role`, `data_mount`, `data_hiddenInDesigner`, `data_labelField`) when present |
+| Import: drop children | `workspaceDesignerImport.convertDocument()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |
+| Import: restore parents | `workspaceDesignerImport.convertDocument()`, block immediately after the `data.vrc.dimensionLines` restore and BEFORE the `data.vrc.groups` / `data.vrc.customItems` restore (so the bundle-membership rebuild passes pick up the restored parent items). Resolves `layerName` via `workspaceDesignerImport.resolveImportLayerName()`, maps `group` → `data_groupId`, `customItem` → `data_customItemId` |
 
 See `notes/WORKSPACE_DESIGNER.md` → "VRC Parent Item Round-Trip" for
 the wire-shape table and additional context on the coordinate model.
@@ -1635,7 +1635,7 @@ thickness (`localXOffset = 0`, the default). Because
 the *same* `position[0]`/center as a full-thickness piece at the same
 run-offset — don't mistake matching center coordinates for "the
 offset did nothing"; the thinner `length` field (in
-`VRC.io.workspaceDesignerExport.encodeWallItem()`, `workspaceItem.length = item.width` —
+`VRC.io.workspaceDesignerExport.encodeWallItem()`, `workspaceItem.length = item.width`:
 WD's `length` is the thickness axis, WD's `width` is the run-length
 axis; the two are swapped relative to what the names suggest) is what
 actually carries the gap. For the default 0.10 m
@@ -1994,7 +1994,7 @@ own descendants.** The editor's keydown handling used to be a plain
 `document.body` — NOT a descendant of `dlg` — and a keydown dispatched
 there bubbles straight from `body` to `document`, completely bypassing
 that listener. The MAIN APP's own document-level keydown handler
-(`onKeyDown` in js/input/keyboard.js) was still listening at that point, and —
+(`onKeyDown` in js/input/keyboard.js) was still listening at that point, and:
 since `tr.nodes()` on the MAIN canvas still holds the wall the entire
 time this editor is open (by design, for easy re-selection on close) —
 a bare Delete/Backspace press deleted the WALL ITSELF from the main
@@ -3040,7 +3040,7 @@ Implementation cross-reference:
 | Menu | `wallsMenu` array in `createItemsOnMenu` setup | **NOT included** — cone has no menu surface (see "Menu absence" row in the cone section above). The device-def stays in `allDeviceTypes` for round-trip support; only the menu tile is suppressed |
 | Render | `insertTable()` text branch | Single branch (`isTextItem(insertDevice.id)`) with `isVrcText` boolean choosing tag fill/opacity |
 | WD export — skip | `(wdBuckets.boxes || []).forEach` dispatch | Explicit `else if (item.data_deviceid === 'vrcText') { /* skip */ }` branch sits between wdText and the default wallPush |
-| WD export — emit | `workspaceDesignerRoomMetadata.append()`, after the `data.vrc.customItems` emission block | Iterates `roomObj.items`, picks `vrcText`, converts units, swaps layer UUID for layerName |
+| WD export: emit | `workspaceDesignerRoomMetadata.append()`, after the `data.vrc.customItems` emission block | Iterates `roomObj.items`, picks `vrcText`, converts units, swaps layer UUID for layerName |
 | WD import — restore | Right after the `data.vrc.backgroundImage` block, **before** groups / customItems restore | `resolveImportLayerName` for layer, push verbatim to `roomObj2.items` |
 
 ### Adding a third text-like item
@@ -3767,7 +3767,7 @@ The renderers, canvas sync, and clipboard handle Custom Item membership.
 | `VRC.render.customItemThumbnail.create(record, context)` | 100×100 PNG thumbnail (parts fit in 90×90, centered). Spawns a temp Konva stage, awaits all part-image loads with `Promise.all`, then `stage.toDataURL({ pixelRatio: 1, mimeType: 'image/png' })` |
 | `getPartRenderRect(item, customItem, unit, deviceTypes)` | Private helper in `src/js/state/customItemLibrary.ts` that computes local-frame geometry for the export record |
 | `validateCustomItemRecord(rec)` | Strict schema validator for an incoming `.vrcCustomItems` entry. Returns `{ valid, error? }` |
-| `insertCustomItemAtRoomCenter(record)` | Inverse of `customItemLibrary.buildExportRecord` — materializes a customItem at room center from a library record. Used by the single-record auto-insert branch of `importCustomItemsFile` |
+| `insertCustomItemAtRoomCenter(record)` | Inverse of `customItemLibrary.buildExportRecord`: materializes a customItem at room center from a library record. Used by the single-record auto-insert branch of `importCustomItemsFile` |
 | `importCustomItemsFile(jsonFile)` | Top-level import orchestrator. Validate → bucket (saved/already-had/unnamed/failed) → IDB upsert (new only) → optional auto-insert → summary dialog |
 | `hydrateCustomItemLibraryIds()` | Boot-time `await idbStore.customItemGetAllIds()` → `customItemLibraryIds` cache fill |
 | `isCustomItemInLibrary(baseId)` / `markCustomItemInLibrary(baseId)` / `unmarkCustomItemInLibrary(baseId)` | Synchronous reads/writes against the in-memory cache `customItemLibraryIds` |
@@ -3914,11 +3914,11 @@ Implementation cross-reference:
 
 | Site | Where | Behaviour |
 |------|-------|-----------|
-| Helper | `VRC.state.customItemLibrary.getRecordName(rec)` | `String(rec.customItemName \|\| rec.data_labelField \|\| '')` — single source of truth for the read path |
-| Write — file export | `VRC.state.customItemLibrary.buildExportRecord()` | Emits `customItemName` only |
-| Write — IDB | `customItemPut` in `src/js/idbStorage.ts` | Reads either key, persists `customItemName` only (no `data_labelField` in the stored entry) |
-| Write — Edit dialog | `confirmEditCustomItemFromDialog` in `src/js/ui/customItems.ts` | Sets `rec.customItemName` and `delete rec.data_labelField` before `customItemPut`; the Quick Add cache merge mirrors the same drop |
-| Write — Export-from-Library | `exportCustomItemRecordFromLibrary` in `src/js/ui/customItems.ts` | Normalises the fetched copy before `JSON.stringify` so never-edited legacy rows still produce a clean output file |
+| Helper | `VRC.state.customItemLibrary.getRecordName(rec)` | `String(rec.customItemName \|\| rec.data_labelField \|\| '')`: single source of truth for the read path |
+| Write: file export | `VRC.state.customItemLibrary.buildExportRecord()` | Emits `customItemName` only |
+| Write: IDB | `customItemPut` in `src/js/idbStorage.ts` | Reads either key, persists `customItemName` only (no `data_labelField` in the stored entry) |
+| Write: Edit dialog | `confirmEditCustomItemFromDialog` in `src/js/ui/customItems.ts` | Sets `rec.customItemName` and `delete rec.data_labelField` before `customItemPut`; the Quick Add cache merge mirrors the same drop |
+| Write: Export-from-Library | `exportCustomItemRecordFromLibrary` in `src/js/ui/customItems.ts` | Normalises the fetched copy before `JSON.stringify` so never-edited legacy rows still produce a clean output file |
 
 If you add a NEW consumer that reads the customItem name from a
 library/export record, route it through
@@ -4156,7 +4156,7 @@ item.data_layerId = 'some-uuid';    // custom layer
 | `isItemInHiddenLayer(itemOrNode)` | Returns true if the item/node's `data_layerId` resolves to a layer with `visible=false` |
 | `removeHiddenLayerItemsForExport(roomObj2)` | Used by `exportRoomObjToWorkspace()` to drop every item whose layer is hidden from the cloned roomObj before export (mutates the cloned roomObj) |
 | `applyLabelLayerVisibility()` | Iterates all `Konva.Label` children of `overlayLabels` and hides the ones whose parent item is in a hidden VRC layer (called by `overlayLabelsVisible(true)`) |
-| `selectLayerItems(layerId)` | Selects all items in a layer via `tr.nodes()`. Bound to the per-layer "select items" button in the Layers tab (`icon-selection-bold`). Mirrors the rectangular drag-select finalize path: sources candidates from `selectAllNodes()` (NOT `getAllCanvasNodes()` — see footgun below), filters by `listening() && isVisible()` so locked/hidden-layer items are never picked up, replaces the current selection (items on other layers are dropped), expands Group / CustomItem bundles via `expandSelectionForGroups()`, then calls `refreshCopyDelBtnState()` (NOT `enableCopyDelBtn()`) so the user stays on the Layers tab. The Layers-tab button is also disabled when the layer is locked / hidden / empty, so the `listening() && isVisible()` filter is purely defensive. **Footgun:** the seemingly-equivalent `getAllCanvasNodes()` (which does `layerTransform.find('Image, Rect, Circle, Shape, Line, RegularPolygon')`) picks up nested child shapes inside compound items (sub-rects of outerWall constructs, internal polyRoom lines, etc.). Passing those nested children to `tr.nodes()` blows the Konva stack — the Transformer's `getClientRect` / cache-reset cycle recurses through their parents and fires Maximum-call-stack `RangeError`s. `selectAllNodes()` is the safe top-level item list (item nodes from the render bands, plus Group and Custom Item rects) and is what the rectangular drag-select uses |
+| `selectLayerItems(layerId)` | Selects all items in a layer via `tr.nodes()`. Bound to the per-layer "select items" button in the Layers tab (`icon-selection-bold`). Mirrors the rectangular drag-select finalize path: sources candidates from `selectAllNodes()` (NOT `getAllCanvasNodes()`: see footgun below), filters by `listening() && isVisible()` so locked/hidden-layer items are never picked up, replaces the current selection (items on other layers are dropped), expands Group / CustomItem bundles via `expandSelectionForGroups()`, then calls `refreshCopyDelBtnState()` (NOT `enableCopyDelBtn()`) so the user stays on the Layers tab. The Layers-tab button is also disabled when the layer is locked / hidden / empty, so the `listening() && isVisible()` filter is purely defensive. **Footgun:** the seemingly-equivalent `getAllCanvasNodes()` (which does `layerTransform.find('Image, Rect, Circle, Shape, Line, RegularPolygon')`) picks up nested child shapes inside compound items (sub-rects of outerWall constructs, internal polyRoom lines, etc.). Passing those nested children to `tr.nodes()` blows the Konva stack: the Transformer's `getClientRect` / cache-reset cycle recurses through their parents and fires Maximum-call-stack `RangeError`s. `selectAllNodes()` is the safe top-level item list (item nodes from the render bands, plus Group and Custom Item rects) and is what the rectangular drag-select uses |
 | `getLayerItemCount(layerId)` | Counts selectable items in a layer. Used by `renderLayersList()` to (a) disable the per-layer "select items" button when the count is 0, and (b) show the count in the button's tooltip. Counts placed item nodes in the given VRC layer via `getCanvasItemNodes()` |
 | `renderLayersList()` | Rebuilds the Layers tab HTML (header row + per-layer rows) and refreshes dropdowns |
 | `populateLayerDropdown(id, selected)` | Fills a `<select>` with current layers |

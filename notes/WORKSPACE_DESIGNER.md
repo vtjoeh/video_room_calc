@@ -388,11 +388,11 @@ shading — orthogonal to the round-trip.
 |---------|----------|
 | Device registration (parent) | The item type file. For example, `genericSecurityCamera` is defined in `src/js/items/objects/cameras.ts` with its existing rendering group. |
 | Assembly mapping | `workspaceDesigner.composition` in the object definition. The catalog derives `parentItem` and `childItemParts` for the exporter. |
-| Export — pre-pass | `exportRoomObjToWorkspace()` in `src/js/io/workspaceDesignerRoomExport.ts`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket, invokes `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` for flagged items, collects metadata into `workspaceObj.data.vrc.parentItems` |
-| Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'` — `displaySngl_2`, `displayScreen_2`, `projector`, etc.) go through `workspaceObjDisplayPush()`, which sizes the panel from `data_diagonalInches` (defaulted to the device-def `diagonalInches` when the template omits it) and ignores width/height; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Both paths tag the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Display children carry `data_diagonalInches` / `data_role` / `data_color` / `data_mount` from the template (these are in the orange-button whitelist AND the `synth` field copy). Resolves the parent's effective UL anchor at the top — see "Parent anchor" above |
-| Export — parent metadata | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder, meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields |
-| Import — drop children | `workspaceDesignerImport.convertDocument()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |
-| Import — restore parents | `workspaceDesignerImport.convertDocument()`, block immediately after the `data.vrc.dimensionLines` restore and BEFORE the `data.vrc.groups` restore (so groupMembers / customItemMembers rebuild passes pick up the restored parent items). Resolves `layerName` to a layerid via `workspaceDesignerImport.resolveImportLayerName()`, maps `group` → `data_groupId`, `customItem` → `data_customItemId` |
+| Export: pre-pass | `exportRoomObjToWorkspace()` in `src/js/io/workspaceDesignerRoomExport.ts`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket, invokes `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` for flagged items, collects metadata into `workspaceObj.data.vrc.parentItems` |
+| Export: children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`: `displaySngl_2`, `displayScreen_2`, `projector`, etc.) go through `workspaceObjDisplayPush()`, which sizes the panel from `data_diagonalInches` (defaulted to the device-def `diagonalInches` when the template omits it) and ignores width/height; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Both paths tag the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Display children carry `data_diagonalInches` / `data_role` / `data_color` / `data_mount` from the template (these are in the orange-button whitelist AND the `synth` field copy). Resolves the parent's effective UL anchor at the top: see "Parent anchor" above |
+| Export: parent metadata | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder, meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields |
+| Import: drop children | `workspaceDesignerImport.convertDocument()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |
+| Import: restore parents | `workspaceDesignerImport.convertDocument()`, block immediately after the `data.vrc.dimensionLines` restore and BEFORE the `data.vrc.groups` restore (so groupMembers / customItemMembers rebuild passes pick up the restored parent items). Resolves `layerName` to a layerid via `workspaceDesignerImport.resolveImportLayerName()`, maps `group` → `data_groupId`, `customItem` → `data_customItemId` |
 | Hidden VRC layer drop | `removeHiddenLayerItemsForExport()` (unchanged) — drops the parent before the parentItem pre-pass runs, so children are never emitted |
 
 ---
@@ -452,9 +452,9 @@ check the captured outputs.
 |---------|----------|
 | Device def | `src/js/items/objects/ceilingFixtures.ts` (`id:'ceilingGrid'`, `key:'WS'`, `configurableColor:true`, `wdOpacity:true`, `defaultVert:2500`) |
 | Export dispatch | The `wdBuckets.tables` loop calls `VRC.io.workspaceDesignerExportChildren.pushCeilingGridChildren()` for `ceilingGrid`. |
-| Export — children | `VRC.io.workspaceDesignerExportChildren.pushCeilingGridChildren(parent, context)` synthesizes one `box` per line and dispatches through the supplied wall encoder |
-| Export — verbatim record | `workspaceDesignerRoomMetadata.append()`, right after the `data.vrc.dimensionLines` emit |
-| Import — drop boxes | `workspaceDesignerImport.convertDocument()` scoring loop — `if (wdItem.id.startsWith('gridLines~')) { delete; continue; }` next to the `vrcParent` drop |
+| Export: children | `VRC.io.workspaceDesignerExportChildren.pushCeilingGridChildren(parent, context)` synthesizes one `box` per line and dispatches through the supplied wall encoder |
+| Export: verbatim record | `workspaceDesignerRoomMetadata.append()`, right after the `data.vrc.dimensionLines` emit |
+| Import: drop boxes | `workspaceDesignerImport.convertDocument()` scoring loop: `if (wdItem.id.startsWith('gridLines~')) { delete; continue; }` next to the `vrcParent` drop |
 | Import — restore | block after the `data.vrc.dimensionLines` restore and BEFORE the groups / customItems restore |
 
 ---
@@ -501,10 +501,10 @@ push a solid-below piece simply never fires.
 |---------|----------|
 | Device def | `src/js/items/objects/walls.ts` (`id:'wallCustomWindow'`, `key:'WY'`, `family:'wallBox'`, `configurableColor:true`, `wdOpacity:true`) |
 | Segment derivation (shared scene/export) | `VRC.state.customWindowWalls.computeSegments(runUnit, windows)` in `src/js/state/customWindowWalls.ts` |
-| Export — dispatch | `wdBuckets.tables` loop in `exportRoomObjToWorkspace()` — `wallCustomWindow` branch calls `VRC.io.workspaceDesignerExportChildren.pushCustomWindowWallChildren(item, context)`. MUST be checked before the generic `data_deviceid.startsWith('wall')` branch, which `wallCustomWindow` would otherwise also match |
-| Export — children | `VRC.io.workspaceDesignerExportChildren.pushCustomWindowWallChildren(parent, context)` |
-| Export — verbatim record | `workspaceDesignerRoomMetadata.append()`, right after the `data.vrc.ceilingGrids` emit |
-| Import — drop segments | `workspaceDesignerImport.convertDocument()` scoring loop — `if (wdItem.id.startsWith('customWindow~')) { delete; continue; }` next to the `gridLines~` drop |
+| Export: dispatch | `wdBuckets.tables` loop in `exportRoomObjToWorkspace()`: `wallCustomWindow` branch calls `VRC.io.workspaceDesignerExportChildren.pushCustomWindowWallChildren(item, context)`. MUST be checked before the generic `data_deviceid.startsWith('wall')` branch, which `wallCustomWindow` would otherwise also match |
+| Export: children | `VRC.io.workspaceDesignerExportChildren.pushCustomWindowWallChildren(parent, context)` |
+| Export: verbatim record | `workspaceDesignerRoomMetadata.append()`, right after the `data.vrc.ceilingGrids` emit |
+| Import: drop segments | `workspaceDesignerImport.convertDocument()` scoring loop: `if (wdItem.id.startsWith('customWindow~')) { delete; continue; }` next to the `gridLines~` drop |
 | Import — restore | block after the `data.vrc.ceilingGrids` restore and BEFORE the groups / customItems restore |
 
 ---
@@ -564,9 +564,9 @@ and the import branches are gated on `deviceType.colors` vs
 | Concern | Location |
 |---------|----------|
 | Color name → hex normalization (cached) | `normalizeColorToHex()` `src/js/io/workspaceDesignerBridge.ts` |
-| Export — color override | `VRC.io.workspaceDesignerExport.encodeWallItem()` — block immediately after the existing `data_color` color override |
+| Export: color override | `VRC.io.workspaceDesignerExport.encodeWallItem()`: block immediately after the existing `data_color` color override |
 | Export — opacity emit | Same function, right after the color override |
-| Import — hex / named color | `workspaceDesignerImport.convertItem()` (around the existing `'color' in wdItem` block) — new branch gated on `deviceType.configurableColor` |
+| Import: hex / named color | `workspaceDesignerImport.convertItem()` (around the existing `'color' in wdItem` block): new branch gated on `deviceType.configurableColor` |
 | Import — opacity | Same function, new `'opacity' in wdItem && deviceType.wdOpacity` block immediately after the color import |
 
 ---
@@ -606,9 +606,9 @@ VRC-emitted prefix is stripped.
 
 | Concern | Location |
 |---------|----------|
-| Export — `stageFloor~` prefix add | `(wdBuckets.stageFloors \|\| []).forEach()` in `exportRoomObjToWorkspace()` — `wdBuckets` is the one-shot result of `VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)` populated at the top of the function (see `src/js/io/workspaceDesignerRoomExport.ts`) |
-| Import — scoring regex | `workspaceKey.stageFloor.idRegex` in `src/js/items/workspaceKey.ts` (`'(^stage$)|(^step-)|(^stageFloor~)'`) |
-| Import — prefix strip | `workspaceDesignerImport.convertItem()` in `src/js/io/workspaceDesignerImport.ts`, just after the `item.id = wdItem.id.replace(...)` sanitisation |
+| Export: `stageFloor~` prefix add | `(wdBuckets.stageFloors \|\| []).forEach()` in `exportRoomObjToWorkspace()`: `wdBuckets` is the one-shot result of `VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)` populated at the top of the function (see `src/js/io/workspaceDesignerRoomExport.ts`) |
+| Import: scoring regex | `workspaceKey.stageFloor.idRegex` in `src/js/items/workspaceKey.ts` (`'(^stage$)|(^step-)|(^stageFloor~)'`) |
+| Import: prefix strip | `workspaceDesignerImport.convertItem()` in `src/js/io/workspaceDesignerImport.ts`, just after the `item.id = wdItem.id.replace(...)` sanitisation |
 
 ---
 
@@ -694,7 +694,7 @@ paints `Love`. The JSON blob is purely a round-trip carrier.
   the legacy merger did). The early `comment` extraction is guarded
   with `data_deviceid !== 'wdText'` so `wdItem.comment` flows into
   the blob instead of becoming the free-text prefix.
-- *Export* — `VRC.io.workspaceDesignerExport.encodeTextItem()` parses the `/{.*}/` blob out
+- *Export*: `VRC.io.workspaceDesignerExport.encodeTextItem()` parses the `/{.*}/` blob out
   of `data_labelField`, spreads it onto `workspaceItem` BEFORE the
   known fields, and then writes the known fields second. JSON-blob
   `comment` survives; unknown attrs survive; VRC-authoritative
@@ -719,9 +719,9 @@ preserved; everything VRC understands continues to win.
 | Export routing | `(wdBuckets.boxes \|\| []).forEach()` branches on `item.data_deviceid === 'wdText'` to call `workspaceObjTextPush()` instead of `workspaceObjWallPush()` |
 | Canvas rendering | `insertTable()` `if (insertDevice.id === 'wdText')` branch — `Konva.Label` + blue `Konva.Tag` + white `Konva.Text` |
 | Font-size scaling | `computeWdTextKonvaFontSize()` helper next to `findUpperLeftXY()` |
-| Import — text capture | `workspaceDesignerImport.convertItem()`, immediately after the `customItem` extraction block |
-| Import — size → font | `workspaceDesignerImport.convertItem()`, inside the existing `'size' in wdItem` block (wdText branch) |
-| Import — position | `workspaceDesignerImport.convertItem()`, position branch extended `if (family === 'default' || data_deviceid === 'wdText')` |
+| Import: text capture | `workspaceDesignerImport.convertItem()`, immediately after the `customItem` extraction block |
+| Import: size → font | `workspaceDesignerImport.convertItem()`, inside the existing `'size' in wdItem` block (wdText branch) |
+| Import: position | `workspaceDesignerImport.convertItem()`, position branch extended `if (family === 'default' || data_deviceid === 'wdText')` |
 | Import — color | Existing `configurableColor` branch (no wdText-specific code needed) |
-| Import — comment / unknown attrs → blob | `workspaceDesignerImport.convertItem()`, two-part change: (1) the `let comment = '';` extraction is guarded with `data_deviceid !== 'wdText'` so `wdItem.comment` falls through; (2) the "merge comments and unused JSON attributes" block at the bottom has a `data_deviceid === 'wdText'` branch that PREPENDS the captured text prefix to `JSON.stringify(wdItem)` instead of overwriting `item.data_labelField` |
-| Export — comment / unknown attrs spread | `VRC.io.workspaceDesignerExport.encodeTextItem()` parses the `/{.*}/` blob from `data_labelField` via `JSON.parse` (try/catch — bad JSON logs to `console.info` and is dropped) and spreads `...extras` BEFORE the known fields in the `workspaceItem` literal |
+| Import: comment / unknown attrs → blob | `workspaceDesignerImport.convertItem()`, two-part change: (1) the `let comment = '';` extraction is guarded with `data_deviceid !== 'wdText'` so `wdItem.comment` falls through; (2) the "merge comments and unused JSON attributes" block at the bottom has a `data_deviceid === 'wdText'` branch that PREPENDS the captured text prefix to `JSON.stringify(wdItem)` instead of overwriting `item.data_labelField` |
+| Export: comment / unknown attrs spread | `VRC.io.workspaceDesignerExport.encodeTextItem()` parses the `/{.*}/` blob from `data_labelField` via `JSON.parse` (try/catch: bad JSON logs to `console.info` and is dropped) and spreads `...extras` BEFORE the known fields in the `workspaceItem` literal |

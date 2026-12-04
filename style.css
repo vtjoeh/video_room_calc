@@ -1751,7 +1751,7 @@ textarea:focus {
    * when the scrollbar appears/disappears. */
   scrollbar-gutter: stable;
   /* No dedicated right-edge "touch scroll lane" — the long-press gate
-   * in js/js/input/equipmentDrag.js touchStart/touchMove already lets touch users
+   * in js/input/equipmentDrag.js touchStart/touchMove already lets touch users
    * swipe directly on a tile to scroll the list (touchstart does NOT
    * preventDefault on touch devices; a >10px move within 300ms cancels
    * the arming timer and the browser scrolls natively). A previous
@@ -2009,7 +2009,7 @@ textarea:focus {
 }
 
 /* Touch long-press "drag armed" cue. Applied by the touchStart timer
- * callback in js/js/input/equipmentDrag.js once the 300 ms long-press threshold
+ * callback in js/input/equipmentDrag.js once the 300 ms long-press threshold
  * fires, removed on touchend/touchcancel. Communicates that the tile
  * is now in drag mode (the floating preview is following the finger)
  * and that releasing will drop on the canvas. The subtle scale-down

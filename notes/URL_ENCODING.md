@@ -389,9 +389,9 @@ differs (or is new); unchanged fragments are dropped.
 
 | Concern | Location |
 |---------|----------|
-| Encoder | `VRC.io.shareableUrl.encodeItem(item, prevTokens, context)` — builds ordered `{key, str}` fragments, returns `{str, tokens}`, and runs the repeat diff |
+| Encoder | `VRC.io.shareableUrl.encodeItem(item, prevTokens, context)`: builds ordered `{key, str}` fragments, returns `{str, tokens}`, and runs the repeat diff |
 | Encoder loop | `createShareableLink()` — tracks `prevTokens` of the **last actually-emitted** item (off-stage items, which return `''`, do not advance the diff base) |
-| Token parser | `window.VRC.io.shareableUrl.parseTokens()` — `if (char === '_' …)` branch clones the preceding token record and continues overriding |
+| Token parser | `window.VRC.io.shareableUrl.parseTokens()`: `if (char === '_' …)` branch clones the preceding token record and continues overriding |
 
 ## Placed item order
 
@@ -439,7 +439,7 @@ prefixes.
 |---------|----------|
 | Hex → URL RGB (cached) | `VRC.io.shareableUrlValues.hexToUrlRgb()` |
 | URL RGB → hex (uncached) | `VRC.io.shareableUrlValues.urlRgbToHex()` |
-| Encoder | `VRC.io.shareableUrl.encodeItem()` — block immediately after `t{n}` emission |
+| Encoder | `VRC.io.shareableUrl.encodeItem()`: block immediately after `t{n}` emission |
 | Decoder | `VRC.io.shareableUrlState.applyItemToken()`: maps the `u` field through `shareableUrlValues.urlRgbToHex()` |
 | Tokenizer | `shareableUrl.parseTokens()` uses `/[a-z]/` so `u` and `v` are accepted natively without any regex update |
 
@@ -478,7 +478,7 @@ and vice versa.
 |---------|----------|
 | Default constants | `DEFAULT_CHAIR_SPACING_FEET` / `DEFAULT_CHAIR_SPACING_METERS` in `src/js/app/runtime.ts` |
 | Helper | `getChairSpacing(item, unit)` — central source for "what spacing does this row use right now" |
-| Encoder | `VRC.io.shareableUrl.encodeItem()` — block immediately after the dimensionLine `y`/`z` emission and before the `~label~` block |
+| Encoder | `VRC.io.shareableUrl.encodeItem()`: block immediately after the dimensionLine `y`/`z` emission and before the `~label~` block |
 | Decoder | `VRC.io.shareableUrlState.applyItemToken()`: maps dimensionLine `y`/`z` values |
 | Tokenizer | `shareableUrl.parseTokens()` uses `/[a-z]/` so `x` is accepted natively without any regex update |
 
@@ -559,12 +559,12 @@ from the H block (rect renders correctly on frame 1), and `data_layerId
 | Function | Line | Purpose |
 |----------|------|---------|
 | `createShareableLink()` | 5039 | Builds complete URL |
-| `VRC.io.shareableUrl.encodeItem()` | — | Encodes one item with an explicit app context |
-| `createShareableLinkItemShading()` | — | Encodes `B` visibility flags |
-| `shareableUrl.parseTokens()` | — | Splits the compact character stream into ordered records |
-| `parseShortenedXYUrl()` | — | Coordinates URL decoding and supplies app dependencies |
-| `VRC.io.shareableUrlState.applyItemToken()` | — | Maps per-item tokens into roomObj |
-| `VRC.io.shareableUrlState.finishRoomFromTokens()` | — | Rebuilds Group and Custom Item membership |
+| `VRC.io.shareableUrl.encodeItem()` |  | Encodes one item with an explicit app context |
+| `createShareableLinkItemShading()` |  | Encodes `B` visibility flags |
+| `shareableUrl.parseTokens()` |  | Splits the compact character stream into ordered records |
+| `parseShortenedXYUrl()` |  | Coordinates URL decoding and supplies app dependencies |
+| `VRC.io.shareableUrlState.applyItemToken()` |  | Maps per-item tokens into roomObj |
+| `VRC.io.shareableUrlState.finishRoomFromTokens()` |  | Rebuilds Group and Custom Item membership |
 
 ## Adding New Attributes
 
@@ -637,7 +637,7 @@ Layer encoding is unchanged.
 |---------|----------|
 | Encoder map | `_groupUrlEncodeMap` global next to `_layerUrlEncodeMap` |
 | Encoder room-level | `VRC.io.shareableUrl.encodeRoomEntityBlocks()` |
-| Encoder item-level + `ll` suppression | `VRC.io.shareableUrl.encodeItem()` — before label tilde |
+| Encoder item-level + `ll` suppression | `VRC.io.shareableUrl.encodeItem()`: before label tilde |
 | Parser room-level | `VRC.io.shareableUrlState.applyRoomEntityToken()` |
 | Parser item-level | `VRC.io.shareableUrlState.applyItemToken()`: `if ('s' in item)` after per-item `ll` |
 | Post-parse member rebuild | `VRC.io.shareableUrlState.finishRoomFromTokens()` |
@@ -682,7 +682,7 @@ design). The encoder/decoder treats the two refs as independent.
 
 `t` was chosen because it's the next free single letter alphabetically
 after `s`. In May 2026 a long-standing bug was fixed in
-`deleteBlankDotKeys()` inside `shareableUrl.parseTokens()` — the old `if
+`deleteBlankDotKeys()` inside `shareableUrl.parseTokens()`: the old `if
 (outputObj.t = '.')` was an assignment instead of a comparison, which
 unconditionally stripped any `t` (and the associated `text`) from the
 last object in the URL and from any object preceding a `_` repeat
@@ -725,9 +725,9 @@ H1x140y180w180h200~My+Group~J1x100y100w120h150~My+CustomItem~AB150a200s1t1~Bar~M
 |---------|----------|
 | Encoder map | `_customItemUrlEncodeMap` global next to `_groupUrlEncodeMap` |
 | Encoder room-level | `VRC.io.shareableUrl.encodeRoomEntityBlocks()` |
-| Encoder item-level + `ll` suppression | `VRC.io.shareableUrl.encodeItem()` — `itemHasCustomItemRef` branch alongside `itemHasGroupRef` |
+| Encoder item-level + `ll` suppression | `VRC.io.shareableUrl.encodeItem()`: `itemHasCustomItemRef` branch alongside `itemHasGroupRef` |
 | Parser room-level | `VRC.io.shareableUrlState.applyRoomEntityToken()` |
 | Parser item-level | `VRC.io.shareableUrlState.applyItemToken()`: `if ('t' in item)` right after the `if ('s' in item)` block |
-| Parser bug fix (`t.` sentinel) | `shareableUrl.parseTokens()` → `deleteBlankDotKeys()` — corrected to `outputObj.t === '.'` |
-| Post-parse member rebuild | `VRC.io.shareableUrlState.finishRoomFromTokens()` — walks `data_customItemId` and rebuilds `customItemMembers` |
+| Parser bug fix (`t.` sentinel) | `shareableUrl.parseTokens()` → `deleteBlankDotKeys()`: corrected to `outputObj.t === '.'` |
+| Post-parse member rebuild | `VRC.io.shareableUrlState.finishRoomFromTokens()`: walks `data_customItemId` and rebuilds `customItemMembers` |
 | Defensive bounds rebuild | `roomObjToCanvas()` — `updateCustomItemBounds()` guarded by `if (!c.width \|\| !c.height)` |

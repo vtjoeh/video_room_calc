@@ -119,19 +119,19 @@
     <header>
       <div class="eyebrow">Branch comparison · refactor overview</div>
       <h1>Video Room Calculator</h1>
-      <p class="lede">The current branch moves the browser app from hand maintained JavaScript into a strict TypeScript build, while preserving its static site and classic script runtime.</p>
+      <p class="lede">The current branch moves the browser app from hand maintained JavaScript into a strict TypeScript build, while preserving its static site and classic script runtime. Item definitions now own picker and replacement choices and generate item script and service worker precache entries.</p>
       <div class="meta" aria-label="Compared revisions">
         <span class="pill">base main · 50925ba</span>
-        <span class="pill">current codex/bomcgoni/roomcalc-refactor · f8a87c9</span>
-        <span class="pill">snapshot · 2026-12-01 UTC</span>
+        <span class="pill">current codex/bomcgoni/roomcalc-refactor · 30e2067</span>
+        <span class="pill">snapshot · 2026-12-04 UTC</span>
       </div>
     </header>
 
     <section class="stats" aria-label="Change summary">
-      <article class="stat"><strong>120</strong><span>commits after main</span></article>
-      <article class="stat"><strong>359</strong><span>changed paths, including 206 detected renames</span></article>
-      <article class="stat"><strong>116</strong><span>TypeScript source files under <code>src/</code></span></article>
-      <article class="stat"><strong>+4,135</strong><span>net text lines across the full diff, with extensive moves</span></article>
+      <article class="stat"><strong>127</strong><span>commits after main</span></article>
+      <article class="stat"><strong>367</strong><span>changed paths</span></article>
+      <article class="stat"><strong>118</strong><span>TypeScript source files under <code>src/</code></span></article>
+      <article class="stat"><strong>+7,114</strong><span>net text lines across the full diff, with extensive moves</span></article>
     </section>
 
     <div class="layout">
@@ -139,7 +139,7 @@
         <article class="panel">
           <h2>What changed in the architecture</h2>
           <div class="flow" role="img" aria-label="TypeScript sources compile to classic browser scripts, which are assembled into the static dist site and served under the existing service worker scope">
-            <div class="flow-step"><b>Typed source</b><small>116 files in <code>src/</code>, grouped by editor responsibility</small></div>
+            <div class="flow-step"><b>Typed source</b><small>118 files in <code>src/</code>, grouped by editor responsibility</small></div>
             <div class="flow-step"><b>Strict compile</b><small>TypeScript 5.9, strict checks, separate worker config</small></div>
             <div class="flow-step"><b>Static output</b><small>Build assembles the deployable site in <code>dist/</code></small></div>
             <div class="flow-step"><b>Browser runtime</b><small>Classic scripts and service worker keep existing loading contracts</small></div>
@@ -199,7 +199,7 @@
         <h2>Cons and tradeoffs</h2>
         <div class="points">
           <div class="point"><span class="mark">!</span><p><b>Runtime coupling remains.</b> Script order, globals, and ambient declarations still define many dependencies. The code is typed, but not yet running as ES modules.</p></div>
-          <div class="point"><span class="mark">!</span><p><b>The comparison is hard to audit as one change.</b> There are 44,612 insertions and 40,477 deletions across 359 paths. Many are moves, but review still spans a large surface.</p></div>
+          <div class="point"><span class="mark">!</span><p><b>The comparison is hard to audit as one change.</b> There are 48,375 insertions and 41,261 deletions across 367 paths. Many are moves, but review still spans a large surface.</p></div>
           <div class="point"><span class="mark">!</span><p><b>Build tooling is now required.</b> A deployable site depends on the TypeScript compiler and the site assembly step. Editing source alone does not update <code>dist/</code>.</p></div>
           <div class="point"><span class="mark">!</span><p><b>Compatibility stays a constraint.</b> Saved rooms, shareable links, and Workspace Designer conversions need careful regression coverage as the modules evolve.</p></div>
         </div>
@@ -208,11 +208,11 @@
 
     <article class="panel finding" style="margin-top:16px">
       <h2>Review note</h2>
-      <div class="point"><span class="mark">!</span><p><b>Documentation style rule breach.</b> New prose in <code>CLAUDE.md</code> contains many em dashes. The repo instructions in <code>AGENTS.md</code> prohibit em dashes and hyphens used to break up sentences. This is a clear standards issue in the compared diff.</p></div>
-      <p class="note">No originating issue or refactor acceptance spec was found in the branch commit subjects or the tracked spec locations. The report therefore assesses the architecture and documented repo rules, not completion against an external checklist.</p>
-      <p class="source">Review scope: <code>git diff main...HEAD</code>. Main: <code>50925ba</code>. Current: <code>f8a87c9</code>. TypeScript source count and path statistics are from the current checkout.</p>
+      <div class="point"><span class="mark">!</span><p><b>Catalog scope needs a maintainer decision.</b> Item definitions now own picker and replacement choices, and generate item script tags plus service worker precache entries. No originating issue or acceptance spec was found, so this report does not recommend dropping this work.</p></div>
+      <p class="note">The report covers architecture and documented repo rules. It does not assess completion against an external checklist because no originating issue or refactor acceptance spec was found in the branch commit subjects or tracked spec locations.</p>
+      <p class="source">Review scope: <code>git diff main...HEAD</code>. Main: <code>50925ba</code>. Current: <code>30e2067</code>. The current <code>npm test</code> passed. Static output and precache paths resolve. The cleared-cache compatibility smoke check is still pending.</p>
     </article>
-    <footer>Snapshot only. This report does not claim a build or browser behavior verification of the refactor.</footer>
+    <footer>Snapshot refreshed on 2026-12-04 UTC. The report records the branch scope and available verification evidence.</footer>
   </main>
 </body>
 </html>
