@@ -265,61 +265,53 @@ function openEditCustomItemDialog(baseId: string) {
     }
 }
 
-/* Test-mode helper: convert a CustomItem library record into a workspaceKey.<id> parentItem snippet on the clipboard. See notes/COMMENT_NOTES.md. */
 function copyCustomItemAsParentTemplate(baseId: string) {
     if (!baseId) return;
 
     const cached = (_customItemQuickAddRecordsCache || [])
         .find(r => r && r.customItemBaseId === baseId);
 
-    /* Whitelist of fields childItemParts understands; drops runtime-only attrs. Mirrors the field set read by VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(). */
-    const ALLOWED_FIELDS = ['data_deviceid', 'x', 'y', 'width', 'height', 'rotation',
-        'data_zPosition', 'data_vHeight', 'data_tilt', 'data_slant',
-        'data_fill', 'data_opacity', 'data_radius2', 'data_labelField',
-        'data_diagonalInches', 'data_role', 'data_color', 'data_mount'];
-
     const buildSnippet = (rec: Record<string, unknown> | null) => {
-        if (!rec || !Array.isArray(rec.customItemParts) || !rec.customItemParts.length) {
+        const parts = (Array.isArray(rec?.customItemParts) ? rec.customItemParts : [])
+            .filter(isRecord).filter(part => typeof part.data_deviceid === 'string' && part.data_deviceid);
+        if (!parts.length) {
             try { alertDialog('Copy as parentItem template', 'No parts found in this Custom Item.'); }
             catch (e) { console.warn('No parts found in this Custom Item.'); }
             return;
         }
-        const rawParts: unknown[] = rec.customItemParts;
-        const parts = rawParts.filter(isRecord).map(part => {
-            const out: Record<string, unknown> = {};
-            ALLOWED_FIELDS.forEach(field => {
-                if (part[field] !== undefined) out[field] = part[field];
-            });
-            return out;
-        });
 
-        /* Normalize data_zPosition so the lowest part rests at 0 (missing data_zPosition counts as 0). See notes/COMMENT_NOTES.md. */
-        const round4 = (v: unknown) => Math.round((Number(v) || 0) * 10000) / 10000;
-        let minZ = Infinity;
-        parts.forEach(p => {
-            const z = (typeof p.data_zPosition === 'number') ? p.data_zPosition : 0;
-            if (z < minZ) minZ = z;
+        const number = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+        const round4 = (value: number) => Math.round(value * 10000) / 10000;
+        // Rebase the assembly on its lowest part. Parts with no elevation rest at zero.
+        const minZ = Math.min(...parts.map(part => number(part.data_zPosition) ?? 0));
+        const components: CatalogAssemblyComponent[] = parts.map(part => {
+            const deviceId = String(part.data_deviceid);
+            const ceilingHung = isCeilingHungItem(deviceId);
+            const settings = Object.fromEntries(
+                ['data_fill', 'data_opacity', 'data_radius2', 'data_labelField',
+                    'data_diagonalInches', 'data_role', 'data_color', 'data_mount']
+                    .filter(key => part[key] !== undefined).map(key => [key, part[key]]),
+            );
+            return {
+                deviceId,
+                offset: {
+                    x: round4(number(part.x) ?? 0),
+                    y: round4(number(part.y) ?? 0),
+                    elevation: round4((number(part.data_zPosition) ?? 0) - minZ),
+                },
+                dimensions: { width: number(part.width), depth: number(part.height), height: ceilingHung ? undefined : number(part.data_vHeight) },
+                heightRule: ceilingHung ? 'toCeiling' : undefined,
+                rotationDegrees: number(part.rotation),
+                tiltDegrees: number(part.data_tilt),
+                slantDegrees: number(part.data_slant),
+                settings: Object.keys(settings).length ? settings : undefined,
+            };
         });
-        if (!isFinite(minZ)) minZ = 0;
-        parts.forEach(p => {
-            if (typeof p.x === 'number') p.x = round4(p.x);
-            if (typeof p.y === 'number') p.y = round4(p.y);
-            if (typeof p.data_zPosition === 'number') p.data_zPosition = round4(p.data_zPosition - minZ);
-        });
-
-        /* Slugify the customItem name into a camelCase JS-identifier device id. */
-        const safeName = (VRC.state.customItemLibrary.getRecordName(rec) || 'newDevice')
-            .replace(/[^A-Za-z0-9]+/g, '');
-        const deviceId = (safeName.charAt(0).toLowerCase() + safeName.slice(1)) || 'newDevice';
-
-        const partsJson = JSON.stringify(parts, null, 4)
-            .replace(/\n/g, '\n    '); /* indent the array body one level deeper */
-        const snippet =
-            '/* Generated from Custom Item "' + (VRC.state.customItemLibrary.getRecordName(rec) || '') + '" — paste into js/items/workspaceKey.js. */\n' +
-            'workspaceKey.' + deviceId + ' = {\n' +
-            '    parentItem: true,\n' +
-            '    childItemParts: ' + partsJson + ',\n' +
-            '};\n';
+        const workspaceDesigner: CatalogWorkspaceAssembly = {
+            kind: 'assembled',
+            composition: { unit: 'm', origin: 'parentTopLeft', components },
+        };
+        const snippet = 'workspaceDesigner: ' + JSON.stringify(workspaceDesigner, null, 4) + ',\n';
 
         if (typeof navigator !== 'undefined' && navigator.clipboard
             && typeof navigator.clipboard.writeText === 'function') {

@@ -10,20 +10,26 @@ A placed item refers to a catalog definition by `data_deviceid`.
 Catalog registration and lookup, Equipment rules, and replacement choices
 live in this folder alongside `objects/` and `images/`.
 
-The **Chair** and **Ceiling Fan** use `registerItem` with one definition
-containing `videoRoomCalculator` and `workspaceDesigner` settings. The Chair
-has a native Workspace Designer mapping. The Ceiling Fan defines a four
-part assembly in meters and remains one placed item in VRC.
-The catalog projects both definitions into the existing editor and export
-interfaces during the migration. The pilot validates named and numeric
-render orders against [the order registry](../../src/js/items/renderOrderGroups.ts).
-The existing Konva group and sibling order still drive canvas stacking.
+Each Design object has one definition containing `videoRoomCalculator`
+and `workspaceDesigner` settings. For example, the Chair maps to one
+native Workspace Designer object, while the Ceiling Fan describes four
+parts in meters and remains one placed item in VRC. A picker entry
+describes only its Equipment tile.
+
+The catalog projects the authored settings into the existing editor
+and export interfaces. The [render order registry](../../src/js/items/renderOrderGroups.ts)
+contains the named positions used in object definitions. A definition
+can also specify a finite number. The existing Konva containers and
+sibling order still drive canvas stacking.
 
 | Setting | What it controls |
 | --- | --- |
-| First argument to `registerType` | Sets `type` for every definition in that block. |
-| Second argument to `registerType` | Keeps the existing canvas and export routing via `parentGroup`. Follow a nearby item with the same rendering behavior. |
-| `equipment` | Optional sidebar placement, visibility, and order. |
+| First argument to `registerItems` | Keeps the existing canvas and export routing via `parentGroup`. Follow a nearby item with the same behavior. |
+| `type` | Identifies the kind of object and its default Equipment section. |
+| `videoRoomCalculator.geometry` | Catalog dimensions in millimeters and the anchor used by the editor. |
+| `videoRoomCalculator.render` | Canvas artwork, shape options and authored render order. |
+| `videoRoomCalculator.equipment` | Optional sidebar placement, visibility and order. |
+| `workspaceDesigner` | Native mapping, fixed assembly, or a description of an existing generated, metadata, fallback or omitted export. |
 
 ## URL key registry
 
@@ -41,14 +47,15 @@ TypeScript execution. The app builds its URL lookup from the catalog.
 1. Put its definition in `src/js/items/objects/tables.ts` with a unique `id` and unused uppercase
    URL `key`. Keep dimensions in millimeters. Copy the render family and
    resize settings from the closest existing table.
-2. Put its images in `images/` and reference the file names as `frontImage`
-   for the Equipment tile and `topImage` for an image based canvas object.
+2. Put its images in `images/` and reference them under `render.properties.images`.
+   Use `menu` for the Equipment tile and `top` for an image based canvas object.
    Procedural tables draw their own top view.
 3. The `table` type already goes to the Tables section. Add
    `equipment: { order: 25 }` only if you want it between existing tiles
    with order 20 and 30. Items without an order appear after ordered tiles.
-4. Use `src/js/items/workspaceKey.ts` if it round trips through Workspace Designer.
-   Use `src/js/items/itemTypeChoices.ts` if it can replace another design object in
+4. Define its Workspace Designer mapping in the same object. The catalog
+   adds native and assembled mappings to the runtime table. Use
+   `src/js/items/itemTypeChoices.ts` if it can replace another design object in
    Item Details. Check Equipment, Quick Add, insertion, and a saved link.
 
 ## Move or hide a sidebar tile
@@ -59,7 +66,7 @@ TypeScript execution. The app builds its URL lookup from the catalog.
   new type to the sidebar.
 - When adding a new type file, load its compiled output after `build/js/items/catalog.js` and before
   `build/js/items/equipmentMenu.js` in `RoomCalculator.html`. Add its path to the
-  precache list in `sw.js`.
+  precache list in `src/sw.ts`.
 - `equipment: { section: 'ciscoDesktop' }` overrides the item's default
   section. Section names match the HTML container prefix.
 - `equipment: { legacyOnly: true }` shows the tile when the legacy items

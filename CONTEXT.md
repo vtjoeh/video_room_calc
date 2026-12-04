@@ -8,7 +8,9 @@ room designs with Workspace Designer.
 ### Design object
 
 A built-in device, furniture type, shape, annotation, or Room Part defined
-in the item catalog. Its ID and URL key identify the type across saved designs.
+in the item catalog. Its ID and URL key identify it across saved designs.
+Its catalog definition describes how it appears in VRC and how Workspace
+Designer represents it.
 
 ### Design object type
 

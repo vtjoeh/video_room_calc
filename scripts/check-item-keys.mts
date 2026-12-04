@@ -38,15 +38,12 @@ for (const path of itemScripts) {
     const before = registered.length;
     vm.runInContext(script, context, { filename: path });
     if (path === 'src/js/items/catalog.ts') {
-        const { registerType, registerItem } = window.VRC.items;
-        window.VRC.items.registerType = (type, group, definitions) => {
-            const entries = typeof definitions === 'function' ? definitions(0.3) : definitions;
-            for (const item of entries) registered.push({ ...item, source });
-            registerType(type, group, entries);
-        };
-        window.VRC.items.registerItem = (group, item) => {
-            registered.push({ ...item, source });
-            registerItem(group, item);
+        const { registerItems } = window.VRC.items;
+        window.VRC.items.registerItems = (group, definitions) => {
+            for (const { id, key, name, pickerOnly } of definitions) {
+                registered.push({ id, key, name, pickerOnly, source });
+            }
+            registerItems(group, definitions);
         };
     }
     if (path.startsWith(`${objectsDir}/`)) {

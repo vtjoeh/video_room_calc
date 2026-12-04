@@ -1,14 +1,25 @@
-window.VRC.items.registerType('cabinet', 'tables', [
+window.VRC.items.registerItems('tables', [
     {
-        name: 'Credenza / Cabinet',
         id: 'credenza',
         key: 'WM',
-        frontImage: 'credenza-menu.png',
-        family: 'resizeItem',
-        stroke: 'black',
-        strokeWidth: 2,
-        resizeable: ['width', 'depth', 'vheight'],
-        default_vHeight: 710,
-        equipment: { order: 100 },
+        name: 'Credenza / Cabinet',
+        type: 'cabinet',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            placement: { defaultHeightMm: 710 },
+            equipment: { order: 100 },
+            render: {
+                order: { group: 'structureBack' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'credenza-menu.png' },
+                    family: 'resizeItem',
+                    stroke: 'black',
+                    strokeWidth: 2,
+                    resize: ['width', 'depth', 'vheight'],
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', objectType: 'credenza' },
     },
 ]);

@@ -1,24 +1,40 @@
-window.VRC.items.registerType('person', 'chairs', [
+window.VRC.items.registerItems('chairs', [
     {
-        name: "Person Standing (woman)",
         id: "personStanding",
         key: "SC",
-        topImage: 'person-top.png',
-        frontImage: 'person-front.png',
-        width: 640,
-        depth: 640,
-        opacity: 1,
-        equipment: { order: 40 },
+        name: "Person Standing (woman)",
+        type: 'person',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'center', width: 640, depth: 640 },
+            equipment: { order: 40 },
+            render: {
+                order: { group: 'floorObjectsFront' },
+                properties: {
+                    renderer: 'image',
+                    images: { top: 'person-top.png', menu: 'person-front.png' },
+                    opacity: 1,
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', model: 'woman-standing', objectType: 'person' },
     },
     {
-        name: "Person Standing (man)",
         id: "personStandingMan",
         key: "SS",
-        topImage: 'person-top.png',
-        frontImage: 'person-front.png',
-        width: 640,
-        depth: 640,
-        opacity: 1,
-        equipment: false,
+        name: "Person Standing (man)",
+        type: 'person',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'center', width: 640, depth: 640 },
+            equipment: false,
+            render: {
+                order: { group: 'floorObjectsFront' },
+                properties: {
+                    renderer: 'image',
+                    images: { top: 'person-top.png', menu: 'person-front.png' },
+                    opacity: 1,
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', model: 'man-standing-pen', objectType: 'person' },
     },
 ]);

@@ -1,58 +1,76 @@
 (() => {
-    const registrations: Array<{
-        type: string;
-        renderGroup: CatalogRenderGroup;
-        definitions: CatalogDefinition[] | ((scale: number) => CatalogDefinition[]);
-    }> = [];
-    const workspaceMappings = new Map<string, WorkspaceDesignerKeyDefinition>();
+    const registrations: Array<{ renderGroup: CatalogRenderGroup; definitions: CatalogEntryDefinition[] }> = [];
 
-    function registerType(
-        type: string,
-        renderGroup: CatalogRenderGroup,
-        definitions: CatalogDefinition[] | ((scale: number) => CatalogDefinition[]),
-    ): void {
-        registrations.push({ type, renderGroup, definitions });
+    function registerItems(renderGroup: CatalogRenderGroup, definitions: CatalogEntryDefinition[]): void {
+        registrations.push({ renderGroup, definitions });
     }
 
-    function registerItem(legacyGroup: 'chairs' | 'microphones', definition: CatalogItemDefinition): void {
-        const { id, key, name, type, videoRoomCalculator, workspaceDesigner } = definition;
-        const { geometry, placement, equipment, render } = videoRoomCalculator;
-        const { images, opacity } = render.properties;
+    function copyDefined(target: Record<string, unknown>, fields: Record<string, unknown>): void {
+        for (const [key, value] of Object.entries(fields)) {
+            if (value !== undefined) target[key] = value;
+        }
+    }
+
+    function toRuntimeDefinition(definition: CatalogEntryDefinition, scale: number): CatalogDefinition {
+        const { id, key, name, type } = definition;
+        const item: CatalogDefinition = { id, name, type };
+        if (definition.pickerOnly) {
+            item.pickerOnly = true;
+            item.equipment = definition.videoRoomCalculator.equipment;
+            const { top, menu } = definition.videoRoomCalculator.images;
+            copyDefined(item, { topImage: top, frontImage: menu, newItem: definition.videoRoomCalculator.newItem });
+            return item;
+        }
+
+        const { geometry, placement, equipment, render, options, coverage, newItem } = definition.videoRoomCalculator;
+        const { images, strokeWidth, resize, defaultFontSize, defaultLineWidth, defaultPointerSize, renderer, ...appearance } = render.properties;
         const order = typeof render.order === 'number' ? render.order : itemRenderOrderGroups[render.order.group];
         if (!Number.isFinite(order)) throw new Error(`Invalid render order for ${id}`);
 
-        // Project the new authoring shape onto the fields used by the current editor.
-        const item: CatalogDefinition = {
-            id, key, name, width: geometry.width, depth: geometry.depth,
-            topImage: images.top, frontImage: images.menu,
-        };
-        if (geometry.height !== undefined) item.height = geometry.height;
-        if (placement?.defaultElevationMm !== undefined) item.defaultVert = placement.defaultElevationMm;
-        if (placement?.defaultLayerId !== undefined) item.defaultLayerId = placement.defaultLayerId;
-        if (equipment !== undefined) item.equipment = equipment;
-        if (opacity !== undefined) item.opacity = opacity;
-        registerType(type, legacyGroup, [item]);
-
-        const mapping: WorkspaceDesignerKeyDefinition = workspaceDesigner.kind === 'native'
-            ? { objectType: workspaceDesigner.objectType }
-            : {
-                parentItem: true,
-                childItemParts: workspaceDesigner.composition.components.map(part => ({
-                    data_deviceid: part.deviceId,
-                    x: part.offset.x, y: part.offset.y, data_zPosition: part.offset.elevation,
-                    width: part.dimensions.width, height: part.dimensions.depth,
-                    rotation: part.rotationDegrees ?? 0,
-                    data_tilt: 0, data_slant: 0,
-                    ...(part.heightRule === 'toCeiling' ? {} : { data_vHeight: part.dimensions.height }),
-                })),
-            };
-        workspaceMappings.set(id, mapping);
+        // The editor consumes flat fields and treats an absent field differently from an undefined value.
+        copyDefined(item, {
+            key, retired: definition.retired, cameraParent: definition.inherits?.camera, codecParent: definition.inherits?.codec,
+            width: geometry.width, depth: geometry.depth, height: geometry.height,
+            diagonalInches: geometry.diagonalInches, aspect: geometry.aspect,
+            defaultVert: placement?.defaultElevationMm, default_vHeight: placement?.defaultHeightMm,
+            defaultLayerId: placement?.defaultLayerId, defaultLean: placement?.defaultLean, defaultTilt: placement?.defaultTilt,
+            equipment, newItem,
+            topImage: images?.top, frontImage: images?.menu,
+            strokeWidth: typeof strokeWidth === 'object' ? strokeWidth.value / scale : strokeWidth,
+            resizeable: resize, default_fontSize: defaultFontSize, default_lineWidth: defaultLineWidth, default_pointerSize: defaultPointerSize,
+            ...appearance, ...options, ...coverage,
+        });
+        return item;
     }
 
-    function getWorkspaceDesignerMapping(id: string): WorkspaceDesignerKeyDefinition {
-        const mapping = workspaceMappings.get(id);
-        if (!mapping) throw new Error(`Missing Workspace Designer mapping for ${id}`);
-        return mapping;
+    function getWorkspaceDesignerMappings(): ReadonlyMap<string, WorkspaceDesignerKeyDefinition> {
+        const mappings = new Map<string, WorkspaceDesignerKeyDefinition>();
+        for (const { definitions } of registrations) {
+            for (const definition of definitions) {
+                if (definition.pickerOnly) continue;
+                const { workspaceDesigner } = definition;
+                if (workspaceDesigner.kind === 'native') {
+                    const { kind, ...mapping } = workspaceDesigner;
+                    mappings.set(definition.id, mapping);
+                } else if (workspaceDesigner.kind === 'passthrough') {
+                    mappings.set(definition.id, {});
+                } else if (workspaceDesigner.kind === 'assembled') {
+                    const childItemParts = workspaceDesigner.composition.components.map(part => {
+                        const child: WorkspaceDesignerChildPart = { data_deviceid: part.deviceId };
+                        copyDefined(child, {
+                            x: part.offset.x, y: part.offset.y, data_zPosition: part.offset.elevation,
+                            width: part.dimensions?.width, height: part.dimensions?.depth,
+                            data_vHeight: part.heightRule === 'toCeiling' ? undefined : part.dimensions?.height,
+                            rotation: part.rotationDegrees ?? 0, data_tilt: part.tiltDegrees, data_slant: part.slantDegrees,
+                            ...part.settings,
+                        });
+                        return child;
+                    });
+                    mappings.set(definition.id, { parentItem: true, childItemParts });
+                }
+            }
+        }
+        return mappings;
     }
 
     const existingKeyOrder: Partial<Record<CatalogCategory, string>> = {
@@ -109,10 +127,9 @@
             rooms: [],
         };
 
-        for (const { type, renderGroup, definitions } of registrations) {
-            const items = typeof definitions === 'function' ? definitions(scale) : definitions;
+        for (const { renderGroup, definitions } of registrations) {
             const group = renderGroup === 'cameras' ? cameras : categories[renderGroup];
-            for (const item of items) group.push({ ...item, type });
+            for (const definition of definitions) group.push(toRuntimeDefinition(definition, scale));
         }
 
         categories.videoDevices = expandVideoDevices(categories.videoDevices, cameras);
@@ -144,5 +161,5 @@
         return imageDirectory + fileName;
     }
 
-    window.VRC.items = { registerType, registerItem, getWorkspaceDesignerMapping, createCatalog, imageUrl };
+    window.VRC.items = { registerItems, getWorkspaceDesignerMappings, createCatalog, imageUrl };
 })();

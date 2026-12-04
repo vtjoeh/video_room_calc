@@ -1,40 +1,71 @@
-window.VRC.items.registerType('annotation', 'boxes', [
+window.VRC.items.registerItems('boxes', [
     {
-        name: 'Workspace Designer Text',
         id: 'wdText',
         key: 'WR',
-        frontImage: 'wdText-menu.png',
-        family: 'wdText',
-        resizeable: [],
-        configurableColor: true, /* user picks text fill via #itemFill (canvas + WD); default 'black' */
-        wdOpacity: true,         /* user picks text opacity via #itemOpacity (canvas + WD); default 1 */
-        default_fontSize: 20,
-        equipment: { order: 140 },
+        name: 'Workspace Designer Text',
+        type: 'annotation',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: { order: 140 },
+            render: {
+                order: { group: 'layoutShapes' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'wdText-menu.png' },
+                    family: 'wdText',
+                    resize: [],
+                    configurableColor: true,
+                    wdOpacity: true,
+                    defaultFontSize: 20,
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', objectType: 'text' },
     },
     {
-        /* VRC-only text item: renders like wdText but with a near-transparent tag, and round-trips via data.vrc.vrcTexts[] instead of WD customObjects (WD doesn't render it). */
-        name: 'VRC Text',
         id: 'vrcText',
         key: 'XA',
-        frontImage: 'vrcText-menu.png',
-        family: 'wdText', /* reuse wdText family — all Konva.Label-specific code paths apply equally */
-        resizeable: [],
-        configurableColor: true,
-        wdOpacity: true,
-        default_fontSize: 20,
-        equipment: { order: 150 },
+        name: 'VRC Text',
+        type: 'annotation',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: { order: 150 },
+            render: {
+                order: { group: 'layoutShapes' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'vrcText-menu.png' },
+                    family: 'wdText',
+                    resize: [],
+                    configurableColor: true,
+                    wdOpacity: true,
+                    defaultFontSize: 20,
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'metadataOnly', record: 'vrcTexts' },
     },
     {
-        /* VRC Dimension Line: listening Rect parent + non-listening Arrow + auto-computed Label, with draggable end-anchors. Like vrcText, round-trips via data.vrc.dimensionLines[] (WD has no native concept). */
-        name: 'VRC Dimension Line',
         id: 'dimensionLine',
         key: 'XB',
-        frontImage: 'dimensionLine-menu.png',
-        family: 'dimensionLine',
-        resizeable: ['width'],
-        default_fontSize: 10,
-        default_lineWidth: 2,
-        default_pointerSize: 10,
-        equipment: { order: 160 },
+        name: 'VRC Dimension Line',
+        type: 'annotation',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: { order: 160 },
+            render: {
+                order: { group: 'layoutShapes' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'dimensionLine-menu.png' },
+                    family: 'dimensionLine',
+                    resize: ['width'],
+                    defaultFontSize: 10,
+                    defaultLineWidth: 2,
+                    defaultPointerSize: 10,
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'metadataOnly', record: 'dimensionLines' },
     },
 ]);

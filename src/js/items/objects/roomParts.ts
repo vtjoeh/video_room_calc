@@ -1,33 +1,67 @@
-window.VRC.items.registerType('roomPart', 'rooms', [
+window.VRC.items.registerItems('rooms', [
     {
-        name: 'Room Part w/ No Walls',
-        id: 'boxRoomPartNoWalls', /* menu-only alias: insertItemFromMenu converts it to boxRoomPart with walls pre-disabled */
+        /* Equipment inserts boxRoomPart with its default walls disabled. */
+        id: 'boxRoomPartNoWalls',
         key: 'ZW',
-        frontImage: 'box-front.png',
-        family: 'wallBox',
-        stroke: 'darkgrey',
-        strokeWidth: 3,
-        fill: 'lightblue',
-        resizeable: ['width', 'depth', 'vheight']
+        name: 'Room Part w/ No Walls',
+        type: 'roomPart',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            render: {
+                order: { group: 'roomParts' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'box-front.png' },
+                    family: 'wallBox',
+                    fill: 'lightblue',
+                    stroke: 'darkgrey',
+                    strokeWidth: 3,
+                    resize: ['width', 'depth', 'vheight'],
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'none' },
     },
     {
-        name: 'Room Part with Default Walls',
         id: 'boxRoomPart',
         key: 'ZZ',
-        frontImage: 'box-front.png',
-        family: 'wallBox',
-        stroke: 'darkgrey',
-        strokeWidth: 3,
-        fill: 'lightblue',
-        resizeable: ['width', 'depth', 'vheight']
+        name: 'Room Part with Default Walls',
+        type: 'roomPart',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            render: {
+                order: { group: 'roomParts' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'box-front.png' },
+                    family: 'wallBox',
+                    fill: 'lightblue',
+                    stroke: 'darkgrey',
+                    strokeWidth: 3,
+                    resize: ['width', 'depth', 'vheight'],
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'generated', strategy: 'roomPartWalls' },
     },
     {
-        name: 'Room Part Irregular Shape',
         id: 'polyRoom',
         key: 'ZY',
-        frontImage: 'pathShape-menu.png',
-        strokeWidth: 1,
-        fill: 'lightblue',
-        resizeable: []
+        name: 'Room Part Irregular Shape',
+        type: 'roomPart',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            render: {
+                order: { group: 'roomParts' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'pathShape-menu.png' },
+                    fill: 'lightblue',
+                    strokeWidth: 1,
+                    resize: [],
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'none' },
     },
 ]);

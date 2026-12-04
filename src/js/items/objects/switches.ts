@@ -1,51 +1,77 @@
-window.VRC.items.registerType('switch', 'microphones', [
+window.VRC.items.registerItems('microphones', [
     {
-        name: "Cisco Switch",
         id: "dummyMenuSwitch",
+        name: "Cisco Switch",
+        type: 'switch',
         pickerOnly: true,
-        topImage: 'switch-top.png',
-        frontImage: 'dummyMenuSwitch-menu.png',
-        equipment: { order: 10 },
+        videoRoomCalculator: {
+            images: { top: 'switch-top.png', menu: 'dummyMenuSwitch-menu.png' },
+            equipment: { order: 10 },
+        },
     },
 ]);
 
-window.VRC.items.registerType('switch', 'chairs', [
+window.VRC.items.registerItems('chairs', [
     {
-        name: "_Switch (cable map)",  /* only created on export from VRC to Workspace Designer, then on re-import */
         id: "switch",
         key: "SQ",
-        topImage: 'switch-top.png',
-        frontImage: 'switch-top.png',
-        width: 720,
-        depth: 300,
-        opacity: 0.8,
-        roles: [{ ceiling: 'ceiling' }, { table: 'table' }],
-        equipment: false,
+        name: "_Switch (cable map)",
+        type: 'switch',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'center', width: 720, depth: 300 },
+            equipment: false,
+            options: { roles: [{ ceiling: 'ceiling' }, { table: 'table' }] },
+            render: {
+                order: { group: 'floorObjects' },
+                properties: {
+                    renderer: 'image',
+                    images: { top: 'switch-top.png', menu: 'switch-top.png' },
+                    opacity: 0.8,
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', objectType: 'switch' },
     },
     {
-        name: "Switch Catalyst 9200CX series**",  /* only created on export from VRC to Workspace Designer, then on re-import */
         id: "switchC9200CX",
         key: "UH",
-        topImage: 'switch-top.png',
-        frontImage: 'switch-top.png',
-        width: 720,
-        depth: 300,
-        opacity: 0.8,
-        roles: [{ ceiling: 'ceiling' }, { table: 'table' }],
-        defaultVert: 2910,
-        equipment: false,
+        name: "Switch Catalyst 9200CX series**",
+        type: 'switch',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'center', width: 720, depth: 300 },
+            placement: { defaultElevationMm: 2910 },
+            equipment: false,
+            options: { roles: [{ ceiling: 'ceiling' }, { table: 'table' }] },
+            render: {
+                order: { group: 'floorObjects' },
+                properties: {
+                    renderer: 'image',
+                    images: { top: 'switch-top.png', menu: 'switch-top.png' },
+                    opacity: 0.8,
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', model: 'Catalyst 9200CX Series', objectType: 'switch' },
     },
     {
-        name: "Switch Catalyst 1200 series**",  /* only created on export from VRC to Workspace Designer, then on re-import */
         id: "switchC1200",
         key: "UI",
-        topImage: 'switch-top.png',
-        frontImage: 'switch-top.png',
-        width: 720,
-        depth: 300,
-        opacity: 0.8,
-        roles: [{ ceiling: 'ceiling' }, { table: 'table' }],
-        defaultVert: 2910,
-        equipment: false,
+        name: "Switch Catalyst 1200 series**",
+        type: 'switch',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'center', width: 720, depth: 300 },
+            placement: { defaultElevationMm: 2910 },
+            equipment: false,
+            options: { roles: [{ ceiling: 'ceiling' }, { table: 'table' }] },
+            render: {
+                order: { group: 'floorObjects' },
+                properties: {
+                    renderer: 'image',
+                    images: { top: 'switch-top.png', menu: 'switch-top.png' },
+                    opacity: 0.8,
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', model: 'Catalyst 1200 Series', objectType: 'switch' },
     },
 ]);

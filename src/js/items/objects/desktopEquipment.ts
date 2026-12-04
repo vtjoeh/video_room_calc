@@ -1,42 +1,63 @@
-window.VRC.items.registerType('desktopEquipment', 'microphones', [
+window.VRC.items.registerItems('microphones', [
     {
-        name: "Laptop",
         id: "laptop",
         key: "MG",
-        topImage: 'laptop-top.png',
-        frontImage: 'laptop-menu.png',
-        width: 340,
-        depth: 260,
-        height: 164,
-        defaultVert: 720,
-        roles: [{ firstMonitor: 'First Monitor' }, { secondMonitor: 'Second Monitor' }],
-        equipment: { order: 10 },
+        name: "Laptop",
+        type: 'desktopEquipment',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'center', width: 340, depth: 260, height: 164 },
+            placement: { defaultElevationMm: 720 },
+            equipment: { order: 10 },
+            options: { roles: [{ firstMonitor: 'First Monitor' }, { secondMonitor: 'Second Monitor' }] },
+            render: {
+                order: { group: 'upperEquipment' },
+                properties: {
+                    renderer: 'image',
+                    images: { top: 'laptop-top.png', menu: 'laptop-menu.png' },
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', objectType: 'laptop', role: 'laptop', yOffset: 0.12 },
     },
     {
-        name: "Keyboard",
         id: "keyboard",
         key: "MV",
-        topImage: 'keyboard-top.png',
-        frontImage: 'keyboard-menu.png',
-        width: 360,
-        depth: 130,
-        height: 13,
-        defaultVert: 720,
-        equipment: { order: 30 },
+        name: "Keyboard",
+        type: 'desktopEquipment',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'center', width: 360, depth: 130, height: 13 },
+            placement: { defaultElevationMm: 720 },
+            equipment: { order: 30 },
+            render: {
+                order: { group: 'upperEquipment' },
+                properties: {
+                    renderer: 'image',
+                    images: { top: 'keyboard-top.png', menu: 'keyboard-menu.png' },
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', objectType: 'keyboard' },
     },
 ]);
 
-window.VRC.items.registerType('desktopEquipment', 'chairs', [
+window.VRC.items.registerItems('chairs', [
     {
-        name: "Mouse",
         id: "mouse",
         key: "UC",
-        topImage: 'mouse-top.png',
-        frontImage: 'mouse-menu.png',
-        width: 45,
-        depth: 85,
-        height: 33,
-        defaultVert: 730,
-        equipment: { order: 40 },
+        name: "Mouse",
+        type: 'desktopEquipment',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'center', width: 45, depth: 85, height: 33 },
+            placement: { defaultElevationMm: 730 },
+            equipment: { order: 40 },
+            render: {
+                order: { group: 'floorObjects' },
+                properties: {
+                    renderer: 'image',
+                    images: { top: 'mouse-top.png', menu: 'mouse-menu.png' },
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', objectType: 'mouse' },
     },
 ]);

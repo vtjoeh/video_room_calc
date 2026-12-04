@@ -5,24 +5,38 @@ const vm = require('node:vm');
 
 const window = { VRC: { items: {} } };
 const context = vm.createContext({ window });
-vm.runInContext(readFileSync(join(__dirname, '..', 'dist/build/js/items/catalog.js'), 'utf8'), context);
+for (const file of ['catalog.js', 'renderOrderGroups.js']) {
+    vm.runInContext(readFileSync(join(__dirname, '..', 'dist/build/js/items', file), 'utf8'), context);
+}
 
-window.VRC.items.registerType('chair', 'chairs', [
-    { id: 'chair-b', key: 'SB', name: 'B' },
-    { id: 'chair-a', key: 'SA', name: 'A' },
-    { id: 'chair-c', key: 'SC', name: 'C' },
+function definition(id, key, name, type, fields = {}) {
+    return {
+        id, key, name, type,
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'center' },
+            render: { order: { group: 'floorObjectsBack' }, properties: { renderer: 'image' } },
+            ...fields,
+        },
+        workspaceDesigner: { kind: 'none' },
+    };
+}
+
+window.VRC.items.registerItems('chairs', [
+    definition('chair-b', 'SB', 'B', 'chair'),
+    definition('chair-a', 'SA', 'A', 'chair'),
+    definition('chair-c', 'SC', 'C', 'chair'),
 ]);
-window.VRC.items.registerType('videoDevice', 'videoDevices', [
-    { id: 'codec', key: 'VD', name: 'Codec', cameraParent: 'camera', ownValue: 'kept' },
+window.VRC.items.registerItems('videoDevices', [
+    { ...definition('codec', 'VD', 'Codec', 'videoDevice', { coverage: { teleHorizontalFOV: 40 } }), inherits: { camera: 'camera' } },
 ]);
-window.VRC.items.registerType('camera', 'cameras', [
-    { id: 'camera', key: 'CA', name: 'Camera', inheritedValue: 'from camera', equipment: { order: 1 } },
+window.VRC.items.registerItems('cameras', [
+    definition('camera', 'CA', 'Camera', 'camera', { coverage: { wideHorizontalFOV: 80, teleHorizontalFOV: 50 }, equipment: { order: 1 } }),
 ]);
 
 const catalog = window.VRC.items.createCatalog(0.3);
 assert.deepEqual(Array.from(catalog.categories.chairs, item => item.id), ['chair-a', 'chair-c', 'chair-b']);
-assert.equal(catalog.byId.codec.inheritedValue, 'from camera');
-assert.equal(catalog.byId.codec.ownValue, 'kept');
+assert.equal(catalog.byId.codec.wideHorizontalFOV, 80);
+assert.equal(catalog.byId.codec.teleHorizontalFOV, 40);
 assert.equal('equipment' in catalog.byId.codec, false);
 assert.equal(catalog.byId.camera.cameraOnly, true);
 assert.equal(catalog.byId.codec.parentGroup, 'videoDevices');

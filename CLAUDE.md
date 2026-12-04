@@ -1122,36 +1122,12 @@ behaviour is purely a WD-layer concern. URL encoding,
 `.vrc.json` import/export, undo/redo, copy/paste, layers, groups, and
 custom items are all unaffected and require no special handling.
 
-The Ceiling Fan authors its parts in `src/js/items/objects/ceilingFixtures.ts`.
-The catalog translates that recipe to the existing export interface.
-The mechanism is opt-in per device via two fields in
-`workspaceKey[deviceid]`:
-
-```javascript
-workspaceKey.genericSecurityCamera = {
-    parentItem: true,
-    childItemParts: [
-        {
-            data_deviceid: 'cylinder',
-            x: 0.0025, y: 0.0025,
-            width: 0.12, height: 0.12,
-            rotation: 0,
-            data_tilt: 0, data_slant: 0,
-            data_zPosition: 0.05,
-            data_vHeight: 0.05,
-        },
-        {
-            data_deviceid: 'sphere',
-            x: 0.0125, y: 0.0125,
-            width: 0.1, height: 0.1,
-            rotation: 0,
-            data_zPosition: 0,
-            data_vHeight: 0.1,
-            data_fill: '#595959',
-        },
-    ],
-};
-```
+The Ceiling Fan, Generic Security Camera, and Room 55 define their
+assemblies next to their VRC settings under `src/js/items/objects/`.
+The `workspaceDesigner` section uses `kind: 'assembled'` and
+`composition.components` with measurements in meters, relative to
+the parent's local top left. The catalog derives `parentItem` and
+`childItemParts` for the current exporter.
 
 Each entry in `childItemParts` is a flat VRC item template in
 **meters**, with `x` / `y` as the offset from the parent's upper-left
@@ -1298,41 +1274,11 @@ directly).
 
 ### Authoring helper (test-mode-only)
 
-Composing a new `childItemParts` block by hand is tedious — the
-quickest path is to draft the layout as a CustomItem on the canvas,
-save it to the Library, then convert. The Edit Custom Item dialog
-(`#dialogCustomItemEdit`, opened via the ellipsis on a Quick Add
-tile) carries a hidden orange button **"Copy as parentItem
-template"** that copies a paste-ready snippet to the clipboard:
-
-```javascript
-workspaceKey.<idDerivedFromName> = {
-    parentItem: true,
-    childItemParts: [
-        { data_deviceid: 'cylinder', x: ..., y: ..., width: ..., height: ..., rotation: ..., data_zPosition: ..., data_vHeight: ... },
-        ...
-    ],
-};
-```
-
-Visibility is gated on `localStorage.getItem('test') === 'true'` —
-the same test-mode flag set by appending `?test` to the URL (see the
-`urlParams.has('test')` branch in the boot IIFE). The button is
-rewired on every dialog open so the captured `baseId` always tracks
-the clicked tile.
-
-The conversion itself is essentially a field whitelist + JSON
-pretty-print: the IDB library record's `customItemParts` array
-already stores parts in **meters**, in the **CustomItem-local frame**
-with **UL=0,0 origin** and **rotation normalized to (-180°, 180°]**
-— exactly the convention `pushParentItemChildren()` expects. The
-helper drops runtime-only fields the customItem exporter carries
-(`data_diagonalInches`, `data_fovHidden`, `data_audioHidden`, etc.)
-that parentItem children never use, slugifies the customItem name
-into a JS-identifier device id, and writes the snippet via
-`navigator.clipboard.writeText`. On clipboard failure (rare; permission
-policy / non-secure context) the snippet is `console.info`-logged
-and an `alertDialog` points the user there.
+Draft the assembly as a Custom Item on the canvas and save it to the
+Library. The Edit Custom Item dialog offers **Copy as parentItem template**
+in test mode, enabled with `?test`. Paste the copied `workspaceDesigner`
+section into the Design object definition. It includes dimensions,
+local offsets, angles and supported component settings.
 
 Two numeric normalizations run before serialization:
 
@@ -1375,7 +1321,7 @@ Two numeric normalizations run before serialization:
   existing surfaces; children only exist in WD JSON exports.
 - **Per-instance child overrides**: v1 children are pure templates.
   If the user wants a cone instead of a cylinder for the housing,
-  they edit the workspaceKey definition (or add a sibling device id
+  they edit the catalog assembly (or add a sibling device id
   with a different template).
 - **`data_color` propagation from parent to child**: out of scope; if
   a child needs a tunable color, parent-side overrides can be added
@@ -1385,7 +1331,7 @@ Two numeric normalizations run before serialization:
 
 | Concern | Location |
 |---------|----------|
-| `workspaceKey` definition (new schema fields) | `parentItem: true` + `childItemParts: [...]` in `src/js/items/workspaceKey.ts` |
+| Catalog assembly | `workspaceDesigner.composition` in the Design object definition. The catalog derives the exporter fields. |
 | Export — pre-pass | `exportRoomObjToWorkspace()` in `src/js/io/workspaceDesignerRoomExport.ts`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
 | Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) use `workspaceObjDisplayPush()`, which adapts `VRC.io.workspaceDesignerExport.encodeDisplayItem()` to emit the WD object; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
 | Export — parent metadata builder | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder pattern; emits meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields (`data_tilt`, `data_slant`, `data_vHeight`, `data_fill`, `data_opacity`, `data_color`, `data_role`, `data_mount`, `data_hiddenInDesigner`, `data_labelField`) when present |

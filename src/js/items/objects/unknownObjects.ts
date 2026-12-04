@@ -1,28 +1,47 @@
-window.VRC.items.registerType('unknownObject', 'tables', [
+window.VRC.items.registerItems('tables', [
     {
-        name: 'Unknown Resizeable Workspace* Designer Object*',
         id: 'tblUnknownObj',
         key: 'WI',
-        frontImage: 'tblUnknownObj-menu.png',
-        family: 'resizeItem',
-        stroke: 'purple',
-        strokeWidth: 3,
-        dash: [4, 4],
-        resizeable: ['width', 'depth', 'vheight'],
-        equipment: { order: 60, legacyOnly: true },
+        name: 'Unknown Resizeable Workspace* Designer Object*',
+        type: 'unknownObject',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: { order: 60, legacyOnly: true },
+            render: {
+                order: { group: 'structureBack' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'tblUnknownObj-menu.png' },
+                    family: 'resizeItem',
+                    stroke: 'purple',
+                    strokeWidth: 3,
+                    dash: [4, 4],
+                    resize: ['width', 'depth', 'vheight'],
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'passthrough' },
     },
 ]);
 
-window.VRC.items.registerType('unknownObject', 'chairs', [
+window.VRC.items.registerItems('chairs', [
     {
-        name: "Unknown Workspace Designer* Object*",  /* only created on export from VRC to Workspace Designer, then on re-import */
         id: "unknownObj",
         key: "SP",
-        topImage: 'unknownObj-top.png',
-        frontImage: 'unknownObj-menu.png',
-        width: 350,
-        depth: 350,
-        opacity: 0.6,
-        equipment: { order: 50, legacyOnly: true },
+        name: "Unknown Workspace Designer* Object*",
+        type: 'unknownObject',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'center', width: 350, depth: 350 },
+            equipment: { order: 50, legacyOnly: true },
+            render: {
+                order: { group: 'floorObjects' },
+                properties: {
+                    renderer: 'image',
+                    images: { top: 'unknownObj-top.png', menu: 'unknownObj-menu.png' },
+                    opacity: 0.6,
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'passthrough' },
     },
 ]);

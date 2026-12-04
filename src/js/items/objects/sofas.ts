@@ -1,11 +1,22 @@
-window.VRC.items.registerType('sofa', 'tables', [
+window.VRC.items.registerItems('tables', [
     {
-        name: 'Couch',
         id: 'couch',
         key: 'WH',
-        frontImage: 'couch-menu.png',
-        family: 'resizeItem',
-        resizeable: ['depth'],
-        equipment: { order: 90 },
+        name: 'Couch',
+        type: 'sofa',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: { order: 90 },
+            render: {
+                order: { group: 'structureFront' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'couch-menu.png' },
+                    family: 'resizeItem',
+                    resize: ['depth'],
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', objectType: 'couch', xOffset: -0.05 },
     },
 ]);

@@ -25,8 +25,8 @@ re-scale the mm→meter output to feet for parity with `item.x/y`.
 
 Test-mode helper (gated on `localStorage.test === 'true'`, set by the `?test`
 query param). Converts a CustomItem library record into a
-`workspaceKey.<id> = { parentItem: true, childItemParts: [...] }` snippet on the
-clipboard for paste into `src/js/items/workspaceKey.ts`.
+`workspaceDesigner: { kind: 'assembled', composition: { ... } }` snippet
+on the clipboard for paste into a Design object definition.
 
 The IDB library record's `customItemParts` already hold parts in the canonical
 Parent-Item child frame (METERS, parent-local UL=0,0 origin, normalized

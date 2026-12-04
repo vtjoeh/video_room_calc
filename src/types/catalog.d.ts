@@ -6,47 +6,137 @@ type CatalogRenderGroup = CatalogCategory | 'cameras';
 
 type ItemRenderOrder = number | { group: keyof typeof itemRenderOrderGroups };
 
-interface CatalogItemDefinition {
+interface CatalogItemIdentity {
     id: string;
-    key: string;
     name: string;
     type: string;
+}
+
+interface CatalogItemDefinition extends CatalogItemIdentity {
+    key: string;
+    pickerOnly?: never;
+    retired?: boolean;
+    inherits?: { camera?: string; codec?: string };
     videoRoomCalculator: {
         geometry: {
             unit: 'mm';
-            width: number;
-            depth: number;
+            width?: number;
+            depth?: number;
             height?: number;
-            anchor: 'center';
+            diagonalInches?: number;
+            aspect?: string;
+            anchor: 'center' | 'topLeft';
         };
-        placement?: { defaultElevationMm?: number; defaultLayerId?: string };
+        placement?: {
+            defaultElevationMm?: number;
+            defaultHeightMm?: number;
+            defaultLayerId?: string;
+            defaultLean?: number;
+            defaultTilt?: number;
+        };
         equipment?: false | EquipmentPlacement;
+        newItem?: boolean;
+        coverage?: CatalogCoverage;
+        options?: {
+            colors?: CatalogDefinition['colors'];
+            mounts?: CatalogDefinition['mounts'];
+            roles?: CatalogDefinition['roles'];
+            rolesDialog?: string;
+        };
         render: {
             order: ItemRenderOrder;
             properties: {
-                renderer: 'image';
-                images: { top: string; menu: string };
+                renderer: 'image' | 'procedural';
+                images?: { top?: string; menu?: string };
+                family?: string;
                 opacity?: number;
+                data_opacity?: number;
+                fill?: string;
+                stroke?: string;
+                strokeWidth?: number | { unit: 'room'; value: number };
+                dash?: number[];
+                resize?: string[];
+                configurableColor?: boolean;
+                wdOpacity?: boolean;
+                lineTypeOption?: boolean;
+                defaultFontSize?: number;
+                defaultLineWidth?: number;
+                defaultPointerSize?: number;
             };
         };
     };
-    workspaceDesigner: { kind: 'native'; objectType: string } | {
-        kind: 'assembled';
-        composition: {
-            unit: 'm';
-            origin: 'parentTopLeft';
-            components: CatalogAssemblyComponent[];
-        };
+    workspaceDesigner: CatalogWorkspaceDesigner;
+}
+
+interface CatalogPickerDefinition extends CatalogItemIdentity {
+    pickerOnly: true;
+    key?: never;
+    videoRoomCalculator: {
+        images: { top?: string; menu: string };
+        equipment: EquipmentPlacement;
+        newItem?: boolean;
     };
 }
 
-type CatalogAssemblyComponent = {
-    offset: { x: number; y: number; elevation: number };
+type CatalogEntryDefinition = CatalogItemDefinition | CatalogPickerDefinition;
+
+interface CatalogCoverage extends Pick<CatalogDefinition, 'wideHorizontalFOV' | 'teleHorizontalFOV' | 'multiLensReach' | 'displayOffSetY'> {
+    cameraShadeOffSet?: number;
+    onePersonZoom?: number;
+    twoPersonZoom?: number;
+    onePersonDistance?: number;
+    twoPersonDistance?: number;
+    teleFullWidth?: boolean;
+    extended_reach?: CatalogCoverage;
+    presentertrack?: CatalogCoverage;
+    presentertrack2?: CatalogCoverage;
+    micDeg?: number;
+    micRadius?: number;
+    speakerDeg?: number;
+    speakerRadius?: number;
+    innerSpeakerRadius?: number;
+    speakerMount?: string;
+}
+
+type CatalogWorkspaceNative = Pick<WorkspaceDesignerKeyDefinition,
+    'model' | 'color' | 'mount' | 'size' | 'role' | 'xOffset' | 'yOffset' | 'scale' | 'aspect' | 'shareSettings'> & {
+    kind: 'native';
+    objectType: string;
+    idRegex?: string;
+    height?: number;
+    length?: number;
+    width?: number;
+    opacity?: string;
+    vertOffset?: number;
+};
+
+type CatalogWorkspaceDesigner =
+    | CatalogWorkspaceNative
+    | CatalogWorkspaceAssembly
+    | { kind: 'generated'; strategy: 'chairRow' | 'doubleDoor' | 'multiDisplay' | 'ceilingGrid' | 'customWindowWall' | 'roomPartWalls' }
+    | { kind: 'metadataOnly'; record: 'vrcTexts' | 'dimensionLines' }
+    | { kind: 'passthrough' | 'fallback' | 'none' };
+
+interface CatalogWorkspaceAssembly {
+    kind: 'assembled';
+    composition: {
+        unit: 'm';
+        origin: 'parentTopLeft';
+        components: CatalogAssemblyComponent[];
+    };
+}
+
+interface CatalogAssemblyComponent {
+    deviceId: string;
+    offset: { x: number; y: number; elevation?: number };
+    dimensions?: { width?: number; depth?: number; height?: number };
     rotationDegrees?: number;
-} & (
-    | { deviceId: 'box' | 'cylinder'; dimensions: { width: number; depth: number; height: number }; heightRule?: never }
-    | { deviceId: 'cylinderPole'; dimensions: { width: number; depth: number }; heightRule: 'toCeiling' }
-);
+    tiltDegrees?: number;
+    slantDegrees?: number;
+    heightRule?: 'toCeiling';
+    settings?: Partial<Pick<WorkspaceDesignerChildPart,
+        'data_fill' | 'data_opacity' | 'data_radius2' | 'data_labelField' | 'data_diagonalInches' | 'data_role' | 'data_color' | 'data_mount'>>;
+}
 
 interface CatalogDefinition {
     id: string;
@@ -99,17 +189,12 @@ interface CatalogKeySummary {
 }
 
 interface VrcCatalogApi {
-    registerItem(legacyGroup: 'chairs' | 'microphones', definition: CatalogItemDefinition): void;
-    getWorkspaceDesignerMapping(id: string): WorkspaceDesignerKeyDefinition;
+    registerItems(legacyGroup: CatalogRenderGroup, definitions: CatalogEntryDefinition[]): void;
+    getWorkspaceDesignerMappings(): ReadonlyMap<string, WorkspaceDesignerKeyDefinition>;
     displayMetrics?: Record<string, number>;
     replacementOptions?: (currentId: string, byId: Record<string, CatalogDefinition>) => string[];
     variantOptions?: (pickerId: string, byId: Record<string, CatalogDefinition>) => string[];
     equipmentSections?: (includeLegacy: boolean, byId: Record<string, CatalogDefinition>) => Array<{ container: string; ids: string[] }>;
-    registerType(
-        type: string,
-        renderGroup: CatalogRenderGroup,
-        definitions: CatalogDefinition[] | ((scale: number) => CatalogDefinition[]),
-    ): void;
     createCatalog(scale: number): {
         categories: Record<CatalogCategory, CatalogDefinition[]>;
         byId: Record<string, CatalogDefinition>;

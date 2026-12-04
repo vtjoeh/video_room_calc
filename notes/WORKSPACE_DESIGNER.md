@@ -52,24 +52,26 @@ The split view follows the effective VRC appearance. Its preview route sets
 place. The standalone tab opens with its own Workspace Designer preference.
 [Cisco Workspace Designer](https://designer.webex.com/)
 
-The app exports to Cisco's Workspace Designer using `workspaceKey`
-mappings in `src/js/items/workspaceKey.ts`. Each device type maps to
-a Workspace Designer object:
+Each Design object declares its Workspace Designer representation in
+its catalog definition. The catalog projects native and assembled
+definitions into the runtime `workspaceKey` table. For example, Room Bar
+defines a native mapping:
 
 ```javascript
-workspaceKey.roomBar = {
+workspaceDesigner: {
+  kind: 'native',
   objectType: 'videoDevice',
   model: 'Room Bar',
   color: 'light',
   mount: "wall",
   yOffset: 0.032
-};
+},
 ```
 
-The Chair and Ceiling Fan author their mappings in their object files.
-The catalog supplies those mappings to the existing table in their
-original import precedence positions. The Chair exports as one native
-object. The fan assembly retains its existing parent and child wire format.
+`src/js/items/workspaceKey.ts` adds format support entries and preserves
+the original import order because the first candidate wins on equal scores.
+Generated and metadata exports continue to use the specialized room
+export paths.
 
 **Coordinate System Differences:**
 
@@ -200,10 +202,11 @@ schema is unchanged — every emitted child is a normal `cylinder` /
 `sphere` / `box` / etc.; the only VRC-specific surface on each child
 is a vrc-namespaced back-reference.
 
-The mechanism is opt-in per device: `workspaceKey[deviceid]` declares
-`parentItem: true` and a `childItemParts: [...]` array of part
-templates (in VRC's native `roomObj.items` shape — meters, upper-left
-origin, width-as-X-extent). At export time a pre-pass pulls every
+An object opts in with `workspaceDesigner.kind: 'assembled'` and an
+ordered `composition.components` list in meters relative to the
+parent's local top left. The catalog adapts the recipe to
+`workspaceKey[deviceid].parentItem` and `childItemParts` for the existing
+exporter. At export time a pre-pass pulls every
 flagged item out of every parentGroup bucket and routes it through
 `pushParentItemChildren()` instead of the normal per-bucket push.
 
@@ -354,20 +357,16 @@ error dropped from ~1.0–1.5 m to ~0.02–0.10 m.
 The Edit Custom Item dialog (`#dialogCustomItemEdit`, opened via
 the Quick Add tile ellipsis) carries a hidden orange button **"Copy
 as parentItem template"** that copies a paste-ready
-`workspaceKey.<id> = { parentItem: true, childItemParts: [...] }`
+`workspaceDesigner: { kind: 'assembled', composition: { ... } }`
 snippet to the clipboard. Visibility is gated on
 `localStorage.getItem('test') === 'true'` (set by appending `?test`
 to the URL).
 
-The conversion is essentially a field whitelist + JSON pretty-print:
-the IDB library record's `customItemParts` array already stores
-parts in METERS, in the CustomItem-local frame with UL=0,0 origin
-and rotation normalized to (-180°, 180°] — exactly the convention
-`pushParentItemChildren()` expects. The helper drops runtime-only
-fields the customItem exporter carries (`data_diagonalInches`,
-`data_fovHidden`, `data_audioHidden`, …) that parentItem children
-never use, slugifies the customItem name into a JS-identifier device
-id, and writes via `navigator.clipboard.writeText`.
+The IDB library record's `customItemParts` array already stores parts
+in meters relative to the top left of the Custom Item. The helper
+converts placement and dimensions to catalog component fields, keeps
+supported settings such as display diagonal, removes selection and
+coverage state, and writes the snippet to the clipboard.
 
 Two numeric normalizations run first: (1) `data_zPosition` is rebased
 so the lowest part sits at 0 (the parent's own `data_zPosition` is
@@ -412,7 +411,7 @@ shading — orthogonal to the round-trip.
 | Concern | Location |
 |---------|----------|
 | Device registration (parent) | The item type file. For example, `genericSecurityCamera` is defined in `src/js/items/objects/cameras.ts` with its existing rendering group. |
-| `workspaceKey` mapping | `workspaceKey.<deviceid> = { parentItem: true, childItemParts: [...] }` in `src/js/items/workspaceKey.ts` |
+| Assembly mapping | `workspaceDesigner.composition` in the object definition. The catalog derives `parentItem` and `childItemParts` for the exporter. |
 | Export — pre-pass | `exportRoomObjToWorkspace()` in `src/js/io/workspaceDesignerRoomExport.ts`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket, invokes `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren()` for flagged items, collects metadata into `workspaceObj.data.vrc.parentItems` |
 | Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'` — `displaySngl_2`, `displayScreen_2`, `projector`, etc.) go through `workspaceObjDisplayPush()`, which sizes the panel from `data_diagonalInches` (defaulted to the device-def `diagonalInches` when the template omits it) and ignores width/height; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Both paths tag the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Display children carry `data_diagonalInches` / `data_role` / `data_color` / `data_mount` from the template (these are in the orange-button whitelist AND the `synth` field copy). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
 | Export — parent metadata | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder, meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields |

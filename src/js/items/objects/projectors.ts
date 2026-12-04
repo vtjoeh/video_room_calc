@@ -1,14 +1,21 @@
-window.VRC.items.registerType('projector', 'microphones', [
+window.VRC.items.registerItems('microphones', [
     {
-        name: "Ceiling Projector",
         id: "projector",
         key: "MW",
-        topImage: 'projector-top.png',
-        frontImage: 'projector-menu.png',
-        width: 580,
-        depth: 680,
-        height: 200,
-        defaultVert: 2500,
-        equipment: { order: 70 },
+        name: "Ceiling Projector",
+        type: 'projector',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'center', width: 580, depth: 680, height: 200 },
+            placement: { defaultElevationMm: 2500 },
+            equipment: { order: 70 },
+            render: {
+                order: { group: 'upperEquipment' },
+                properties: {
+                    renderer: 'image',
+                    images: { top: 'projector-top.png', menu: 'projector-menu.png' },
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', objectType: 'projector' },
     },
 ]);

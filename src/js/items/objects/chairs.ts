@@ -1,87 +1,140 @@
-window.VRC.items.registerType('chair', 'tables', [
+window.VRC.items.registerItems('tables', [
     {
-        name: 'Row of Chairs',
         id: 'wallChairs',
         key: 'WF',
-        topImage: 'chair-top.png',
-        frontImage: 'wallChairs-menu.png',
-        family: 'resizeItem',
-        resizeable: ['depth'],
-        equipment: { order: 20 },
+        name: 'Row of Chairs',
+        type: 'chair',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: { order: 20 },
+            render: {
+                order: { group: 'structureFront' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { top: 'chair-top.png', menu: 'wallChairs-menu.png' },
+                    family: 'resizeItem',
+                    resize: ['depth'],
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'generated', strategy: 'chairRow' },
     },
     {
-        name: 'Row of Swivel Chairs',
         id: 'wallChairsSwivel',
         key: 'WO',
-        topImage: 'chairSwivel-top.png',
-        frontImage: 'chairsSwivelRow-menu.png',
-        family: 'resizeItem',
-        resizeable: ['depth'],
-        equipment: false,
+        name: 'Row of Swivel Chairs',
+        type: 'chair',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: false,
+            render: {
+                order: { group: 'structureFront' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { top: 'chairSwivel-top.png', menu: 'chairsSwivelRow-menu.png' },
+                    family: 'resizeItem',
+                    resize: ['depth'],
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'generated', strategy: 'chairRow' },
     },
     {
-        name: 'Row of Stool Chairs',
         id: 'wallChairsStool',
         key: 'WP',
-        topImage: 'chairHigh-top.png',
-        frontImage: 'chairsStoolRow-menu.png',
-        family: 'resizeItem',
-        resizeable: ['depth'],
-        equipment: false,
+        name: 'Row of Stool Chairs',
+        type: 'chair',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: false,
+            render: {
+                order: { group: 'structureFront' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { top: 'chairHigh-top.png', menu: 'chairsStoolRow-menu.png' },
+                    family: 'resizeItem',
+                    resize: ['depth'],
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'generated', strategy: 'chairRow' },
     },
 ]);
 
-window.VRC.items.registerItem('chairs', {
-    id: 'chair',
-    key: 'SA',
-    name: 'Chair',
-    type: 'chair',
-    videoRoomCalculator: {
-        geometry: { unit: 'mm', width: 640, depth: 640, anchor: 'center' },
-        equipment: { order: 10 },
-        render: {
-            order: { group: 'floorObjectsBack' },
-            properties: {
-                renderer: 'image',
-                images: { top: 'chair-top.png', menu: 'chair-front.png' },
-                opacity: 0.7,
+window.VRC.items.registerItems('chairs', [
+    {
+        id: 'chair',
+        key: 'SA',
+        name: 'Chair',
+        type: 'chair',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', width: 640, depth: 640, anchor: 'center' },
+            equipment: { order: 10 },
+            render: {
+                order: { group: 'floorObjectsBack' },
+                properties: {
+                    renderer: 'image',
+                    images: { top: 'chair-top.png', menu: 'chair-front.png' },
+                    opacity: 0.7,
+                },
             },
         },
+        workspaceDesigner: { kind: 'native', objectType: 'chair' },
     },
-    workspaceDesigner: { kind: 'native', objectType: 'chair' },
-});
-
-window.VRC.items.registerType('chair', 'chairs', [
     {
-        name: "Pouf (round stool)",
         id: 'pouf',
         key: 'SJ',
-        width: 440,
-        depth: 440,
-        frontImage: 'tblPodium-menu.png',
-        topImage: 'pouf-top.png',
-        equipment: { order: 30 },
+        name: "Pouf (round stool)",
+        type: 'chair',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'center', width: 440, depth: 440 },
+            equipment: { order: 30 },
+            render: {
+                order: { group: 'floorObjectsBack' },
+                properties: {
+                    renderer: 'image',
+                    images: { top: 'pouf-top.png', menu: 'tblPodium-menu.png' },
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', objectType: 'pouf' },
     },
     {
-        name: "Swivel Chair",
         id: "chairSwivel",
         key: "SX",
-        topImage: 'chairSwivel-top.png',
-        frontImage: 'chairSwivel-top.png',
-        width: 640,
-        depth: 640,
-        opacity: 0.7,
-        equipment: false,
+        name: "Swivel Chair",
+        type: 'chair',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'center', width: 640, depth: 640 },
+            equipment: false,
+            render: {
+                order: { group: 'floorObjectsBack' },
+                properties: {
+                    renderer: 'image',
+                    images: { top: 'chairSwivel-top.png', menu: 'chairSwivel-top.png' },
+                    opacity: 0.7,
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', model: 'swivel', objectType: 'chair' },
     },
     {
-        name: "Stool Chair",
         id: "chairHigh",
         key: "UD",
-        topImage: 'chairHigh-top.png',
-        frontImage: 'chairHigh-top.png',
-        width: 640,
-        depth: 640,
-        opacity: 0.7,
-        equipment: false,
+        name: "Stool Chair",
+        type: 'chair',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'center', width: 640, depth: 640 },
+            equipment: false,
+            render: {
+                order: { group: 'floorObjectsBack' },
+                properties: {
+                    renderer: 'image',
+                    images: { top: 'chairHigh-top.png', menu: 'chairHigh-top.png' },
+                    opacity: 0.7,
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', model: 'high', objectType: 'chair' },
     },
 ]);

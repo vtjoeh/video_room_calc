@@ -1,80 +1,167 @@
-window.VRC.items.registerType('wall', 'tables', [
+window.VRC.items.registerItems('tables', [
     {
-        name: 'Wall Standard (10 cm / 3.9")',
         id: 'wallStd',
         key: 'WA',
-        frontImage: 'wallStd-front.png',
-        family: 'wallBox',
-        resizeable: ['depth', 'vheight'],
-        configurableColor: true,
-        wdOpacity: true,
-        equipment: { order: 20 },
+        name: 'Wall Standard (10 cm / 3.9")',
+        type: 'wall',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: { order: 20 },
+            render: {
+                order: { group: 'structureBack' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'wallStd-front.png' },
+                    family: 'wallBox',
+                    resize: ['depth', 'vheight'],
+                    configurableColor: true,
+                    wdOpacity: true,
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', objectType: 'wall' },
     },
     {
-        name: 'Glass Wall',
         id: 'wallGlass',
         key: 'WB',
-        frontImage: 'wallGlass-front.png',
-        family: 'wallBox',
-        resizeable: ['depth', 'vheight'],
-        equipment: { order: 30 },
+        name: 'Glass Wall',
+        type: 'wall',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: { order: 30 },
+            render: {
+                order: { group: 'structureBack' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'wallGlass-front.png' },
+                    family: 'wallBox',
+                    resize: ['depth', 'vheight'],
+                },
+            },
+        },
+        workspaceDesigner: {
+            kind: 'native',
+            length: 0.03,
+            model: 'glass',
+            objectType: 'wall',
+            opacity: '0.3',
+        },
     },
     {
-        /* Ceiling-hung wall (door header): stored base z, height derived (ceiling - z). Not in the Equipment menu. */
-        name: '_Door Header Wall',
+        /* Header height is derived from the ceiling and stored base elevation. */
         id: 'wallStdHeader',
         key: 'WV',
-        frontImage: 'wallStd-front.png',
-        family: 'wallBox',
-        resizeable: ['depth'],
-        configurableColor: true,
-        wdOpacity: true,
-        equipment: false,
+        name: '_Door Header Wall',
+        type: 'wall',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: false,
+            render: {
+                order: { group: 'structureBack' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'wallStd-front.png' },
+                    family: 'wallBox',
+                    resize: ['depth'],
+                    configurableColor: true,
+                    wdOpacity: true,
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', idRegex: '^wallStdHeader~', objectType: 'wall' },
     },
     {
-        /* Ceiling-hung glass wall (door header): stored base z, height derived (ceiling - z). Not in the Equipment menu. */
-        name: '_Door Header Glass',
+        /* Header height is derived from the ceiling and stored base elevation. */
         id: 'wallGlassHeader',
         key: 'WW',
-        frontImage: 'wallGlass-front.png',
-        family: 'wallBox',
-        resizeable: ['depth'],
-        equipment: false,
+        name: '_Door Header Glass',
+        type: 'wall',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: false,
+            render: {
+                order: { group: 'structureBack' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'wallGlass-front.png' },
+                    family: 'wallBox',
+                    resize: ['depth'],
+                },
+            },
+        },
+        workspaceDesigner: {
+            kind: 'native',
+            idRegex: '^wallGlassHeader~',
+            length: 0.03,
+            model: 'glass',
+            objectType: 'wall',
+            opacity: '0.3',
+        },
     },
     {
-        /* Wall with an editable list of windows/door frames (data_customWindows). Solid segments,
-         * window glass, and open frames are all DERIVED from the sorted array at render/export time.
-         * See CLAUDE.md "Custom Window Wall". */
-        name: 'Custom Window Wall',
+        /* The exporter generates wall pieces around the placed openings. */
         id: 'wallCustomWindow',
         key: 'WY',
-        frontImage: 'wallStd-front.png',
-        family: 'wallBox',
-        resizeable: ['depth', 'vheight'],
-        configurableColor: true,
-        wdOpacity: true,
-        equipment: { order: 50 },
+        name: 'Custom Window Wall',
+        type: 'wall',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: { order: 50 },
+            render: {
+                order: { group: 'structureBack' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'wallStd-front.png' },
+                    family: 'wallBox',
+                    resize: ['depth', 'vheight'],
+                    configurableColor: true,
+                    wdOpacity: true,
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'generated', strategy: 'customWindowWall' },
     },
     {
-        name: 'Wall with Windows',
         id: 'wallWindow',
         key: 'WE',
-        frontImage: 'wallWindow-front.png',
-        topImage: 'wallWindow-top.png',
-        family: 'wallBox',
-        resizeable: ['depth', 'vheight'],
-        equipment: { order: 40 },
+        name: 'Wall with Windows',
+        type: 'wall',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: { order: 40 },
+            render: {
+                order: { group: 'structureBack' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { top: 'wallWindow-top.png', menu: 'wallWindow-front.png' },
+                    family: 'wallBox',
+                    resize: ['depth', 'vheight'],
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'native', model: 'window', objectType: 'wall' },
     },
 ]);
 
-window.VRC.items.registerType('wall', 'boxes', [
+window.VRC.items.registerItems('boxes', [
     {
-        name: 'Wall Builder - Multiple walls',
         id: 'wallBuilder',
         key: 'ZX',
-        frontImage: 'wallBuilder-menu.png',
-        strokeWidth: 1,
-        resizeable: [],
-        equipment: { order: 10 },
+        name: 'Wall Builder - Multiple walls',
+        type: 'wall',
+        videoRoomCalculator: {
+            geometry: { unit: 'mm', anchor: 'topLeft' },
+            equipment: { order: 10 },
+            render: {
+                order: { group: 'layoutShapes' },
+                properties: {
+                    renderer: 'procedural',
+                    images: { menu: 'wallBuilder-menu.png' },
+                    strokeWidth: 1,
+                    resize: [],
+                },
+            },
+        },
+        workspaceDesigner: { kind: 'none' },
     },
 ]);
