@@ -15551,8 +15551,10 @@ function copyToCanvasClipBoard(nodes) {
 }
 
 /* allow copying items between tabs / windows of the same browsers */
-window.addEventListener("storage", () => {
-    canvasClipBoard = JSON.parse(localStorage.getItem('copyItemsObj'));
+window.addEventListener("storage", (event) => {
+    /* Every other key fires this too (the theme, a setting). A null key means storage was cleared. */
+    if (event.key !== null && event.key !== 'copyItemsObj') return;
+    loadLastCopyItem();
 });
 
 /* when the ctrl+C / cmd+C shortcut is used */
@@ -15570,10 +15572,14 @@ loadLastCopyItem();
 
 /* when copying items between tabs/windows, allows for a newly opened tab/window to have a copy of the Canvas Clipboard */
 function loadLastCopyItem() {
-    let newCanvasClipBoard = JSON.parse(localStorage.getItem('copyItemsObj'));
-    if (newCanvasClipBoard) {
-        canvasClipBoard = newCanvasClipBoard;
+    let newCanvasClipBoard = null;
+    try {
+        newCanvasClipBoard = JSON.parse(localStorage.getItem('copyItemsObj'));
+    } catch (e) {
+        newCanvasClipBoard = null;
     }
+    /* Never null: the right click menu and paste both read it as an object. */
+    canvasClipBoard = newCanvasClipBoard || {};
 }
 
 
