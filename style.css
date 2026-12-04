@@ -3424,9 +3424,15 @@ hr.rightClickHorizontalLine {
   box-shadow: var(--vrc-shadow-2);
   text-align: left;
   padding: 0;
-  margin-top: -20px;
+  /* The button above carries a 20px bottom margin. This leaves 4px between it and the menu. */
+  margin-top: -16px;
   border-radius: 0.25rem;
   border: 1px solid var(--mds-color-theme-outline-secondary-normal);
+}
+
+/* Room under the button for its menu, which the dialog would otherwise clip and scroll. */
+#modalWorkspace form {
+  padding-bottom: 28px;
 }
 
 
