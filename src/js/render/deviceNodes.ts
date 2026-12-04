@@ -111,7 +111,7 @@ function insertShapeItem(deviceId: string, attrs: Record<string, unknown>, uuid 
     let pixelY = scale * Number(attrs.y) + pyOffset - activeRoomY * scale;
 
     let insertDevice = allDeviceTypes[deviceId];
-    if (!insertDevice) return;
+    if (!insertDevice?.renderer) return;
     let width: number, height: number;
     let abbrUnit = 'm';  /* abbreviated unit - will be m for meters, f for feet. Inserted in the shape rendering. */
 
@@ -121,13 +121,11 @@ function insertShapeItem(deviceId: string, attrs: Record<string, unknown>, uuid 
 
 
     const groupName = insertDevice.parentGroup;
-    if (!groupName) return;
-
     if (!uuid) uuid = crypto.randomUUID();
     reserveCanvasItemPosition(uuid);
 
-    if (isTopLeftAnchoredGroup(groupName)) {
-        insertTable(insertDevice, groupName, attrs, uuid, selectTrNode);
+    if (insertDevice.renderer === 'procedural') {
+        insertTable(insertDevice, attrs, uuid, selectTrNode);
         return;
     }
 
@@ -221,8 +219,9 @@ function insertShapeItem(deviceId: string, attrs: Record<string, unknown>, uuid 
 
     }
 
-    /* convert to upper left pixel position before conversion */
-    let cornerXY = findUpperLeftXY({ x: pixelX, y: pixelY, rotation: rotation, width: width, height: height });
+    const cornerXY = insertDevice.anchor === 'topLeft'
+        ? { x: pixelX, y: pixelY }
+        : findUpperLeftXY({ x: pixelX, y: pixelY, rotation, width, height });
 
     function updateNodeAttributes(node: KonvaDrawNode) {
         node.x(cornerXY.x);

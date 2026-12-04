@@ -31,6 +31,7 @@
         copyDefined(item, {
             key, retired: definition.retired, cameraParent: definition.inherits?.camera, codecParent: definition.inherits?.codec,
             width: geometry.width, depth: geometry.depth, height: geometry.height,
+            anchor: geometry.anchor, renderer,
             diagonalInches: geometry.diagonalInches, aspect: geometry.aspect,
             defaultVert: placement?.defaultElevationMm, default_vHeight: placement?.defaultHeightMm,
             defaultLayerId: placement?.defaultLayerId, defaultLean: placement?.defaultLean, defaultTilt: placement?.defaultTilt,

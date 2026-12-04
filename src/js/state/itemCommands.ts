@@ -1223,7 +1223,7 @@ function refreshCopyDelBtnState() {
 
 function isResizableParentGroup(node: KonvaDrawNode | null | undefined) {
     const category = node && getCanvasItemCategory(node);
-    return !!category && isTopLeftAnchoredGroup(category);
+    return !!category && isResizableItemGroup(category);
 }
 
 /* change the anchors / handles depending on the selected node. Tables are resizable. Walls are resizable in 2 directions */

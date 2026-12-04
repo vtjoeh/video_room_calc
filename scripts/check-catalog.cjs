@@ -24,7 +24,10 @@ function definition(id, key, name, type, fields = {}) {
 window.VRC.items.registerItems('chairs', [
     definition('chair-b', 'SB', 'B', 'chair'),
     definition('chair-a', 'SA', 'A', 'chair'),
-    definition('chair-c', 'SC', 'C', 'chair'),
+    definition('chair-c', 'SC', 'C', 'chair', {
+        geometry: { unit: 'mm', anchor: 'topLeft' },
+        render: { order: 600, properties: { renderer: 'procedural' } },
+    }),
 ]);
 window.VRC.items.registerItems('videoDevices', [
     { ...definition('codec', 'VD', 'Codec', 'videoDevice', { coverage: { teleHorizontalFOV: 40 } }), inherits: { camera: 'camera' } },
@@ -40,6 +43,10 @@ assert.equal(catalog.byId.codec.teleHorizontalFOV, 40);
 assert.equal('equipment' in catalog.byId.codec, false);
 assert.equal(catalog.byId.camera.cameraOnly, true);
 assert.equal(catalog.byId.codec.parentGroup, 'videoDevices');
+assert.equal(catalog.byId['chair-a'].anchor, 'center');
+assert.equal(catalog.byId['chair-a'].renderer, 'image');
+assert.equal(catalog.byId['chair-c'].anchor, 'topLeft');
+assert.equal(catalog.byId['chair-c'].renderer, 'procedural');
 assert.equal(catalog.byKey.SA.data_deviceid, 'chair-a');
 assert.equal(window.VRC.items.imageUrl('chair-top.png'), './js/items/images/chair-top.png');
 

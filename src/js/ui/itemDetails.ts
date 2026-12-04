@@ -368,7 +368,7 @@ function updateFormatDetails(eventOrShapeId: string | { target: KonvaDrawNode },
         document.getElementById('itemLabeldiv')!.textContent = 'Item Label:'
     }
 
-    if (isTopLeftAnchoredGroup(parentGroup)) {
+    if (isResizableItemGroup(parentGroup)) {
         document.querySelector<HTMLInputElement>('#itemWidth')!.disabled = false;
         document.querySelector<HTMLInputElement>('#itemLength')!.disabled = false;
     } else {
@@ -520,17 +520,7 @@ function updateFormatDetails(eventOrShapeId: string | { target: KonvaDrawNode },
         return;
     }
     const itemDeviceId = item.data_deviceid;
-    let x: number, y: number;
-
-    if (isTopLeftAnchoredGroup(parentGroup)) {
-        x = shape.x();
-        y = shape.y();
-
-    } else {
-        let xy = getNodeCenter(shape);
-        x = xy.x;
-        y = xy.y;
-    }
+    const { x, y } = getNodeItemAnchor(shape, allDeviceTypes[deviceId]?.anchor);
 
     if (testOffset) {
         document.getElementById('itemOffsetDiv')!.style.display = '';
@@ -659,7 +649,7 @@ function updateFormatDetails(eventOrShapeId: string | { target: KonvaDrawNode },
     }
 
     /* ceilingGrid excluded: Z alone is the grid plane height (a stored data_vHeight would silently raise the plane by z + vHeight on WD export). */
-    if ((deviceId.startsWith('wall') || deviceId.startsWith('column') || isTopLeftAnchoredGroup(parentGroup)) && deviceId !== 'ceilingGrid') {
+    if ((deviceId.startsWith('wall') || deviceId.startsWith('column') || isResizableItemGroup(parentGroup)) && deviceId !== 'ceilingGrid') {
         document.getElementById('itemVheightDiv')!.style.display = '';
     } else {
         document.getElementById('itemVheightDiv')!.style.display = 'none';

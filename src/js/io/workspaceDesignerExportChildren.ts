@@ -122,16 +122,13 @@ interface WorkspaceDesignerExportChildContext {
     }
 
     function pushParentItemChildren(parent: WorkspaceDesignerExportItem, wsKey: WorkspaceDesignerKeyDefinition & { childItemParts: WorkspaceDesignerChildPart[] }, context: WorkspaceDesignerExportChildContext) {
-        /* UL-vs-center anchor keys off the device CLASS (parentGroup), never off instance width/height (reload backfills them and would flip the anchor). See CLAUDE.md "Parent anchor heuristic". */
-        const dev: CatalogDefinition | undefined = context.deviceTypes?.[parent.data_deviceid];
-        const pg = dev?.parentGroup;
-        const parentIsUL = (pg === 'tables' || pg === 'stageFloors'
-            || pg === 'boxes' || pg === 'rooms');
+        const dev = context.deviceTypes?.[parent.data_deviceid];
+        const parentIsUL = dev?.anchor === 'topLeft';
         const hasW = (parent.width != null && String(parent.width) !== '');
         const hasH = (parent.height != null && String(parent.height) !== '');
         const parentEffW = hasW ? Number(parent.width) : ((dev?.width || 0) / 1000);
         const parentEffH = hasH ? Number(parent.height) : ((dev?.depth || 0) / 1000);
-        /* Pivot + anchor-offset model: the anchor offset is part of the LOCAL vector and must rotate with it, or rotated parents misplace every child. See CLAUDE.md "Parent anchor heuristic". */
+        /* Rotate the anchor offset with the local child offset to keep the assembly aligned. */
         const pivotX = Number(parent.x) || 0;
         const pivotY = Number(parent.y) || 0;
         const anchorOffX = parentIsUL ? 0 : -parentEffW / 2;

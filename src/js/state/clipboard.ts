@@ -240,22 +240,11 @@ function copyToCanvasClipBoard(nodes: KonvaDrawNode[] = tr.nodes()): void {
         }
 
         const rotation = Number(attrs.rotation || 0);
-        let center: GeometryPoint = { x: node.x(), y: node.y() };
-
-        /* Read the class off the device definition rather than the node's current parent, which is only
-         * ever standing in for it. */
-        const anchorGroup = allDeviceTypes[deviceId]?.parentGroup;
-
-        if (isTopLeftAnchoredGroup(anchorGroup ?? '')) {
-            center.x = node.x();
-            center.y = node.y();
-        } else {
-            center = getNodeCenter(node);
-        }
+        const position = getNodeItemAnchor(node, allDeviceTypes[deviceId]?.anchor);
 
         const newAttr: ClipboardPlacedItemAttributes = {
-            x: (center.x - pxOffset) / scale,
-            y: (center.y - pyOffset) / scale,
+            x: (position.x - pxOffset) / scale,
+            y: (position.y - pyOffset) / scale,
             width: copyNumber(attrs.width) / scale,
             height: copyNumber(attrs.height) / scale,
             rotation,

@@ -69,7 +69,7 @@ shared editor state and calls feature registration functions in startup order.
 | --- | --- |
 | [`src/js/items/objects/`](../src/js/items/objects/) | Strictly checked design definitions, compiled to `dist/build/js/items/objects/` in the same script order. See `js/items/README.md`. |
 | [`js/items/images/`](../js/items/images/) | Shared design object artwork. |
-| [`src/js/items/catalog.ts`](../src/js/items/catalog.ts) | Register object and picker definitions, project their settings to the current editor and Workspace Designer interfaces, and build ID and URL lookups. Compiles to `dist/build/js/items/catalog.js`. Shared catalog types live in `src/types/catalog.d.ts`. |
+| [`src/js/items/catalog.ts`](../src/js/items/catalog.ts) | Register object and picker definitions, project authored anchor, renderer, order, and other settings to the editor and Workspace Designer interfaces, and build ID and URL lookups. Compiles to `dist/build/js/items/catalog.js`. Shared catalog types live in `src/types/catalog.d.ts`. |
 | [`src/js/items/renderOrderGroups.ts`](../src/js/items/renderOrderGroups.ts) | Declare named canvas render order values for Design objects. |
 | [`scripts/check-item-keys.mts`](../scripts/check-item-keys.mts) | Validate URL key and ID uniqueness across shipped definitions and refresh the documentation key map in update mode. |
 | [`src/js/items/equipmentMenu.ts`](../src/js/items/equipmentMenu.ts) | Map catalog types to sidebar sections, applying placement and legacy visibility. Compiles to `dist/build/js/items/equipmentMenu.js`. |

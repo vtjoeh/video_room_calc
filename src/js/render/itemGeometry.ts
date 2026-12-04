@@ -83,36 +83,20 @@ function findFourCorners(item: PlacedItemRecord): GeometryPoint[] {
 
         }
     }
-    else if ('width' in item) {
-        const positioned = positionedItem(item);
-        if (!positioned) return shapeCorners;
-        width = positioned.width;
-        height = positioned.height;
-
-        shapeCorners[0] = { x: positioned.x, y: positioned.y };
-        shapeCorners[1] = findNewTransformationCoordinate(positioned, -width, 0);
-        shapeCorners[2] = findNewTransformationCoordinate(positioned, -width, -height);
-        shapeCorners[3] = findNewTransformationCoordinate(positioned, 0, -height);
-
-    } else {
+    else {
         const definition = item.data_deviceid ? allDeviceTypes[item.data_deviceid] : undefined;
-        if (!definition || typeof definition.width !== 'number' || typeof definition.depth !== 'number') return shapeCorners;
-        width = definition.width / 1000;
-        height = definition.depth / 1000;
-
-        if (roomObj.unit === 'feet') {
-            width = width * 3.28084;
-            height = height * 3.28084;
-        }
-
+        const mmToRoomUnits = roomObj.unit === 'feet' ? 3.28084 / 1000 : 1 / 1000;
+        width = Number(item.width ?? (definition?.width ?? NaN) * mmToRoomUnits);
+        height = Number(item.height ?? (definition?.depth ?? NaN) * mmToRoomUnits);
         const positioned = positionedItem({ ...item, width, height });
         if (!positioned) return shapeCorners;
 
-        shapeCorners[0] = findNewTransformationCoordinate(positioned, width / 2, height / 2);
-        shapeCorners[1] = findNewTransformationCoordinate(positioned, -width / 2, height / 2);
-        shapeCorners[2] = findNewTransformationCoordinate(positioned, - width / 2, - height / 2);
-        shapeCorners[3] = findNewTransformationCoordinate(positioned, width / 2, - height / 2);
-
+        const anchor = definition?.anchor ?? ('width' in item ? 'topLeft' : 'center');
+        const corner = anchor === 'topLeft' ? positioned : { ...positioned, ...findUpperLeftXY(positioned) };
+        shapeCorners[0] = { x: corner.x, y: corner.y };
+        shapeCorners[1] = findNewTransformationCoordinate(corner, -width, 0);
+        shapeCorners[2] = findNewTransformationCoordinate(corner, -width, -height);
+        shapeCorners[3] = findNewTransformationCoordinate(corner, 0, -height);
     }
 
     return shapeCorners;
@@ -286,6 +270,10 @@ function findNewTransformationCoordinate(item: Pick<PositionedItem, 'x' | 'y' | 
             (deltaY) * Math.cos(Math.PI / 180 * item.rotation) -
             (deltaX) * Math.sin(Math.PI / 180 * item.rotation)
     };
+}
+
+function getNodeItemAnchor(node: KonvaDrawNode, anchor: CatalogDefinition['anchor']): GeometryPoint {
+    return anchor === 'topLeft' ? { x: node.x(), y: node.y() } : getNodeCenter(node);
 }
 
 /* Get center of a shape from upper left x, upper right y cooridnate. A shape comes from Canvas / Konva.js */

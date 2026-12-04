@@ -1,4 +1,4 @@
-function isTopLeftAnchoredGroup(group: string): boolean {
+function isResizableItemGroup(group: string): boolean {
     return group === 'tables' || group === 'stageFloors' || group === 'boxes' || group === 'rooms';
 }
 

@@ -7,8 +7,8 @@ const context = vm.createContext({});
 vm.runInContext(readFileSync(join(__dirname, '..', 'dist/build/js/items/itemKinds.js'), 'utf8'), context);
 
 for (const [name, input, expected] of [
-    ['isTopLeftAnchoredGroup', 'tables', true],
-    ['isTopLeftAnchoredGroup', 'chairs', false],
+    ['isResizableItemGroup', 'tables', true],
+    ['isResizableItemGroup', 'chairs', false],
     ['isTextItem', 'vrcText', true],
     ['isRoomPart', 'polyRoom', true],
     ['isCeilingHungItem', 'wallGlassHeader', true],

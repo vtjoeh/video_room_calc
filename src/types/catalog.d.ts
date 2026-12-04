@@ -145,6 +145,8 @@ interface CatalogDefinition {
     width?: number;
     depth?: number;
     height?: number;
+    anchor?: CatalogItemDefinition['videoRoomCalculator']['geometry']['anchor'];
+    renderer?: CatalogItemDefinition['videoRoomCalculator']['render']['properties']['renderer'];
     renderOrder?: number;
     resizeable?: string[];
     topImage?: string;

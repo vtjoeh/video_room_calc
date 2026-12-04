@@ -492,9 +492,7 @@ function updateRoomObjFromTrNode(): void {
         /* Group/customItem rects live in state.groups/customItems, not items. */
         if (node.data_deviceid === 'group' || node.data_deviceid === 'customItem') return;
 
-        let x: number;
-        let y: number;
-        let attrs = node.attrs;
+        const attrs = node.attrs;
         if (!('rotation' in attrs)) {
             node.rotation(0);
         }
@@ -502,21 +500,12 @@ function updateRoomObjFromTrNode(): void {
         const rotation = Number(attrs.rotation ?? node.rotation());
         const deviceId = node.data_deviceid;
         if (!deviceId) return;
-        const parentGroup = allDeviceTypes[deviceId]?.parentGroup;
-
-        if (!parentGroup) {
-            console.error('parentGroup not found for node:', attrs);
+        const definition = allDeviceTypes[deviceId];
+        if (!definition?.anchor) {
+            console.error('Item anchor not found for node:', attrs);
             return;
         }
-
-        if (isTopLeftAnchoredGroup(parentGroup)) {
-            x = attrs.x;
-            y = attrs.y;
-        } else {
-            let center = getNodeCenter(node);
-            x = center.x;
-            y = center.y;
-        }
+        const { x, y } = getNodeItemAnchor(node, definition.anchor);
 
         /* Round to URL encoder precision — avoids trNodes-only dedup false positives. */
         const itemAttr: CanvasSyncItem = {
@@ -556,7 +545,7 @@ function updateRoomObjFromTrNode(): void {
             itemAttr.data_vHeight = node.data_vHeight;
         }
 
-        if (isTopLeftAnchoredGroup(parentGroup)) {
+        if (definition.renderer === 'procedural') {
             /* Match URL encoder rounding. wdText/vrcText are Konva.Labels with auto-computed size (attrs.width undefined), so read node.width()/height() for the rendered bounds. */
             if (isTextItem(node.data_deviceid || '')) {
                 itemAttr.width = round((node.width() || 0) / scale);

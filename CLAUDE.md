@@ -1209,39 +1209,16 @@ applied to the parent flows to every WD primitive:
 - `data_groupId`, else `data_customItemId` → emitted as `groupId`
 - `data_hiddenInDesigner` → emitted as `hidden: true`
 
-### Parent anchor heuristic — UL vs. visual-center
+### Parent anchor
 
-`childItemParts` coordinates are documented as offsets from the
-parent's **upper-left** corner in the parent's local (un-rotated)
-frame. That convention works directly for **UL-anchored device
-classes** — `parentGroup` of `tables` / `stageFloors` / `boxes` /
-`rooms` — whose stored `(item.x, item.y)` is the upper-left corner.
-**Center-anchored device classes** — `videoDevices` / `microphones` /
-`chairs` / `displays` (including `genericSecurityCamera` and `room55`)
-— are different: the canvas renders them with `offsetX = w/2` /
-`offsetY = h/2` so the user's `(item.x, item.y)` is the **visual
-centre** of the icon, not its upper-left.
-
-> **The UL-vs-center decision keys off the device CLASS
-> (`parentGroup`), NOT off whether the instance carries `width` /
-> `height`.** This is the exact convention `partAnchorIsUL()` uses in
-> `partAnchorIsUL()` in `src/js/render/customItemThumbnail.ts`. An earlier cut keyed it off
-> `parent.width != null`, which broke on reload: a center-anchored
-> parent (e.g. `room55`, a `videoDevice`) has **no** `width` / `height`
-> when freshly inserted but **gains** them after any canvas round-trip
-> (page reload, undo/redo — `drawRoom()` → `canvasToJson()` reads the
-> Konva node's width/height back into `roomObj.items`). The instance
-> check therefore flipped the anchor from center to UL on the next
-> export, shifting every child by ~half the extent (the "refresh
-> breaks alignment" bug). The class-based check is reload-stable.
-
-`pushParentItemChildren()` resolves both cases with a **pivot +
-anchor-offset** model evaluated at the top of the function:
-
-| Device class (`parentGroup`) | Effective extent | Pivot (rotation centre) | Anchor offset (local frame) |
-|------------------------------|------------------|-------------------------|------------------------------|
-| UL-anchored (`tables` / `stageFloors` / `boxes` / `rooms`) | the explicit `parent.width` / `parent.height` | `(parent.x, parent.y)` — the stored UL, which is also the rotation pivot | `(0, 0)` |
-| Center-anchored (everything else: `videoDevices` / `microphones` / `chairs` / `displays`) | `parent.width` / `parent.height` if present, else `(allDeviceTypes[deviceid].width / 1000, allDeviceTypes[deviceid].depth / 1000)` (mm → m; `roomObj2` is already meters by this point because `convertToMeters()` ran on the clone before the bucket dispatch) | `(parent.x, parent.y)` — the stored centre, which is the rotation pivot for centre-anchored items | `(−effW/2, −effH/2)` |
+Assembly offsets are measured from the parent’s local top-left corner.
+The catalog’s `videoRoomCalculator.geometry.anchor` specifies what the
+placed item’s `x` and `y` represent. A `topLeft` item uses those
+coordinates directly. A `center` item shifts the local origin by half
+its width and depth before rotation. The exporter uses the placed
+dimensions when present, then the catalog dimensions converted from
+millimeters to meters. A reload can backfill dimensions without
+changing the anchor.
 
 Per child the world position is then:
 
@@ -1333,7 +1310,7 @@ Two numeric normalizations run before serialization:
 |---------|----------|
 | Catalog assembly | `workspaceDesigner.composition` in the Design object definition. The catalog derives the exporter fields. |
 | Export — pre-pass | `exportRoomObjToWorkspace()` in `src/js/io/workspaceDesignerRoomExport.ts`, immediately after `const wdBuckets = VRC.state.roomItems.bucketItemsByParentGroup(roomObj2, allDeviceTypes)`. Walks every bucket; pulls flagged items out via `bucket.splice(i, 1)` BEFORE the per-bucket push runs |
-| Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) use `workspaceObjDisplayPush()`, which adapts `VRC.io.workspaceDesignerExport.encodeDisplayItem()` to emit the WD object; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top — see "Parent anchor heuristic" above |
+| Export — children dispatcher | `VRC.io.workspaceDesignerExportChildren.pushParentItemChildren(parent, wsKey, context)`. Builds a synthetic VRC item per template part, then dispatches by class: **display-class children** (`allDeviceTypes[childId].parentGroup === 'displays'`) use `workspaceObjDisplayPush()`, which adapts `VRC.io.workspaceDesignerExport.encodeDisplayItem()` to emit the WD object; **wall-class children** (cylinder / sphere / cone / box / wall / columnRect / floor / carpet / stageFloor) go through `workspaceObjWallPush()`. Tags the just-pushed `customObjects[]` entry with `vrcParent` / `vrcParentDeviceId` after the push (outside the push helper so it stays parentItem-agnostic). Resolves the parent's effective UL anchor at the top — see "Parent anchor" above |
 | Export — parent metadata builder | `VRC.io.workspaceDesignerExportChildren.buildParentItemExportRecord(item, context)`. Mirrors the `data.vrc.customItems[]` builder pattern; emits meters, VRC top-left, `layerName` for non-Default layer, optional pass-through fields (`data_tilt`, `data_slant`, `data_vHeight`, `data_fill`, `data_opacity`, `data_color`, `data_role`, `data_mount`, `data_hiddenInDesigner`, `data_labelField`) when present |
 | Import — drop children | `workspaceDesignerImport.convertDocument()` scoring loop, immediately inside `if (wdItem) { ... }` at the top: `if (wdItem.vrcParent) { delete wdItems[i]; continue; }`. Runs BEFORE every other scoring guard so children never produce a `cylinder` / `sphere` VRC item |
 | Import — restore parents | `workspaceDesignerImport.convertDocument()`, block immediately after the `data.vrc.dimensionLines` restore and BEFORE the `data.vrc.groups` / `data.vrc.customItems` restore (so the bundle-membership rebuild passes pick up the restored parent items). Resolves `layerName` via `workspaceDesignerImport.resolveImportLayerName()`, maps `group` → `data_groupId`, `customItem` → `data_customItemId` |

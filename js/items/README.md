@@ -27,8 +27,8 @@ placed item on top. Saved rooms preserve the placed item sequence.
 | --- | --- |
 | First argument to `registerItems` | Chooses the editor and export behavior via `parentGroup`. Follow a nearby item with the same behavior. |
 | `type` | Identifies the kind of object and its default Equipment section. |
-| `videoRoomCalculator.geometry` | Catalog dimensions in millimeters and the anchor used by the editor. |
-| `videoRoomCalculator.render` | Canvas artwork, shape options and paint order. Use a named group reference or a finite number. Higher numbers draw above lower numbers. |
+| `videoRoomCalculator.geometry` | Catalog dimensions in millimeters and the point stored as a placed item’s coordinates. The anchor also drives canvas positioning, bounds, and Workspace Designer assembly offsets. |
+| `videoRoomCalculator.render` | Canvas artwork, image or procedural rendering, shape options, and paint order. Use a named group reference or a finite number. Higher numbers draw above lower numbers. |
 | `videoRoomCalculator.equipment` | Optional sidebar placement, visibility and order. |
 | `workspaceDesigner` | Native mapping, fixed assembly, or a description of an existing generated, metadata, fallback or omitted export. |
 

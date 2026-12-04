@@ -49,15 +49,6 @@ function thumbnailErrorMessage(error: unknown): string {
             return Promise.resolve('');
         }
 
-        /* Per-part anchor: tables/stageFloors/boxes/rooms use UL; everything else uses CENTER (offsetX=w/2). */
-        function partAnchorIsUL(part: ThumbnailPart): boolean {
-            const deviceId = part.data_deviceid || '';
-            const dt = context.deviceTypes[deviceId];
-            if (!dt) return false;
-            const pg = dt.parentGroup;
-            return pg === 'tables' || pg === 'stageFloors' || pg === 'boxes' || pg === 'rooms';
-        }
-
         /* Off-DOM Konva stage; unique id per call avoids concurrent collisions. */
         const divContainerId = 'containerCustomItemMenuImageCreate-' + context.randomUUID();
         const existing = context.document.getElementById(divContainerId);
@@ -131,7 +122,7 @@ function thumbnailErrorMessage(error: unknown): string {
                     return;
                 }
 
-                const isUl = partAnchorIsUL(part);
+                const isUl = dt?.anchor === 'topLeft';
                 /* Style mapping replicates the canvas insertItem() branch per device-id so the thumbnail matches the canvas. */
                 const nodeAttrs: Record<string, unknown> = {
                     x: cx, y: cy,

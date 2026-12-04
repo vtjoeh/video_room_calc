@@ -1,6 +1,6 @@
 /* Procedural item rendering and shape specific resize behavior. */
 
-function insertTable(insertDevice: CatalogDefinition, groupName: string, attrs: Record<string, unknown>, uuid: string, selectTrNode: boolean) {
+function insertTable(insertDevice: CatalogDefinition, attrs: Record<string, unknown>, uuid: string, selectTrNode: boolean) {
 
     let renderedNode: KonvaDrawNode | undefined;
     let data_vHeight: unknown;
@@ -1149,6 +1149,11 @@ function insertTable(insertDevice: CatalogDefinition, groupName: string, attrs: 
 
     if (!renderedNode) return;
     const tblWallFlr = renderedNode;
+    if (insertDevice.anchor === 'center') {
+        tblWallFlr.position(findUpperLeftXY({
+            x: pixelX, y: pixelY, rotation, width: tblWallFlr.width(), height: tblWallFlr.height(),
+        }));
+    }
 
     if (isActiveRoomPart && (insertDevice.id === 'polyRoom' || insertDevice.id === 'boxRoomPart')) {
         tblWallFlr.hide();
