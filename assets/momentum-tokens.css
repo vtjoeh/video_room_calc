@@ -76,8 +76,10 @@
   --mds-font-size-heading-large: 2rem;
 }
 
+/* The last selector is the shipped Light theme, whose header bar is dark blue. */
 :root[data-theme="dark"],
-.vrc-scheme-dark {
+.vrc-scheme-dark,
+:root[data-theme="light"]:not(.vrc-lab) .ContainerHeader {
   color-scheme: dark;
 
   --mds-color-theme-text-primary-normal: #fffffff2;

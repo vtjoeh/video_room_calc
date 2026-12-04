@@ -3,6 +3,10 @@
 https://collabexperience.com
 
 
+**0.1.674**
+- Updated Dark/Light theme colors.
+- Bug fixes.
+
 **0.1.673**
 - Refreshed the interface with Cisco Momentum design tokens.
 - Added System, Light and Dark theme options, with improved theme controls and consistent appearance across the app and editors.

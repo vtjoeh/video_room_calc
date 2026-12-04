@@ -153,8 +153,11 @@ opens the Save dialog non-modally instead.
 
 With the lab on, a theme that has nothing saved yet starts from a default
 preset (`DEFAULT_PRESET` in `themeLab.js`: Soft grey, blue header for Light and
-Charcoal for Dark), and Reset this theme goes back to it. As shipped is still in
-the list for the shipped look. The Preset box names the preset the current
+Charcoal for Dark), and Reset this theme goes back to it. Those two are also the
+colours the app ships with, written out in `style.css` under the header rules,
+so change both places together. The lab puts `vrc-lab` on the page while it is
+on, which switches the shipped colours off, and Plain Momentum in the list is
+the untouched token look. The Preset box names the preset the current
 colours match exactly, or reads Custom. The address name is matched in any
 case, so `?themeLab` works too. None of this applies without the lab.
 

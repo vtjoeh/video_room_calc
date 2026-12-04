@@ -17,7 +17,8 @@
   --vrc-shadow-3: 0 6px 24px rgb(0 0 0 / 25%);
 
   /* One name per surface, so a surface can be tuned without moving the others. Each defaults to the token it
-     used before; js/themeLab.js overrides them while it is open. */
+     used before. The shipped colours are set just below the header rules, and js/themeLab.js overrides them
+     while it is open. */
   --vrc-page-bg: var(--mds-color-theme-background-solid-secondary-normal);
   --vrc-header-bg: var(--mds-color-theme-background-solid-primary-normal);
   --vrc-header-border: var(--mds-color-theme-outline-secondary-normal);
@@ -322,7 +323,8 @@ img {
 /* A header wearing the other scheme has to resolve its own surface from that scheme's tokens; the values
    inherited from :root were already resolved against the page's theme. */
 .ContainerHeader.vrc-scheme-light,
-.ContainerHeader.vrc-scheme-dark {
+.ContainerHeader.vrc-scheme-dark,
+:root[data-theme="light"]:not(.vrc-lab) .ContainerHeader {
   --vrc-header-bg: var(--mds-color-theme-background-solid-primary-normal);
   --vrc-header-border: var(--mds-color-theme-outline-secondary-normal);
   --vrc-button-bg: var(--mds-color-theme-button-primary-normal);
@@ -333,6 +335,54 @@ img {
   --vrc-picker-border: var(--mds-color-theme-outline-input-normal);
   --vrc-picker-menu-bg: var(--mds-color-theme-background-solid-primary-normal);
   --vrc-picker-selected-bg: var(--mds-color-theme-button-secondary-active-normal);
+}
+
+/* The shipped colours: Soft grey with a blue header for Light, Charcoal for Dark. Both started as theme lab
+   presets of the same names. The lab puts vrc-lab on the page while it is on, which switches these off so
+   it can start from the plain Momentum tokens. Keep the two in step when either changes. */
+:root[data-theme="light"]:not(.vrc-lab) {
+  --mds-color-theme-background-solid-primary-normal: #fafbfc;
+  --mds-color-theme-background-solid-secondary-normal: #eceef1;
+  --mds-color-theme-background-solid-tertiary-normal: #e2e5e9;
+  --vrc-button-bg: #0d3a6e;
+  --vrc-button-bg-hover: color-mix(in srgb, #0d3a6e 84%, transparent);
+  --vrc-button-bg-pressed: color-mix(in srgb, #0d3a6e 72%, transparent);
+  --vrc-button-text: #ffffff;
+  --vrc-dialog-bg: #ffffff;
+  --vrc-input-bg: #ffffff;
+  --vrc-canvas-surround: #f1f3f5;
+  --vrc-canvas-floor: #ffffff;
+}
+
+:root[data-theme="light"]:not(.vrc-lab) .ContainerHeader {
+  --vrc-header-bg: #0d3a6e;
+  --vrc-header-border: #08294f;
+  --vrc-button-bg: #ffffff;
+  --vrc-button-bg-hover: color-mix(in srgb, #ffffff 84%, transparent);
+  --vrc-button-bg-pressed: color-mix(in srgb, #ffffff 72%, transparent);
+  --vrc-button-text: #0d3a6e;
+  --vrc-picker-bg: transparent;
+  --vrc-picker-border: #ffffff59;
+  --vrc-picker-menu-bg: #124884;
+  --vrc-picker-selected-bg: #ffffff26;
+}
+
+:root[data-theme="dark"]:not(.vrc-lab) {
+  --mds-color-theme-background-solid-primary-normal: #161717;
+  --mds-color-theme-background-solid-secondary-normal: #1d1f22;
+  --mds-color-theme-background-solid-tertiary-normal: #33363a;
+  --vrc-button-bg: #dfe1e4;
+  --vrc-button-bg-hover: color-mix(in srgb, #dfe1e4 84%, transparent);
+  --vrc-button-bg-pressed: color-mix(in srgb, #dfe1e4 72%, transparent);
+  --vrc-button-text: #1d1f22;
+  --vrc-dialog-bg: #303337;
+  --vrc-canvas-surround: #3a3d42;
+  --vrc-canvas-floor: #e9eaec;
+}
+
+:root[data-theme="dark"]:not(.vrc-lab) .ContainerHeader {
+  --vrc-header-border: #3a3d42;
+  --vrc-picker-border: #ffffff40;
 }
 
 .beta {

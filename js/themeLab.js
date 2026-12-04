@@ -61,7 +61,7 @@
 
     const PRESETS = {
         light: {
-            'As shipped': preset({}),
+            'Plain Momentum': preset({}),
             'Soft grey': preset({ ...SOFT_GREY, button: '#30343a', buttonText: '#ffffff', pickerLine: '#00000040', pickerSelected: '#0000001a' }),
             'Warm paper': preset({
                 surface: '#f8f6f2', background: '#ece9e3', fill: '#e2ded6', dialog: '#fcfbf9', input: '#ffffff',
@@ -112,7 +112,7 @@
             }),
         },
         dark: {
-            'As shipped': preset({}),
+            'Plain Momentum': preset({}),
             'Charcoal': preset({
                 surface: '#161717', background: '#1d1f22', fill: '#33363a', dialog: '#303337',
                 headerLine: '#3a3d42', margin: '#3a3d42', floor: '#e9eaec',

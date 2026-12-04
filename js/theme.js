@@ -47,6 +47,8 @@ const THEME_STORAGE_KEY = 'vrcTheme';
         const inLabFolder = location.pathname.toLowerCase().split('/').includes('themelab');
         const labState = sessionStorage.getItem('vrcThemeLabOn');
         if (labState === '1' || (inLabFolder && labState !== '0')) {
+            /* Switches off the shipped colours in style.css, so the lab starts from the plain tokens. */
+            document.documentElement.classList.add('vrc-lab');
             const script = document.createElement('script');
             script.src = './js/themeLab.js';
             script.defer = true;
