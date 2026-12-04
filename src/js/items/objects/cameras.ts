@@ -88,6 +88,7 @@
         },
         {
             id: 'quadCam',
+            replacementGroup: "replacement2", replacementOrder: 3,
             key: 'CC',
             name: "Quad Camera",
             type: 'camera',
@@ -271,6 +272,7 @@
         },
         {
             id: 'ptzVision2',
+            replacementGroup: "replacement2", replacementOrder: 1,
             key: 'CH',
             name: "Room Vision PTZ Camera & Bracket ",
             type: 'camera',
@@ -312,6 +314,7 @@
         },
         {
             id: 'ptz4kMount2',
+            replacementGroup: "replacement2", replacementOrder: 2,
             key: 'CI',
             name: "PTZ 4K Camera & Bracket",
             type: 'camera',
@@ -375,6 +378,7 @@
     window.VRC.items.registerItems('microphones', [
         {
             id: "webcam4k",
+            replacementGroup: "replacement19", replacementOrder: 1,
             key: "MN",
             name: "Desk Camera 4K (webcam)",
             type: 'camera',
@@ -394,6 +398,7 @@
         },
         {
             id: "webcam1080p",
+            replacementGroup: "replacement19", replacementOrder: 2,
             key: "MY",
             name: "Desk Camera 1080p (webcam)",
             type: 'camera',

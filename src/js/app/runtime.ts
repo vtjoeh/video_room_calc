@@ -74,8 +74,6 @@ const convertToMeters = window.VRC.util.convertToMeters;
 
 const convertMetersFeet = window.VRC.util.convertMetersFeet;
 
-const dummyMenuKey = window.VRC.dummyMenuKey;
-
 const migrateLegacyCeilingKitMounts = window.VRC.migrations!.migrateLegacyCeilingKitMounts!;
 
 const workspaceDesignerImport = window.VRC.io.workspaceDesignerImport;

@@ -238,7 +238,6 @@ interface WorkspaceDesignerRoomMetadataApi {
 interface VrcNamespace {
     constants: VrcConstantsApi;
     items: VrcCatalogApi;
-    dummyMenuKey: Record<string, string[]>;
     insertMessages: InsertMessage[];
     workspaceKey: Record<string, WorkspaceDesignerKeyDefinition>;
     certifiedDisplays: CertifiedDisplayDefinition[];

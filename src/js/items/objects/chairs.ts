@@ -1,6 +1,7 @@
 window.VRC.items.registerItems('tables', [
     {
         id: 'wallChairs',
+        replacementGroup: "replacement20", replacementOrder: 1,
         key: 'WF',
         name: 'Row of Chairs',
         type: 'chair',
@@ -21,6 +22,7 @@ window.VRC.items.registerItems('tables', [
     },
     {
         id: 'wallChairsSwivel',
+        replacementGroup: "replacement20", replacementOrder: 2,
         key: 'WO',
         name: 'Row of Swivel Chairs',
         type: 'chair',
@@ -41,6 +43,7 @@ window.VRC.items.registerItems('tables', [
     },
     {
         id: 'wallChairsStool',
+        replacementGroup: "replacement20", replacementOrder: 3,
         key: 'WP',
         name: 'Row of Stool Chairs',
         type: 'chair',
@@ -64,6 +67,7 @@ window.VRC.items.registerItems('tables', [
 window.VRC.items.registerItems('chairs', [
     {
         id: 'chair',
+        replacementGroup: "replacement16", replacementOrder: 1,
         key: 'SA',
         name: 'Chair',
         type: 'chair',
@@ -101,6 +105,7 @@ window.VRC.items.registerItems('chairs', [
     },
     {
         id: "chairSwivel",
+        replacementGroup: "replacement16", replacementOrder: 2,
         key: "SX",
         name: "Swivel Chair",
         type: 'chair',
@@ -120,6 +125,7 @@ window.VRC.items.registerItems('chairs', [
     },
     {
         id: "chairHigh",
+        replacementGroup: "replacement16", replacementOrder: 3,
         key: "UD",
         name: "Stool Chair",
         type: 'chair',

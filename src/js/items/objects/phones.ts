@@ -26,6 +26,7 @@ window.VRC.items.registerItems('microphones', [
     },
     {
         id: "phone9841",
+        replacementGroup: "replacement14", replacementOrder: 1,
         key: "MI",
         name: "Phone 9841",
         type: 'phone',
@@ -53,6 +54,7 @@ window.VRC.items.registerItems('microphones', [
     },
     {
         id: "phone9851",
+        replacementGroup: "replacement14", replacementOrder: 2,
         key: "MJ",
         name: "Phone 9851",
         type: 'phone',
@@ -80,6 +82,7 @@ window.VRC.items.registerItems('microphones', [
     },
     {
         id: "phone9861",
+        replacementGroup: "replacement14", replacementOrder: 3,
         key: "MK",
         name: "Phone 9861",
         type: 'phone',
@@ -107,6 +110,7 @@ window.VRC.items.registerItems('microphones', [
     },
     {
         id: "phone9871",
+        replacementGroup: "replacement14", replacementOrder: 4,
         key: "ML",
         name: "Phone 9871",
         type: 'phone',

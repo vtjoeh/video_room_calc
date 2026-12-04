@@ -23,6 +23,7 @@ window.VRC.items.registerItems('microphones', [
 window.VRC.items.registerItems('chairs', [
     {
         id: "shareCableUsbc",
+        replacementGroup: "replacement18", replacementOrder: 1,
         key: "SU",
         name: "USB-C Cable",
         type: 'cable',
@@ -46,6 +47,7 @@ window.VRC.items.registerItems('chairs', [
     },
     {
         id: "shareCableHdmi",
+        replacementGroup: "replacement18", replacementOrder: 2,
         key: "SV",
         name: "HDMI Cable",
         type: 'cable',
@@ -69,6 +71,7 @@ window.VRC.items.registerItems('chairs', [
     },
     {
         id: "shareCableMulti",
+        replacementGroup: "replacement18", replacementOrder: 3,
         key: "SW",
         name: "Multi-Head Cable",
         type: 'cable',
@@ -92,6 +95,7 @@ window.VRC.items.registerItems('chairs', [
     },
     {
         id: "shareCableUsbcHdmi",
+        replacementGroup: "replacement18", replacementOrder: 4,
         key: "SY",
         name: "USB-C & HDMI",
         type: 'cable',
@@ -115,6 +119,7 @@ window.VRC.items.registerItems('chairs', [
     },
     {
         id: "shareCableUsbcMulti",
+        replacementGroup: "replacement18", replacementOrder: 5,
         key: "SZ",
         name: "USB-C & Multi-Head",
         type: 'cable',
@@ -138,6 +143,7 @@ window.VRC.items.registerItems('chairs', [
     },
     {
         id: "shareCableHdmiMulti",
+        replacementGroup: "replacement18", replacementOrder: 6,
         key: "UA",
         name: "HDMI & Multi-Head",
         type: 'cable',
@@ -161,6 +167,7 @@ window.VRC.items.registerItems('chairs', [
     },
     {
         id: "shareCableUsbcHdmiMulti",
+        replacementGroup: "replacement18", replacementOrder: 7,
         key: "UB",
         name: "HDMI & USB-C & Multi-Head",
         type: 'cable',

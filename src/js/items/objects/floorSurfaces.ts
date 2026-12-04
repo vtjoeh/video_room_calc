@@ -1,6 +1,7 @@
 window.VRC.items.registerItems('stageFloors', [
     {
         id: 'stageFloor',
+        replacementGroup: "replacement4", replacementOrder: 2,
         key: 'FA',
         name: 'Stage Floor (Box)',
         type: 'floorSurface',

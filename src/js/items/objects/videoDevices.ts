@@ -2,6 +2,7 @@
     const systems: CatalogItemDefinition[] = [
         {
             id: 'roomBar',
+            replacementGroup: "replacement1", replacementOrder: 1,
             key: 'AB',
             name: "Room Bar",
             type: 'videoDevice',
@@ -40,6 +41,7 @@
         },
         {
             id: 'roomBarPro',
+            replacementGroup: "replacement1", replacementOrder: 2,
             key: 'AC',
             name: "Room Bar Pro",
             type: 'videoDevice',
@@ -113,6 +115,7 @@
         },
         {
             id: 'roomKitEqQuadCam',
+            replacementGroup: "replacement1", replacementOrder: 3,
             key: 'AE',
             name: "Room Kit EQ: Quad Camera",
             type: 'videoDevice',
@@ -208,6 +211,7 @@
         },
         {
             id: 'roomKitProQuadCam',
+            replacementGroup: "replacement1", replacementOrder: 5,
             key: 'AI',
             name: "Room Kit Pro (G1): Quad Camera",
             type: 'videoDevice',
@@ -311,6 +315,7 @@
         },
         {
             id: 'brdPro55G2',
+            replacementGroup: "replacement10", replacementOrder: 4,
             key: 'AL',
             name: "Board Pro 55 G2: Wall Mount**",
             type: 'videoDevice',
@@ -347,6 +352,7 @@
         },
         {
             id: 'brdPro75G2',
+            replacementGroup: "replacement10", replacementOrder: 3,
             key: 'AM',
             name: "Board Pro 75 G2: Wall Mount**",
             type: 'videoDevice',
@@ -383,6 +389,7 @@
         },
         {
             id: 'webexDesk',
+            replacementGroup: "replacement15", replacementOrder: 3,
             key: 'AN',
             name: "Desk [RoomOS]",
             type: 'videoDevice',
@@ -426,6 +433,7 @@
         },
         {
             id: 'webexDeskPro',
+            replacementGroup: "replacement15", replacementOrder: 2,
             key: 'AO',
             name: "Desk Pro (G1)",
             type: 'videoDevice',
@@ -469,6 +477,7 @@
         },
         {
             id: 'webexDeskMini',
+            replacementGroup: "replacement15", replacementOrder: 4,
             key: 'AP',
             name: "Desk Mini [RoomOS]",
             type: 'videoDevice',
@@ -680,6 +689,7 @@
         },
         {
             id: 'roomKitEqxFS',
+            replacementGroup: "replacement12", replacementOrder: 1,
             key: 'AU',
             name: 'Room Kit EQX: Floor Stand**',
             type: 'videoDevice',
@@ -715,6 +725,7 @@
         },
         {
             id: 'brdPro55G2FS',
+            replacementGroup: "replacement11", replacementOrder: 10,
             key: 'AV',
             name: "Board Pro 55 G2: Floor Stand**",
             type: 'videoDevice',
@@ -751,6 +762,7 @@
         },
         {
             id: 'brdPro75G2FS',
+            replacementGroup: "replacement11", replacementOrder: 7,
             key: 'AW',
             name: "Board Pro 75 G2: Floor Stand**",
             type: 'videoDevice',
@@ -787,6 +799,7 @@
         },
         {
             id: 'roomKitEqxWS',
+            replacementGroup: "replacement12", replacementOrder: 2,
             key: 'AX',
             name: 'Room Kit EQX: Wall Stand**',
             type: 'videoDevice',
@@ -822,6 +835,7 @@
         },
         {
             id: 'brdPro75G2Wheel',
+            replacementGroup: "replacement11", replacementOrder: 9,
             key: 'AY',
             name: "Board Pro 75 G2: Wheel Stand**",
             type: 'videoDevice',
@@ -858,6 +872,7 @@
         },
         {
             id: 'brdPro55G2Wheel',
+            replacementGroup: "replacement11", replacementOrder: 12,
             key: 'AZ',
             name: "Board Pro 55 G2: Wheel Stand**",
             type: 'videoDevice',
@@ -894,6 +909,7 @@
         },
         {
             id: 'brdPro55G2WS',
+            replacementGroup: "replacement11", replacementOrder: 11,
             key: 'BA',
             name: "Board Pro 55 G2: Wall Stand**",
             type: 'videoDevice',
@@ -930,6 +946,7 @@
         },
         {
             id: 'brdPro75G2WS',
+            replacementGroup: "replacement11", replacementOrder: 8,
             key: 'BB',
             name: "Board Pro 75 G2: Wall Stand**",
             type: 'videoDevice',
@@ -1023,6 +1040,7 @@
         },
         {
             id: 'webexDeskProG2',
+            replacementGroup: "replacement15", replacementOrder: 1,
             key: 'BE',
             name: "Desk Pro G2",
             type: 'videoDevice',
@@ -1068,6 +1086,7 @@
         },
         {
             id: 'roomKitProG2QuadCam',
+            replacementGroup: "replacement1", replacementOrder: 4,
             key: 'BF',
             name: "Room Kit Pro G2: Quad Camera",
             type: 'videoDevice',
@@ -1095,6 +1114,7 @@
         },
         {
             id: 'brdPro55G3',
+            replacementGroup: "replacement10", replacementOrder: 2,
             key: 'BG',
             name: "Board Pro 55 G3: Wall Mount**",
             type: 'videoDevice',
@@ -1131,6 +1151,7 @@
         },
         {
             id: 'brdPro75G3',
+            replacementGroup: "replacement10", replacementOrder: 1,
             key: 'BH',
             name: "Board Pro 75 G3: Wall Mount**",
             type: 'videoDevice',
@@ -1167,6 +1188,7 @@
         },
         {
             id: 'brdPro75G3Wheel',
+            replacementGroup: "replacement11", replacementOrder: 3,
             key: 'BI',
             name: "Board Pro 75 G3: Wheel Stand**",
             type: 'videoDevice',
@@ -1203,6 +1225,7 @@
         },
         {
             id: 'brdPro55G3Wheel',
+            replacementGroup: "replacement11", replacementOrder: 6,
             key: 'BJ',
             name: "Board Pro 55 G3: Wheel Stand**",
             type: 'videoDevice',
@@ -1239,6 +1262,7 @@
         },
         {
             id: 'brdPro55G3WS',
+            replacementGroup: "replacement11", replacementOrder: 5,
             key: 'BK',
             name: "Board Pro 55 G3: Wall Stand**",
             type: 'videoDevice',
@@ -1275,6 +1299,7 @@
         },
         {
             id: 'brdPro75G3WS',
+            replacementGroup: "replacement11", replacementOrder: 2,
             key: 'BL',
             name: "Board Pro 75 G3: Wall Stand**",
             type: 'videoDevice',
@@ -1311,6 +1336,7 @@
         },
         {
             id: 'brdPro55G3FS',
+            replacementGroup: "replacement11", replacementOrder: 4,
             key: 'BM',
             name: "Board Pro 55 G3: Floor Stand**",
             type: 'videoDevice',
@@ -1347,6 +1373,7 @@
         },
         {
             id: 'brdPro75G3FS',
+            replacementGroup: "replacement11", replacementOrder: 1,
             key: 'BN',
             name: "Board Pro 75 G3: Floor Stand**",
             type: 'videoDevice',
@@ -1404,6 +1431,7 @@
     window.VRC.items.registerItems('microphones', [
         {
             id: 'dummyMenuBoardPro75G3',
+            choices: ["brdPro75G3","brdPro75G3FS","brdPro75G3Wheel","brdPro75G3WS"],
             name: 'Board Pro 75 G3',
             type: 'videoDevice',
             pickerOnly: true,
@@ -1415,6 +1443,7 @@
         },
         {
             id: 'dummyMenuBoardPro55G3',
+            choices: ["brdPro55G3","brdPro55G3FS","brdPro55G3Wheel","brdPro55G3WS"],
             name: 'Board Pro 55 G3',
             type: 'videoDevice',
             pickerOnly: true,
@@ -1426,6 +1455,7 @@
         },
         {
             id: 'dummyMenuBoardPro75G2',
+            choices: ["brdPro75G2","brdPro75G2FS","brdPro75G2Wheel","brdPro75G2WS"],
             name: 'Board Pro 75 G2',
             type: 'videoDevice',
             pickerOnly: true,
@@ -1436,6 +1466,7 @@
         },
         {
             id: 'dummyMenuBoardPro55G2',
+            choices: ["brdPro55G2","brdPro55G2FS","brdPro55G2Wheel","brdPro55G2WS"],
             name: 'Board Pro 55 G2',
             type: 'videoDevice',
             pickerOnly: true,
@@ -1446,6 +1477,7 @@
         },
         {
             id: 'dummyMenuRoomKitEQX',
+            choices: ["roomKitEqx","roomKitEqxFS","roomKitEqxWS"],
             name: 'Room Kit EQX',
             type: 'videoDevice',
             pickerOnly: true,

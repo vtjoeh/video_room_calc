@@ -1,84 +1,31 @@
 # Design objects
 
-The [object catalog](../../src/js/items/objects/) contains one TypeScript definition file per type. Start
-with [tables.ts](../../src/js/items/objects/tables.ts) for a table,
-[microphones.ts](../../src/js/items/objects/microphones.ts) for a microphone,
-[cameras.ts](../../src/js/items/objects/cameras.ts) for a camera, or
-[ceilingFixtures.ts](../../src/js/items/objects/ceilingFixtures.ts) for a ceiling fixture.
-A placed item refers to a catalog definition by `data_deviceid`.
+The definitions in [`src/js/items/objects/`](../../src/js/items/objects/) are the source of truth for design object identity and declarative settings. Files are grouped by domain, and a file may register definitions in more than one editor render group. A placed item refers to a definition by `data_deviceid`.
 
-Catalog registration and lookup, Equipment rules, and replacement choices
-live in this folder alongside `objects/` and `images/`.
+The catalog projects definitions into the editor and Workspace Designer interfaces. Shared modules own algorithms. Keep item facts such as dimensions, artwork, placement, Equipment visibility, URL key, Workspace Designer mapping, picker choices, and replacement membership in the item definition.
 
-Each Design object has one definition containing `videoRoomCalculator`
-and `workspaceDesigner` settings. For example, the Chair maps to one
-native Workspace Designer object, while the Ceiling Fan describes four
-parts in meters and remains one placed item in VRC. A picker entry
-describes only its Equipment tile.
+## Add an item
 
-The catalog projects the authored settings into the existing editor
-and export interfaces. The [render order registry](../../src/js/items/renderOrderGroups.ts)
-contains the named positions used in object definitions. For matching
-orders, later placed items normally draw on top. The `structureBack`,
-`floorObjectsBack`, and `videoEquipmentBack` bands keep the earlier
-placed item on top. Saved rooms preserve the placed item sequence.
+1. Add one definition to the existing domain file, or add a new `src/js/items/objects/*.ts` file when it improves discovery. Set a unique permanent `id`, unused two letter uppercase URL `key`, display `name`, and existing `type`. Use `pickerOnly: true` only for a tile that opens a choice instead of placing an item.
+2. Declare geometry in millimeters, rendering and artwork, Equipment placement, capabilities, and Workspace Designer mapping on that definition. Reuse an existing type, renderer, and mapping whenever they express the item behavior.
+3. Add picker choices as `choices` on the picker definition. Put an item's `replacementGroup` and `replacementOrder` on its definition when it can replace related items. Retired entries are filtered from new choices.
+4. Add artwork under `js/items/images/` and reference its filenames from the definition. The definition checker verifies that referenced files exist.
+5. Run `npm run items:keys:update` to refresh the URL key map. The item script loader and service worker precache are generated from the files in `objects/` during every build.
 
-| Setting | What it controls |
-| --- | --- |
-| First argument to `registerItems` | Chooses the editor and export behavior via `parentGroup`. Follow a nearby item with the same behavior. |
-| `type` | Identifies the kind of object and its default Equipment section. |
-| `videoRoomCalculator.geometry` | Catalog dimensions in millimeters and the point stored as a placed item’s coordinates. The anchor also drives canvas positioning, bounds, and Workspace Designer assembly offsets. |
-| `videoRoomCalculator.render` | Canvas artwork, image or procedural rendering, shape options, and paint order. Use a named group reference or a finite number. Higher numbers draw above lower numbers. |
-| `videoRoomCalculator.equipment` | Optional sidebar placement, visibility and order. |
-| `workspaceDesigner` | Native mapping, fixed assembly, or a description of an existing generated, metadata, fallback or omitted export. |
+For a standard item that uses existing behavior, editing one definition is sufficient, plus adding its artwork when needed. Equipment sections already associated with the item's `type` need no separate edit. To use an existing section for a new type, declare `equipment.section` on the definition. Adding a genuinely new sidebar section still requires its UI container and section behavior.
 
-## URL key registry
+## Retire an item compatibly
 
-Placeable definitions have a unique two letter uppercase URL key. Retired
-definitions retain their keys for saved links. Explicit `pickerOnly` entries
-open a choice of objects and omit the URL key.
-The [generated key map](../../notes/ITEM_KEY_MAP.md) lists assigned keys and
-their source files. Run `npm run items:keys:update` after a catalog edit,
-or `npm run items:keys:check` for a read only check.
-The check runs in `npm test` and requires Node 22.18 or later for native
-TypeScript execution. The app builds its URL lookup from the catalog.
+Set `retired: true` on its definition. Keep its `id` and URL `key`; old room files and shareable links may refer to them. Keep artwork and format mappings needed to render or exchange previously saved designs. The catalog retains the definition for loading, while Equipment, Quick Add, and new replacement choices omit it. Do not reuse the retired ID or key.
 
-## Add a table
+## Add behavior
 
-1. Put its definition in `src/js/items/objects/tables.ts` with a unique `id` and unused uppercase
-   URL `key`. Keep dimensions in millimeters. Copy the render family and
-   resize settings from the closest existing table.
-2. Put its images in `images/` and reference them under `render.properties.images`.
-   Use `menu` for the Equipment tile and `top` for an image based canvas object.
-   Procedural tables draw their own top view.
-3. The `table` type already goes to the Tables section. Add
-   `equipment: { order: 25 }` only if you want it between existing tiles
-   with order 20 and 30. Items without an order appear after ordered tiles.
-4. Define its Workspace Designer mapping in the same object. The catalog
-   adds native and assembled mappings to the runtime table. Use
-   `src/js/items/itemTypeChoices.ts` if it can replace another design object in
-   Item Details. Check Equipment, Quick Add, insertion, and a saved link.
+First check whether a definition field or existing typed capability already describes the item. Declare data in the definition when the behavior already exists. Do not add an ID check for a new item to a renderer, insert handler, picker, or exporter.
 
-## Move or hide a sidebar tile
+When an item needs a genuinely new algorithm, implement it once in the shared module that owns that responsibility, then add a named, typed strategy to the catalog definition shape and handle it in that module. Keep handlers grouped by responsibility. Workspace Designer algorithms already use the typed `workspaceDesigner.kind: 'generated'` strategy and its `strategy` union in `src/types/catalog.d.ts`. Extend that union and its shared exporter/importer handling when adding a new generated mapping. Existing item-specific branches are compatibility behavior; migrate them when touching their owning feature.
 
-- `src/js/items/equipmentMenu.ts` connects types to Equipment sections. A section can
-  accept several types. For example, the Microphones & Speakers section
-  accepts both `microphone` and `speaker`. Change this mapping when adding a
-  new type to the sidebar.
-- When adding a new type file, load its compiled output after `build/js/items/catalog.js` and before
-  `build/js/items/equipmentMenu.js` in `RoomCalculator.html`. Add its path to the
-  precache list in `src/sw.ts`.
-- `equipment: { section: 'ciscoDesktop' }` overrides the item's default
-  section. Section names match the HTML container prefix.
-- `equipment: { legacyOnly: true }` shows the tile when the legacy items
-  setting is enabled. Combine it with `section` or `order` as needed.
-- `equipment: false` omits the permanent tile. Eligible items can still
-  appear in Equipment search or Quick Add.
-- `retired: true` keeps the definition available for saved designs and
-  excludes the item from default Equipment, Quick Add, and new replacement
-  choices. Keep its saved ID, URL key, and any artwork or format mappings.
+## Ordering and validation
 
-The catalog maintains the order of shipped definitions for search and
-rendering. New definitions need no entry in that compatibility list.
-Append certified display models to `certifiedDisplays.js` to preserve their
-saved indexes.
+The catalog preserves shipped URL key ordering for legacy categories. The render order registry in `src/js/items/renderOrderGroups.ts` names canvas paint bands. For matching orders, later placed items normally draw on top. Saved rooms preserve placed-item sequence. Certified display entries are append only because saved rooms store their indexes.
+
+Run `npm run items:keys:check` to check unique IDs and keys, choice and replacement references, artwork paths, loaded definitions, and generated script registries. The check is also part of `npm test`.

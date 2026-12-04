@@ -1,6 +1,7 @@
 window.VRC.items.registerItems('boxes', [
     {
         id: 'wdText',
+        replacementGroup: "replacement21", replacementOrder: 1,
         key: 'WR',
         name: 'Workspace Designer Text',
         type: 'annotation',
@@ -24,6 +25,7 @@ window.VRC.items.registerItems('boxes', [
     },
     {
         id: 'vrcText',
+        replacementGroup: "replacement21", replacementOrder: 2,
         key: 'XA',
         name: 'VRC Text',
         type: 'annotation',

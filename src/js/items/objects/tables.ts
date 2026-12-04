@@ -1,6 +1,7 @@
 window.VRC.items.registerItems('tables', [
     {
         id: 'tblRect',
+        replacementGroup: "replacement6", replacementOrder: 1,
         key: 'TA',
         name: 'Table Rect (round corners)',
         type: 'table',
@@ -21,6 +22,7 @@ window.VRC.items.registerItems('tables', [
     },
     {
         id: 'tblDesk',
+        replacementGroup: "replacement6", replacementOrder: 2,
         key: 'TG',
         name: 'Table Desk',
         type: 'table',
@@ -41,6 +43,7 @@ window.VRC.items.registerItems('tables', [
     },
     {
         id: 'tblEllip',
+        replacementGroup: "replacement6", replacementOrder: 3,
         key: 'TB',
         name: 'Table Ellipse',
         type: 'table',
@@ -61,6 +64,7 @@ window.VRC.items.registerItems('tables', [
     },
     {
         id: 'tblTrap',
+        replacementGroup: "replacement6", replacementOrder: 4,
         key: 'TC',
         name: 'Table Tapered (trapezoid)',
         type: 'table',
@@ -81,6 +85,7 @@ window.VRC.items.registerItems('tables', [
     },
     {
         id: 'tblShapeU',
+        replacementGroup: "replacement6", replacementOrder: 5,
         key: 'TD',
         name: 'Table U-Shaped',
         type: 'table',
@@ -161,6 +166,7 @@ window.VRC.items.registerItems('tables', [
     },
     {
         id: 'tblBullet',
+        replacementGroup: "replacement6", replacementOrder: 6,
         key: 'WN',
         name: 'Huddle (Bullet) Table',
         type: 'table',

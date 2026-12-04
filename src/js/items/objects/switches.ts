@@ -1,6 +1,7 @@
 window.VRC.items.registerItems('microphones', [
     {
         id: "dummyMenuSwitch",
+        choices: ["switchC9200CX","switchC1200"],
         name: "Cisco Switch",
         type: 'switch',
         pickerOnly: true,

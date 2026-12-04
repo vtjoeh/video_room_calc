@@ -1,6 +1,7 @@
 window.VRC.items.registerItems('chairs', [
     {
         id: "doorRight",
+        replacementGroup: "replacement3", replacementOrder: 4,
         key: "SB",
         name: "Door Right (thin frame)**",
         type: 'door',
@@ -20,6 +21,7 @@ window.VRC.items.registerItems('chairs', [
     },
     {
         id: "doorLeft",
+        replacementGroup: "replacement3", replacementOrder: 3,
         key: "SD",
         name: "Door Left (thin frame)**",
         type: 'door',
@@ -39,6 +41,7 @@ window.VRC.items.registerItems('chairs', [
     },
     {
         id: "doorDouble",
+        replacementGroup: "replacement8", replacementOrder: 2,
         key: "SE",
         name: "Double Door (thin frame)**",
         type: 'door',
@@ -58,6 +61,7 @@ window.VRC.items.registerItems('chairs', [
     },
     {
         id: "doorRight2",
+        replacementGroup: "replacement3", replacementOrder: 2,
         key: "SK",
         name: "Door Right",
         type: 'door',
@@ -77,6 +81,7 @@ window.VRC.items.registerItems('chairs', [
     },
     {
         id: "doorLeft2",
+        replacementGroup: "replacement3", replacementOrder: 1,
         key: "SL",
         name: "Door Left",
         type: 'door',
@@ -96,6 +101,7 @@ window.VRC.items.registerItems('chairs', [
     },
     {
         id: "doorDouble2",
+        replacementGroup: "replacement8", replacementOrder: 1,
         key: "SM",
         name: "Double Door",
         type: 'door',

@@ -1,6 +1,7 @@
 window.VRC.items.registerItems('microphones', [
     {
         id: "dummyMenuCodec",
+        choices: ["codecEQ","codecEQX","codecProG2QuadCam","codecProG2RoomVision","codecPro"],
         name: "Codec (for cable map)",
         type: 'codec',
         pickerOnly: true,

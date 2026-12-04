@@ -101,6 +101,7 @@ const PRECACHE_ASSETS = [
   './build/js/util/units.js',
   './build/js/items/catalog.js',
   './build/js/items/renderOrderGroups.js',
+  // ITEM OBJECT SCRIPTS START
   './build/js/items/objects/accessibility.js',
   './build/js/items/objects/annotations.js',
   './build/js/items/objects/cabinets.js',
@@ -130,6 +131,7 @@ const PRECACHE_ASSETS = [
   './build/js/items/objects/unknownObjects.js',
   './build/js/items/objects/videoDevices.js',
   './build/js/items/objects/walls.js',
+  // ITEM OBJECT SCRIPTS END
   './build/js/items/equipmentMenu.js',
   './build/js/items/itemTypeChoices.js',
   './build/js/items/workspaceKey.js',

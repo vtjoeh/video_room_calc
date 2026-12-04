@@ -14,6 +14,11 @@
     function toRuntimeDefinition(definition: CatalogEntryDefinition, scale: number): CatalogDefinition {
         const { id, key, name, type } = definition;
         const item: CatalogDefinition = { id, name, type };
+        copyDefined(item, {
+            replacementGroup: definition.replacementGroup,
+            replacementOrder: definition.replacementOrder,
+            choices: definition.choices,
+        });
         if (definition.pickerOnly) {
             item.pickerOnly = true;
             item.equipment = definition.videoRoomCalculator.equipment;
@@ -104,7 +109,12 @@
                 if (typeof parentId !== 'string') return;
                 const parentIndex = indexById.get(parentId);
                 if (parentIndex === undefined) return;
-                const { equipment, ...defaults } = combined[parentIndex];
+                const defaults = { ...combined[parentIndex] };
+                delete defaults.equipment;
+                delete defaults.replacementGroup;
+                delete defaults.replacementOrder;
+                delete defaults.choices;
+                delete defaults.retired;
                 combined[index] = { ...defaults, ...device };
             });
         }

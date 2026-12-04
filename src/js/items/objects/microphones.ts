@@ -1,6 +1,7 @@
 window.VRC.items.registerItems('microphones', [
     {
         id: "tableMic",
+        replacementGroup: "replacement9", replacementOrder: 2,
         key: "MB",
         name: "Table Microphone",
         type: 'microphone',
@@ -21,6 +22,7 @@ window.VRC.items.registerItems('microphones', [
     },
     {
         id: "tableMicPro",
+        replacementGroup: "replacement9", replacementOrder: 1,
         key: "MC",
         name: "Table Microphone Pro",
         type: 'microphone',

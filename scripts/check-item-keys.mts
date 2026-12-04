@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-type Registration = Pick<CatalogDefinition, 'id' | 'key' | 'name' | 'pickerOnly'>;
+type Registration = Pick<CatalogDefinition, 'id' | 'key' | 'name' | 'pickerOnly' | 'retired' | 'choices' | 'replacementGroup' | 'replacementOrder'> & { images: string[] };
 type RegisteredItem = Registration & { source: string };
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -18,6 +18,10 @@ const itemScripts = Array.from(
     ([, path]) => `src/js/items/${path}.ts`,
 );
 const objectScripts = itemScripts.filter(path => path.startsWith(`${objectsDir}/`));
+const sw = read('src/sw.ts');
+const precacheScripts = Array.from(sw.matchAll(/'\.\/build\/js\/items\/objects\/([^']+)\.js'/g), ([, path]) => path);
+const expectedScripts = objectScripts.map(path => path.slice(`${objectsDir}/`.length, -3)).sort();
+assert.deepEqual(precacheScripts.slice().sort(), expectedScripts, 'Precache every item definition script exactly once');
 assert.deepEqual(
     objectScripts.slice().sort(),
     readdirSync(resolve(root, objectsDir), { recursive: true, encoding: 'utf8' })
@@ -40,8 +44,22 @@ for (const path of itemScripts) {
     if (path === 'src/js/items/catalog.ts') {
         const { registerItems } = window.VRC.items;
         window.VRC.items.registerItems = (group, definitions) => {
-            for (const { id, key, name, pickerOnly } of definitions) {
-                registered.push({ id, key, name, pickerOnly, source });
+            for (const definition of definitions) {
+                const images = definition.pickerOnly
+                    ? Object.values(definition.videoRoomCalculator.images)
+                    : Object.values(definition.videoRoomCalculator.render.properties.images ?? {});
+                registered.push({
+                    id: definition.id,
+                    key: definition.key,
+                    name: definition.name,
+                    pickerOnly: definition.pickerOnly,
+                    retired: definition.retired,
+                    choices: definition.choices,
+                    replacementGroup: definition.replacementGroup,
+                    replacementOrder: definition.replacementOrder,
+                    images: images.filter((value): value is string => typeof value === 'string'),
+                    source,
+                });
             }
             registerItems(group, definitions);
         };
@@ -74,10 +92,45 @@ function validateKeys(items: RegisteredItem[]): Map<string, RegisteredItem> {
 }
 
 const byKey = validateKeys(registered);
+const byId = new Map(registered.map(item => [item.id, item]));
+for (const item of registered) {
+    for (const choice of item.choices ?? []) {
+        assert(byId.has(choice), `Unknown picker choice ${choice} referenced by ${item.id}`);
+    }
+    for (const image of item.images) {
+        assert(existsSync(resolve(root, 'js/items/images', image)), `Missing artwork ${image} referenced by ${item.id}`);
+    }
+}
+for (const item of registered.filter(entry => entry.replacementGroup)) {
+    assert(Number.isInteger(item.replacementOrder) && item.replacementOrder! > 0,
+        `Expected a positive replacementOrder for ${item.id}`);
+    const group = registered.filter(entry => entry.replacementGroup === item.replacementGroup);
+    const orders = group.map(entry => entry.replacementOrder);
+    assert.equal(new Set(orders).size, orders.length, `Duplicate replacementOrder in ${item.replacementGroup}`);
+}
 const runtimeKeys = window.VRC.items.createCatalog(0.3).byKey;
 assert.deepEqual(Object.keys(runtimeKeys).sort(), Array.from(byKey.keys()).sort(), 'Runtime URL index keys');
 for (const [key, item] of byKey) {
     assert.equal(runtimeKeys[key].data_deviceid, item.id, `Runtime URL lookup for ${key}`);
+}
+
+vm.runInContext(ts.transpileModule(read('src/js/items/itemTypeChoices.ts'), {
+    fileName: 'src/js/items/itemTypeChoices.ts',
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+}).outputText, context);
+const runtimeCatalog = window.VRC.items.createCatalog(0.3);
+for (const item of registered.filter(entry => entry.choices)) {
+    const expected = Array.from(item.choices!).filter(id => byId.has(id) && !byId.get(id)!.retired);
+    assert.deepEqual(Array.from(window.VRC.items.variantOptions!(item.id, runtimeCatalog.byId)), expected,
+        `Runtime picker choices for ${item.id}`);
+}
+for (const item of registered.filter(entry => entry.replacementGroup)) {
+    const expected = registered
+        .filter(candidate => candidate.replacementGroup === item.replacementGroup && !candidate.retired)
+        .sort((a, b) => a.replacementOrder! - b.replacementOrder!)
+        .map(candidate => candidate.id);
+    assert.deepEqual(Array.from(window.VRC.items.replacementOptions!(item.id, runtimeCatalog.byId)), expected,
+        `Runtime replacement choices for ${item.id}`);
 }
 
 const escapeCell = (value: string) => value.replaceAll('|', '\\|').replace(/[\r\n]+/g, ' ');
@@ -88,7 +141,7 @@ const rows = Array.from(byKey.keys()).sort().map(key => {
 const contents = [
     '# Design object URL keys',
     '',
-    'Generated by `npm run items:keys:update`. Edit the catalog definitions to change this list.',
+    'Generated by `npm run items:keys:update`. Edit the definitions in `src/js/items/objects/` to change this list. Item loader and service worker precache entries are generated from that directory during `npm run build`.',
     '',
     '| URL key | Design object ID | Name | Source |',
     '| --- | --- | --- | --- |',

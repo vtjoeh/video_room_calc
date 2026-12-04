@@ -65,15 +65,17 @@ shared editor state and calls feature registration functions in startup order.
 
 ### Design objects
 
+`js/items/README.md` is the authoring guide. Item definitions own identity, artwork references, rendering settings, Equipment placement, picker choices, replacement membership, and Workspace Designer mappings. `scripts/update-item-script-registry.py` generates the classic script tags in `RoomCalculator.html` and matching item precache entries in `src/sw.ts` from every TypeScript file under `src/js/items/objects/`; `npm run build` runs it before copying and compiling the site. The checker validates loader and precache parity, ID and URL key uniqueness, artwork references, and picker/replacement references. The URL key map is regenerated with `npm run items:keys:update`.
+
 | Module | Owns |
 | --- | --- |
-| [`src/js/items/objects/`](../src/js/items/objects/) | Strictly checked design definitions, compiled to `dist/build/js/items/objects/` in the same script order. See `js/items/README.md`. |
+| [`src/js/items/objects/`](../src/js/items/objects/) | Strictly checked design definitions, compiled to `dist/build/js/items/objects/` in generated alphabetical script order. See `js/items/README.md`. |
 | [`js/items/images/`](../js/items/images/) | Shared design object artwork. |
 | [`src/js/items/catalog.ts`](../src/js/items/catalog.ts) | Register object and picker definitions, project authored anchor, renderer, order, and other settings to the editor and Workspace Designer interfaces, and build ID and URL lookups. Compiles to `dist/build/js/items/catalog.js`. Shared catalog types live in `src/types/catalog.d.ts`. |
 | [`src/js/items/renderOrderGroups.ts`](../src/js/items/renderOrderGroups.ts) | Declare named canvas render order values for Design objects. |
-| [`scripts/check-item-keys.mts`](../scripts/check-item-keys.mts) | Validate URL key and ID uniqueness across shipped definitions and refresh the documentation key map in update mode. |
+| [`scripts/check-item-keys.mts`](../scripts/check-item-keys.mts) | Validate IDs, URL keys, artwork, picker and replacement references, loader and precache parity, and refresh the documentation key map in update mode. |
 | [`src/js/items/equipmentMenu.ts`](../src/js/items/equipmentMenu.ts) | Map catalog types to sidebar sections, applying placement and legacy visibility. Compiles to `dist/build/js/items/equipmentMenu.js`. |
-| [`src/js/items/itemTypeChoices.ts`](../src/js/items/itemTypeChoices.ts) | Find supported replacements and variant picker options from catalog definitions. Compiles to `dist/build/js/items/itemTypeChoices.js`. |
+| [`src/js/items/itemTypeChoices.ts`](../src/js/items/itemTypeChoices.ts) | Find supported replacements and picker variants from the `replacementGroup`, `replacementOrder`, and `choices` fields projected from item definitions. Compiles to `dist/build/js/items/itemTypeChoices.js`. |
 | [`src/js/items/workspaceKey.ts`](../src/js/items/workspaceKey.ts) | Build the Workspace Designer table from object definitions and format support entries, preserving import precedence. Compiles to `dist/build/js/items/workspaceKey.js`. |
 | [`src/js/items/certifiedDisplays.ts`](../src/js/items/certifiedDisplays.ts) | Own append-only certified display entries and saved indexes. Compiles to `dist/build/js/items/certifiedDisplays.js`. |
 | [`src/js/items/itemKinds.ts`](../src/js/items/itemKinds.ts) | Shared checks for item behavior used in editing, rendering, and persistence. Compiles to `dist/build/js/items/itemKinds.js`. |

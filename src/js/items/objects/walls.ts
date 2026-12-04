@@ -1,6 +1,7 @@
 window.VRC.items.registerItems('tables', [
     {
         id: 'wallStd',
+        replacementGroup: "replacement5", replacementOrder: 3,
         key: 'WA',
         name: 'Wall Standard (10 cm / 3.9")',
         type: 'wall',
@@ -23,6 +24,7 @@ window.VRC.items.registerItems('tables', [
     },
     {
         id: 'wallGlass',
+        replacementGroup: "replacement5", replacementOrder: 1,
         key: 'WB',
         name: 'Glass Wall',
         type: 'wall',
@@ -101,6 +103,7 @@ window.VRC.items.registerItems('tables', [
     {
         /* The exporter generates wall pieces around the placed openings. */
         id: 'wallCustomWindow',
+        replacementGroup: "replacement5", replacementOrder: 4,
         key: 'WY',
         name: 'Custom Window Wall',
         type: 'wall',
@@ -123,6 +126,7 @@ window.VRC.items.registerItems('tables', [
     },
     {
         id: 'wallWindow',
+        replacementGroup: "replacement5", replacementOrder: 2,
         key: 'WE',
         name: 'Wall with Windows',
         type: 'wall',

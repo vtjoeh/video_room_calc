@@ -75,6 +75,7 @@ window.VRC.items.registerItems('tables', [
 window.VRC.items.registerItems('boxes', [
     {
         id: 'box',
+        replacementGroup: "replacement4", replacementOrder: 1,
         key: 'WD',
         name: 'Box',
         type: 'shape',

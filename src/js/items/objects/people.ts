@@ -1,6 +1,7 @@
 window.VRC.items.registerItems('chairs', [
     {
         id: "personStanding",
+        replacementGroup: "replacement13", replacementOrder: 1,
         key: "SC",
         name: "Person Standing (woman)",
         type: 'person',
@@ -20,6 +21,7 @@ window.VRC.items.registerItems('chairs', [
     },
     {
         id: "personStandingMan",
+        replacementGroup: "replacement13", replacementOrder: 2,
         key: "SS",
         name: "Person Standing (man)",
         type: 'person',

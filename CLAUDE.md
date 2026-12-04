@@ -1110,6 +1110,14 @@ and the VRC Group and CustomItem round-trip (the WD's own per-object
 
 ---
 
+## Design object catalog
+
+`src/js/items/objects/` definitions are authoritative for item identity and declarative settings. Follow `js/items/README.md` when adding or retiring an item, adding picker or replacement choices, or declaring an existing capability. Do not add per-item IDs to Equipment, picker, replacement, loader, or precache lists. Picker choices and replacement groups are declared on item definitions. The build generates runtime script tags and service worker precache entries from all definition files. `npm run items:keys:check` validates IDs, URL keys, choices, artwork paths, and generated loader parity.
+
+An existing behavior belongs in its shared feature module. For a new algorithm, add a named typed strategy to the definition shape and its shared handler in the module that owns the behavior. Workspace Designer generated mappings use the typed strategy union in `src/types/catalog.d.ts`. See the authoring guide for this workflow and the rules for retaining retired IDs, keys, and compatibility mappings.
+
+---
+
 ## Parent Items (composite WD export)
 
 A "Parent Item" is a single VRC item (e.g.

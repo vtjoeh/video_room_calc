@@ -1,6 +1,7 @@
 window.VRC.items.registerItems('tables', [
     {
         id: 'columnRect',
+        replacementGroup: "replacement4", replacementOrder: 3,
         key: 'WC',
         name: 'Column',
         type: 'column',

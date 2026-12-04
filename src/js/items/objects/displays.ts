@@ -127,6 +127,7 @@
         },
         {
             id: 'display21_9',
+            replacementGroup: "replacement7", replacementOrder: 4,
             key: 'DD',
             name: 'Single 21:9 display',
             type: 'display',
@@ -182,6 +183,7 @@
         },
         {
             id: 'displaySngl_2',
+            replacementGroup: "replacement7", replacementOrder: 1,
             key: 'DF',
             name: 'Single Display',
             type: 'display',
@@ -211,6 +213,7 @@
         },
         {
             id: 'displayDbl_2',
+            replacementGroup: "replacement7", replacementOrder: 2,
             key: 'DG',
             name: 'Dual Displays',
             type: 'display',
@@ -237,6 +240,7 @@
         },
         {
             id: 'displayTrpl_2',
+            replacementGroup: "replacement7", replacementOrder: 3,
             key: 'DH',
             name: 'Triple Displays',
             type: 'display',
@@ -289,6 +293,7 @@
         },
         {
             id: 'displayScreen_2',
+            replacementGroup: "replacement7", replacementOrder: 6,
             key: 'DJ',
             name: 'Projector Screen',
             type: 'display',
@@ -318,6 +323,7 @@
         },
         {
             id: 'certifiedDisplay',
+            replacementGroup: "replacement7", replacementOrder: 5,
             key: 'DK',
             name: 'Certified Display',
             type: 'display',

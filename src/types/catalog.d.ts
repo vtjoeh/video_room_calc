@@ -12,7 +12,13 @@ interface CatalogItemIdentity {
     type: string;
 }
 
-interface CatalogItemDefinition extends CatalogItemIdentity {
+interface CatalogChoiceDefinition {
+    replacementGroup?: string;
+    replacementOrder?: number;
+    choices?: string[];
+}
+
+interface CatalogItemDefinition extends CatalogItemIdentity, CatalogChoiceDefinition {
     key: string;
     pickerOnly?: never;
     retired?: boolean;
@@ -68,7 +74,7 @@ interface CatalogItemDefinition extends CatalogItemIdentity {
     workspaceDesigner: CatalogWorkspaceDesigner;
 }
 
-interface CatalogPickerDefinition extends CatalogItemIdentity {
+interface CatalogPickerDefinition extends CatalogItemIdentity, CatalogChoiceDefinition {
     pickerOnly: true;
     key?: never;
     videoRoomCalculator: {
@@ -173,6 +179,9 @@ interface CatalogDefinition {
     cameraOnly?: boolean;
     retired?: boolean;
     pickerOnly?: true;
+    replacementGroup?: string;
+    replacementOrder?: number;
+    choices?: string[];
     equipment?: false | EquipmentPlacement;
     [key: string]: unknown;
 }
