@@ -97,6 +97,14 @@
                 header: '#14284b', headerLine: '#0c1a33', pickerMenu: '#1d3661',
                 headerButton: '#64b4fa', headerButtonText: '#0c1a33', button: '#14284b', buttonText: '#ffffff',
             }, 'dark'),
+            /* Read from designer.webex.com: white page and panels, #f2f5fa behind the room, one blue for actions. */
+            'Workspace Designer': preset({
+                surface: '#ffffff', background: '#f2f5fa', fill: '#e6ebf2',
+                page: '#ffffff', header: '#ffffff', headerLine: '#d7dfe9', dialog: '#ffffff', input: '#ffffff',
+                margin: '#f2f5fa', floor: '#ffffff',
+                button: '#1d69cc', buttonText: '#ffffff',
+                picker: '#ffffff', pickerLine: '#788391', pickerSelected: '#1d69cc26',
+            }),
             'Dove (dimmer)': preset({
                 surface: '#eceef0', background: '#dcdfe3', fill: '#cdd1d6', dialog: '#f5f6f7', input: '#f7f8f9',
                 headerLine: '#c9cdd2', margin: '#e3e5e8', floor: '#fbfbfc',
@@ -139,6 +147,14 @@
                 surface: '#3b4252', background: '#2e3440', fill: '#434c5e', dialog: '#434c5e', input: '#2e3440',
                 headerLine: '#4c566a', margin: '#434c5e', floor: '#eceff4',
                 button: '#88c0d0', buttonText: '#2e3440', pickerLine: '#ffffff40', pickerSelected: '#88c0d033',
+            }),
+            /* Read from designer.webex.com in dark: #0b1118 page, #131a23 panels, #1b232d behind the room, which stays light. */
+            'Workspace Designer': preset({
+                surface: '#131a23', background: '#1b232d', fill: '#232c36',
+                page: '#0b1118', header: '#0b1118', headerLine: '#414a56', dialog: '#131a23', input: '#131a23',
+                margin: '#1b232d', floor: '#e6eaf0',
+                button: '#649ef5', buttonText: '#131a23',
+                picker: '#131a23', pickerLine: '#6e7784', pickerSelected: '#649ef533',
             }),
             'Dusk (lighter)': preset({
                 surface: '#40444a', background: '#33363b', fill: '#4d5158', dialog: '#484c53', input: '#383c41',
