@@ -86,7 +86,7 @@ function insertWallBasedOnPixelXY(startX: number, startY: number, endX: number, 
 
     if (!isNaN(width) && width > 0.01 && !isNaN(height) && (height > 0.01)) {
 
-        insertShapeItem(wallBuilderType, 'tables', attrs, attrs.id, false);
+        insertShapeItem(wallBuilderType, attrs, attrs.id, false);
 
         roomObj.items.push(attrs);
         roomObjItemsMap.set(attrs.id, attrs);
@@ -185,7 +185,7 @@ function findWallBuilderSnap(px: number, py: number): WallBuilderSnapPoint | nul
         }
     }
 
-    groupTables.getChildren().forEach(node => {
+    getCanvasItemNodes('tables').forEach(node => {
         const did = node.data_deviceid;
         if (!did || !did.startsWith('wall') || isWallChairs(did) || !node.isVisible()) return;
         if (lastInsertedWallId && node.id() === lastInsertedWallId) return;

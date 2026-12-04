@@ -4,7 +4,6 @@ const itemRenderOrderGroups = {
     structureFront: 550,
     floorObjectsBack: 600,
     floorObjects: 620,
-    floorObjectsFront: 640,
     layoutShapes: 700,
     displayObjects: 1100,
     videoEquipmentBack: 1300,

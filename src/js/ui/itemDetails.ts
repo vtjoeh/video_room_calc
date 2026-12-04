@@ -12,7 +12,7 @@ function openTextInsertDialog(data_deviceid: string, attrs: EquipmentInsertAttri
         attrs.data_labelField = attrs.data_labelField || 'Text';
         const fallbackUuid = crypto.randomUUID();
         const item = Object.assign(attrs, { id: fallbackUuid, data_deviceid });
-        insertShapeItem(data_deviceid, allDeviceTypes[data_deviceid].parentGroup, attrs, fallbackUuid, true);
+        insertShapeItem(data_deviceid, attrs, fallbackUuid, true);
         roomObj.items.push(item);
         roomObjItemsMap.set(item.id, item);
         setTimeout(() => { canvasToJson() }, 100);
@@ -69,7 +69,7 @@ function confirmTextInsertFromDialog() {
 
     const uuid = crypto.randomUUID();
     const item = Object.assign(attrs, { id: uuid, data_deviceid });
-    insertShapeItem(data_deviceid, allDeviceTypes[data_deviceid].parentGroup, attrs, uuid, true);
+    insertShapeItem(data_deviceid, attrs, uuid, true);
     roomObj.items.push(item);
     roomObjItemsMap.set(item.id, item);
     setTimeout(() => { canvasToJson() }, 100);
@@ -355,7 +355,7 @@ function updateFormatDetails(eventOrShapeId: string | { target: KonvaDrawNode },
     const id = shape.id();
 
 
-    const parentGroup = shape.getParent()?.name() ?? '';
+    const parentGroup = getCanvasItemCategory(shape) ?? '';
 
 
     document.querySelector<HTMLInputElement>('#itemVheight')!.disabled = false;

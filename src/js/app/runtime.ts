@@ -516,50 +516,6 @@ let layerTransform = new Konva.Layer(
     { name: 'layerTransform' },
 );
 
-let groupVideoDevices = new Konva.Group({
-    name: 'videoDevices',
-});
-
-let groupMicrophones = new Konva.Group({
-    name: 'microphones',
-});
-
-let groupChairs = new Konva.Group({
-    name: 'chairs',
-})
-
-let groupTables = new Konva.Group({
-    name: 'tables',
-})
-
-let groupStageFloors = new Konva.Group({
-    name: 'stageFloors',
-})
-
-let groupDisplays = new Konva.Group({
-    name: 'displays',
-})
-
-let groupSpeakers = new Konva.Group({
-    name: 'speakers',
-})
-
-let groupTouchPanels = new Konva.Group({
-    name: 'touchPanels',
-})
-
-let groupBoxes = new Konva.Group(
-    {
-        name: 'boxes',
-    }
-)
-
-let groupRooms = new Konva.Group(
-    {
-        name: 'rooms',
-    }
-)
-
 /* MultiRoom overview: per-room default-walls + door previews (visual only). */
 let groupRoomPartWallsPreview = new Konva.Group({
     name: 'roomPartWallsPreview',
@@ -567,8 +523,6 @@ let groupRoomPartWallsPreview = new Konva.Group({
 })
 
 let windowPatternImage: HTMLImageElement | null = null; /* cached wallWindowBackground image for window-wall preview fill */
-
-let allNodeShapeGroups = [groupRooms, groupBoxes, groupTouchPanels, groupSpeakers, groupDisplays, groupStageFloors, groupTables, groupChairs, groupMicrophones, groupVideoDevices];
 
 /* Group rects live in their own Konva group, rendered behind all items */
 let groupGroupRects = new Konva.Group({

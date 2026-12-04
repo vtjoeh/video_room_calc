@@ -29,7 +29,6 @@ interface ThumbnailContext {
     document: Document;
     Image: new () => HTMLImageElement;
     deviceTypes: Record<string, CatalogDefinition>;
-    nodeShapeGroups: string[];
     randomUUID(): string;
     itemImageUrl(path: string): string;
 }
@@ -240,18 +239,11 @@ function thumbnailErrorMessage(error: unknown): string {
             });
         }
 
-        /* Sort parts to match the supplied canvas shape-group order; unknown parentGroups sort to the end. */
-        const groupZOrder = context.nodeShapeGroups;
-        function partZIndex(part: ThumbnailPart): number {
-            const deviceId = part.data_deviceid || '';
-            const dt = context.deviceTypes[deviceId];
-            if (!dt || !dt.parentGroup) return groupZOrder.length;
-            const idx = groupZOrder.indexOf(dt.parentGroup);
-            return idx >= 0 ? idx : groupZOrder.length;
-        }
         const orderedParts = record.customItemParts
-            .map((part, originalIdx) => ({ part: part, idx: originalIdx, z: partZIndex(part) }))
-            .sort((a, b) => (a.z - b.z) || (a.idx - b.idx))
+            .map((part, index) => ({
+                part, index, order: context.deviceTypes[part.data_deviceid || '']?.renderOrder ?? Infinity,
+            }))
+            .sort((a, b) => compareCanvasItemOrder(a.order, a.index, b.order, b.index))
             .map(entry => entry.part);
 
         /* Pass 1: synchronously create every node at meter scale (image loads continue in background). */

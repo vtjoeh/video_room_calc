@@ -8,7 +8,7 @@ window.VRC.items.registerItems('chairs', [
             geometry: { unit: 'mm', anchor: 'center', width: 640, depth: 640 },
             equipment: { order: 40 },
             render: {
-                order: { group: 'floorObjectsFront' },
+                order: { group: 'floorObjects' },
                 properties: {
                     renderer: 'image',
                     images: { top: 'person-top.png', menu: 'person-front.png' },
@@ -27,7 +27,7 @@ window.VRC.items.registerItems('chairs', [
             geometry: { unit: 'mm', anchor: 'center', width: 640, depth: 640 },
             equipment: false,
             render: {
-                order: { group: 'floorObjectsFront' },
+                order: { group: 'floorObjects' },
                 properties: {
                     renderer: 'image',
                     images: { top: 'person-top.png', menu: 'person-front.png' },

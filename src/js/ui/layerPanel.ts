@@ -479,13 +479,8 @@ function updateMultipleItemsLayer(newLayerId: string): void {
     renderLayersList();
 }
 
-/* Layer item count via selectAllNodes() (excludes bundle rects). */
 function getLayerItemCount(layerId: string): number {
-    if (typeof groupVideoDevices === 'undefined' || !groupVideoDevices) return 0;
-    return selectAllNodes().filter(n => {
-        if (n.data_deviceid === 'group' || n.data_deviceid === 'customItem') return false;
-        return (n.data_layerId || '0') === layerId;
-    }).length;
+    return getCanvasItemNodes().filter(node => (node.data_layerId || '0') === layerId).length;
 }
 
 /* Select layer items via selectAllNodes() — NOT getAllCanvasNodes() (nested children overflow Konva stack). */

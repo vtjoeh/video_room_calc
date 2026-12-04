@@ -224,6 +224,7 @@ function roomObjToCanvas(updateExisting = false): void {
     layerTransform.data_pxOffset = pxOffset;
     layerTransform.data_pyOffset = pyOffset;
 
+    syncCanvasItemPositions(state.items);
     state.items.forEach(item => {
         insertItem(item, item.id);
         if (!updateExisting) {
@@ -284,6 +285,7 @@ function applyRoomObjDelta(prev: RoomObject, next: RoomObject): void {
         if (c && c.customitemid) nextCustomItemsById.set(c.customitemid, c);
     });
 
+    syncCanvasItemPositions(safeArr<PlacedItemRecord>(next.items));
     const itemDiff = undoApply.diffItems(prev, next);
 
     function destroyItemNodeAndCoverage(id: string): void {
@@ -483,6 +485,7 @@ function canvasToJson(): void {
 
 function updateRoomObjFromTrNode(): void {
     const state = currentCanvasRoomState();
+    const previousItemCount = state.items.length;
 
     tr.nodes().forEach(baseNode => {
         const node = baseNode as CanvasSyncNode;
@@ -673,6 +676,8 @@ function updateRoomObjFromTrNode(): void {
             canvasNodesMap.set(itemAttr.id, itemAttr);
         }
     });
+
+    if (state.items.length !== previousItemCount) syncCanvasItemPositions(state.items);
 }
 
 /* Save tr.nodes() UUIDs to roomObj.trNodes for undo/redo selection restore. */

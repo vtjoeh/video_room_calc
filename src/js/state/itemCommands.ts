@@ -889,7 +889,7 @@ function updateItem() {
             delete item.data_role;
         }
 
-        insertShapeItem(item.data_deviceid, parentGroup, item, id, false);
+        insertShapeItem(item.data_deviceid, item, id, false);
 
 
 
@@ -910,7 +910,6 @@ function updateItem() {
 function changeZheightOfItem(dragItem: PlacedItemRecord, dragNode: KonvaDrawNode) {
 
     let overlapItemOutlines = layerTransform.find('#overlapItemOutline');
-    let compareToGroups = [];
 
     overlapItemOutlines.forEach(node => {
         node.destroy();
@@ -918,7 +917,7 @@ function changeZheightOfItem(dragItem: PlacedItemRecord, dragNode: KonvaDrawNode
 
 
 
-    const fromVideoGroup = dragNode.getParent()?.name() === 'videoDevices';
+    const fromVideoGroup = getCanvasItemCategory(dragNode) === 'videoDevices';
     const dragDeviceId = dragItem.data_deviceid;
     if (!dragDeviceId || (!fromVideoGroup && !dragDeviceId.startsWith('webcam'))
         || (fromVideoGroup && 'data_diagonalInches' in dragItem)) {
@@ -926,18 +925,14 @@ function changeZheightOfItem(dragItem: PlacedItemRecord, dragNode: KonvaDrawNode
         return;
     }
 
-    if (dragDeviceId.startsWith('ptz')) {
-        compareToGroups = [groupVideoDevices, groupDisplays];
-    } else {
-        compareToGroups = [groupDisplays];
-    }
-
-
+    const compareToGroups: CatalogCategory[] = dragDeviceId.startsWith('ptz')
+        ? ['videoDevices', 'displays']
+        : ['displays'];
 
     let dragNodeFourCorners = findFourCornersOfNode(dragNode);
 
     outerLoop: for (let i = 0; i < compareToGroups.length; i++) {
-        let children = compareToGroups[i].getChildren();
+        let children = getCanvasItemNodes(compareToGroups[i]);
         for (let j = 0; j < children.length; j++) {
             let node = children[j];
             if (!(node.data_deviceid === 'boxRoomPart' || node.data_deviceid === 'polyRoom' || node.id() === dragNode.id()) && node.isVisible() && node.data_deviceid) {
@@ -991,7 +986,7 @@ function changeZheightOfItem(dragItem: PlacedItemRecord, dragNode: KonvaDrawNode
 
                         if ('data_diagonalInches' in node) {
 
-                            if (node.getParent()?.name() === 'displays') {
+                            if (getCanvasItemCategory(node) === 'displays') {
                                 height = (fillInTopElevationDisplay(node, false) || 0);
 
                             }
@@ -1110,11 +1105,10 @@ function deleteNegativeShapes() {
 function insertItem(item: PlacedItemRecord, uuid?: string, selectTrNode?: boolean) {
     const deviceId = item.data_deviceid;
     if (!deviceId) throw new Error('Missing placed item device ID');
-    let parentGroup = allDeviceTypes[deviceId].parentGroup;
     let newUuid = uuid || '';
     let newSelectTrNode = selectTrNode || false;
 
-    insertShapeItem(deviceId, parentGroup, item, newUuid, newSelectTrNode);
+    insertShapeItem(deviceId, item, newUuid, newSelectTrNode);
 
 }
 
@@ -1227,13 +1221,9 @@ function refreshCopyDelBtnState() {
     enableCopyDelBtn({ suppressTabSwitch: true });
 }
 
-/* Which parent groups hold items the Transformer offers resize anchors for. One test, so the four
- * selection paths that ask the question can never drift apart. */
 function isResizableParentGroup(node: KonvaDrawNode | null | undefined) {
-    if (!node || typeof node.getParent !== 'function') return false;
-    const parent = node.getParent();
-    return parent === groupTables || parent === groupStageFloors || parent === groupBoxes
-        || parent === groupRooms;
+    const category = node && getCanvasItemCategory(node);
+    return !!category && isTopLeftAnchoredGroup(category);
 }
 
 /* change the anchors / handles depending on the selected node. Tables are resizable. Walls are resizable in 2 directions */
@@ -1402,25 +1392,11 @@ function selectAllTrNodes() {
 }
 
 function selectAllNodes() {
-    let shapes = groupVideoDevices.getChildren();
-
-    shapes = shapes.concat(groupStageFloors.getChildren());
-
-    shapes = shapes.concat(groupDisplays.getChildren());
-
-    shapes = shapes.concat(groupMicrophones.getChildren());
-
-    shapes = shapes.concat(groupBoxes.getChildren());
-
-    shapes = shapes.concat(groupRooms.getChildren());
-
-    shapes = shapes.concat(groupSpeakers.getChildren());
-
-    shapes = shapes.concat(groupTables.getChildren());
-
-    shapes = shapes.concat(groupTouchPanels.getChildren());
-
-    shapes = shapes.concat(groupChairs.getChildren());
+    const selectionGroups: CatalogCategory[] = [
+        'videoDevices', 'stageFloors', 'displays', 'microphones', 'boxes', 'rooms',
+        'tables', 'chairs',
+    ];
+    let shapes = selectionGroups.flatMap(category => getCanvasItemNodes(category));
 
     /* Include Group rects so drag-select can capture them */
     if (groupGroupRects) {

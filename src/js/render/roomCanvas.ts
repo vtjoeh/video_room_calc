@@ -112,7 +112,7 @@ function drawRoomPartDefaultWallsPreviews() {
     if (roomObj.unit === 'feet') wallThicknessUnits *= 3.28084;
     const wallThickness = wallThicknessUnits * scale;
 
-    groupRooms.getChildren().forEach(node => {
+    getCanvasItemNodes('rooms').forEach(node => {
         if (node.data_deviceid !== 'boxRoomPart') return;
         if (isActiveRoomPart && (!activeRoomPartItem || node.id() !== activeRoomPartItem.id)) return;
 
@@ -514,6 +514,7 @@ function clearShapeNodesFromStage(closeDetailsTab: boolean) {
         }
     }
 
+    clearCanvasItemBands();
     tr.nodes([]);
     if (!closeDetailsTab) {
         enableCopyDelBtn();
@@ -983,41 +984,9 @@ function stageAddLayers() {
 
 
     layerGrid.add(layerBackgroundImageFloor);
-    layerTransform.add(groupGroupRects); /* Group rects render behind all items */
-    layerTransform.add(groupCustomItemRects); /* CustomItem rects render between Group rects and items */
-    layerTransform.add(groupStageFloors);
-    layerTransform.add(cameraCoverage);
-    layerTransform.add(displayDistanceCoverage);
-    layerTransform.add(groupTables);
-    layerTransform.add(groupChairs);
-    layerTransform.add(groupBoxes);
-
-
-    layerTransform.add(microphoneCoverage);
-
-    layerTransform.add(speakerCoverage);
-
-    layerTransform.add(groupDisplays);
-    layerTransform.add(groupSpeakers);
-    layerTransform.add(groupTouchPanels);
-
-    layerTransform.add(groupVideoDevices);
-    layerTransform.add(groupMicrophones);
-
-    layerTransform.add(groupRooms);
-
-    layerTransform.add(groupRoomPartWallsPreview);
-
-    layerTransform.add(overlayLabels);
-
+    arrangeCanvasItemStack();
     stage.add(layerTransform);
-
     stage.add(layerSelectionBox);
-
-    tr.zIndex(layerTransform.getChildren().length - 1);   // make the TR node the highest node in layerTransform
-
-    applyRoomPartStacking();
-
 }
 
 /* Rescale layerTransform nodes when canvas scale changes. */

@@ -76,9 +76,9 @@ a doc.
 ## Rules that are easy to break
 
 - **`roomObj.items` is a flat array.** A definition's `type` describes the
-  object and drives Equipment placement. Its `parentGroup` preserves canvas
-  and export routing. Old files with the bucketed shape are migrated on
-  load and must keep loading.
+  object and drives Equipment placement. Its `parentGroup` drives editor and
+  export behavior. Its render order controls canvas stacking. Old files
+  with the bucketed shape are migrated on load and must keep loading.
 - **Shared optional `data_*` settings belong in `src/js/items/itemNodeData.ts`.**
   Check the renderer for shape-specific defaults and the clipboard for
   fields that need ID remapping. See "Critical Data Flow" in `CLAUDE.md`.

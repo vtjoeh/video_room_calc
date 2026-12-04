@@ -298,16 +298,16 @@ The next five live inside `layerTransform` as `Konva.Group`s, not as their own `
 | `displayDistanceCoverage` | Display viewing-distance lines |
 | `overlayLabels` | Item label tooltips |
 
-### Groups (within layerTransform)
+### Item stacking within layerTransform
 
-| Group | Purpose |
-|-------|---------|
-| `groupVideoDevices` | Cameras, Room Bars, Boards |
-| `groupMicrophones` | Table/Ceiling mics |
-| `groupChairs` | Chairs and seating |
-| `groupTables` | Tables and surfaces |
-| `groupDisplays` | Screens and monitors |
-| `groupStageFloors` | Stage/floor elements |
+`src/js/render/itemStack.ts` groups placed nodes by the resolved
+`videoRoomCalculator.render.order`. Higher values paint later. The
+placed item sequence breaks ties, reversed for the legacy bands that
+used to insert at index zero. Image callbacks reuse the assigned
+sequence position. Group and Custom Item rectangles sit behind the
+regular item bands, with coverage overlays at their existing heights.
+The `parentGroup` on an item definition still drives editor and export
+behavior.
 
 ---
 
@@ -2630,43 +2630,15 @@ themselves, none of which may reach outward on the EXPORT rule.
 
 ### Room Parts swap ends of the stack with the zoom
 
-`applyRoomPartStacking()`, called from the tail of `stageAddLayers()`,
-puts `groupRooms` at one end of `layerTransform` or the other:
+The canvas reads each Room Part's authored render order on the floor
+plan. The Room Part band normally draws above the other items and below
+the wall previews, labels, and Transformer. Inside a Room Part, the
+canvas puts Room Parts behind the other items as a backdrop. The
+background image remains on the lower grid layer.
 
-| Where | groupRooms | Why |
-|-------|------------|-----|
-| Floor plan | ABOVE every item group, just under `groupRoomPartWallsPreview` | A part has to read as a room over its own contents. This is the original order and the one `stageAddLayers()` adds in |
-| Zoomed into a part | `zIndex(0)`, the bottom | A neighbouring part is a backdrop, not a pale rectangle painted over this room's furniture. Only the floor plan image, which lives in `layerGrid`, is lower |
-
-**It must put them BACK, not just lower them.** Konva's `add()` leaves
-a child that is already in the container exactly where it is, so
-`stageAddLayers()` re-adding the groups does NOT rebuild the order:
-`layerTransform`'s order is set once at first load and nothing else
-touches it. A one-way `zIndex(0)` therefore left the floor plan wearing
-the zoomed-in stacking for the rest of the session, with every room
-part underneath the furniture (confirmed live). The floor branch calls
-`moveToTop()` on `groupRooms`, `groupRoomPartWallsPreview`,
-`overlayLabels` and `tr` in that order, which is the tail
-`stageAddLayers()` builds.
-
-Walls and doors need nothing of their own: with the room parts at the
-bottom, every item already draws above them, so structure keeps its
-ordinary place among the item groups. An earlier cut re-parented walls
-into a `groupRoomModeWalls` added last; that group is gone, along with
-the `wallsOnTop` toggle that switched it off.
-
-**Footgun it left behind: a node's parent group is not its device
-class.** Four selection paths decided resizability by comparing
-`getParent()` against `groupTables` / `groupStageFloors` /
-`groupBoxes` / `groupRooms`, and every wall silently lost its resize
-handles while the re-parenting was in place. `isResizableParentGroup(node)`
-is now the one test all four use. Two other places asked the same
-question about anchoring rather than resizing (the upper-left vs
-centre branch in `copyToCanvasClipBoard()`, and the table height
-default in the overlap check); both read
-`allDeviceTypes[id].parentGroup` instead, which is what the node's
-parent was standing in for all along. **Anything else keyed on a
-node's parent group needs the same treatment.**
+`drawRoom()` rebuilds the canvas bands when entering or leaving a Room
+Part. Walls and other items keep their normal paint order. Resize and
+anchoring checks read the definition's `parentGroup`.
 
 ### The tolerance panel (Room → Settings)
 
@@ -3259,12 +3231,8 @@ The Group rect lives in `groupGroupRects` (a `Konva.Group` added to `layerTransf
 ```
 layerTransform
   └── groupGroupRects        ← Group rects (light blue / dashed blue stroke; opacity 0 default, 0.2 when selected)
-  └── groupStageFloors
-  └── groupTables
-  └── groupChairs
-  └── ... (item groups)
-  └── groupVideoDevices
-  └── groupMicrophones
+  └── groupCustomItemRects
+  └── ... (item render bands and coverage overlays)
 ```
 
 ### Group Rect Properties
@@ -3377,7 +3345,7 @@ if (node.data_deviceid === 'group') return;
 if (node.data_groupId && node.data_deviceid !== 'group') return;
 ```
 
-**`allNodeShapeGroups`** does NOT include `groupGroupRects`. Group rects are managed separately.
+`getCanvasItemNodes()` walks placed items. Group rects live in `groupGroupRects`.
 
 ### Where `data_groupId` Must Be Updated
 
@@ -3574,8 +3542,7 @@ the items themselves):
 layerTransform
   ├── groupGroupRects        ← Group rects (light blue / dashed blue)
   ├── groupCustomItemRects   ← CustomItem rects (light green / dashed green)
-  ├── groupStageFloors
-  └── ...item groups
+  └── ... (item render bands and coverage overlays)
 ```
 
 The rect's appearance and behaviour mirror the Group rect with two
@@ -4204,8 +4171,8 @@ item.data_layerId = 'some-uuid';    // custom layer
 | `isItemInHiddenLayer(itemOrNode)` | Returns true if the item/node's `data_layerId` resolves to a layer with `visible=false` |
 | `removeHiddenLayerItemsForExport(roomObj2)` | Used by `exportRoomObjToWorkspace()` to drop every item whose layer is hidden from the cloned roomObj before export (mutates the cloned roomObj) |
 | `applyLabelLayerVisibility()` | Iterates all `Konva.Label` children of `overlayLabels` and hides the ones whose parent item is in a hidden VRC layer (called by `overlayLabelsVisible(true)`) |
-| `selectLayerItems(layerId)` | Selects all items in a layer via `tr.nodes()`. Bound to the per-layer "select items" button in the Layers tab (`icon-selection-bold`). Mirrors the rectangular drag-select finalize path: sources candidates from `selectAllNodes()` (NOT `getAllCanvasNodes()` — see footgun below), filters by `listening() && isVisible()` so locked/hidden-layer items are never picked up, replaces the current selection (items on other layers are dropped), expands Group / CustomItem bundles via `expandSelectionForGroups()`, then calls `refreshCopyDelBtnState()` (NOT `enableCopyDelBtn()`) so the user stays on the Layers tab. The Layers-tab button is also disabled when the layer is locked / hidden / empty, so the `listening() && isVisible()` filter is purely defensive. **Footgun:** the seemingly-equivalent `getAllCanvasNodes()` (which does `layerTransform.find('Image, Rect, Circle, Shape, Line, RegularPolygon')`) picks up nested child shapes inside compound items (sub-rects of outerWall constructs, internal polyRoom lines, etc.). Passing those nested children to `tr.nodes()` blows the Konva stack — the Transformer's `getClientRect` / cache-reset cycle recurses through their parents and fires Maximum-call-stack `RangeError`s. `selectAllNodes()` is the safe top-level item list (direct children of `groupVideoDevices`/`groupChairs`/… plus the Group/CustomItem rect groups) and is what the rectangular drag-select uses |
-| `getLayerItemCount(layerId)` | Counts selectable items in a layer. Used by `renderLayersList()` to (a) disable the per-layer "select items" button when the count is 0, and (b) show the count in the button's tooltip. Pulls from the same `selectAllNodes()` source list `selectLayerItems()` uses (excluding Group / CustomItem rects, which aren't standalone items), so the count is always exactly "how many items would land in `tr.nodes()` if the user clicked the button". Defensive null-check on `groupVideoDevices` because `renderLayersList()` can run before the device groups are constructed during early init |
+| `selectLayerItems(layerId)` | Selects all items in a layer via `tr.nodes()`. Bound to the per-layer "select items" button in the Layers tab (`icon-selection-bold`). Mirrors the rectangular drag-select finalize path: sources candidates from `selectAllNodes()` (NOT `getAllCanvasNodes()` — see footgun below), filters by `listening() && isVisible()` so locked/hidden-layer items are never picked up, replaces the current selection (items on other layers are dropped), expands Group / CustomItem bundles via `expandSelectionForGroups()`, then calls `refreshCopyDelBtnState()` (NOT `enableCopyDelBtn()`) so the user stays on the Layers tab. The Layers-tab button is also disabled when the layer is locked / hidden / empty, so the `listening() && isVisible()` filter is purely defensive. **Footgun:** the seemingly-equivalent `getAllCanvasNodes()` (which does `layerTransform.find('Image, Rect, Circle, Shape, Line, RegularPolygon')`) picks up nested child shapes inside compound items (sub-rects of outerWall constructs, internal polyRoom lines, etc.). Passing those nested children to `tr.nodes()` blows the Konva stack — the Transformer's `getClientRect` / cache-reset cycle recurses through their parents and fires Maximum-call-stack `RangeError`s. `selectAllNodes()` is the safe top-level item list (item nodes from the render bands, plus Group and Custom Item rects) and is what the rectangular drag-select uses |
+| `getLayerItemCount(layerId)` | Counts selectable items in a layer. Used by `renderLayersList()` to (a) disable the per-layer "select items" button when the count is 0, and (b) show the count in the button's tooltip. Counts placed item nodes in the given VRC layer via `getCanvasItemNodes()` |
 | `renderLayersList()` | Rebuilds the Layers tab HTML (header row + per-layer rows) and refreshes dropdowns |
 | `populateLayerDropdown(id, selected)` | Fills a `<select>` with current layers |
 | `updateItemLayer(nodeId, layerId)` | Changes one item's layer |

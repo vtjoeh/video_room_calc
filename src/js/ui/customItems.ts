@@ -50,7 +50,6 @@ function createCustomItemMenuImage(record: ThumbnailRecord) {
         document: document,
         Image: Image,
         deviceTypes: allDeviceTypes,
-        nodeShapeGroups: allNodeShapeGroups.map(group => group.name()),
         randomUUID: () => crypto.randomUUID(),
         itemImageUrl: window.VRC.items.imageUrl,
     });
@@ -646,7 +645,7 @@ function insertCustomItemAtPosition(record: Record<string, unknown>, worldX: num
     const parts: unknown[] = record.customItemParts;
     const customitemid = crypto.randomUUID();
     const newMembers: string[] = [];
-    const pendingInserts: { deviceId: string; parentGroup: string; attrs: PlacedItemRecord; uuid: string }[] = [];
+    const pendingInserts: { deviceId: string; attrs: PlacedItemRecord; uuid: string }[] = [];
 
     /* Restore allow-list matches export field set. */
     const RESTORE_VERBATIM = VRC.state.customItemLibrary.partVerbatimFields;
@@ -698,13 +697,12 @@ function insertCustomItemAtPosition(record: Record<string, unknown>, worldX: num
             newItem.points = part.points.map((v: unknown) => (typeof v === 'number' ? v * unitFromMeters : v));
         }
 
-        const parentGroup = dt.parentGroup;
-        if (!parentGroup) return;
+        if (!dt.parentGroup) return;
         roomObj.items.push(newItem);
         /* Must register in roomObjItemsMap before trNodesFromUuids → canvasToJson. */
         roomObjItemsMap.set(newItem.id, newItem);
         newMembers.push(uuid);
-        pendingInserts.push({ deviceId: part.data_deviceid, parentGroup, attrs: newItem, uuid });
+        pendingInserts.push({ deviceId: part.data_deviceid, attrs: newItem, uuid });
     });
 
     if (!newMembers.length) {
@@ -743,8 +741,8 @@ function insertCustomItemAtPosition(record: Record<string, unknown>, worldX: num
     currentCanvasRoomState().customItems.push(newCustomItem);
 
     /* Insert without full drawRoom rebuild (pasteItems pattern). */
-    pendingInserts.forEach(({ deviceId, parentGroup, attrs, uuid }) => {
-        insertShapeItem(deviceId, parentGroup, attrs, uuid, false);
+    pendingInserts.forEach(({ deviceId, attrs, uuid }) => {
+        insertShapeItem(deviceId, attrs, uuid, false);
     });
     insertCustomItemRect(newCustomItem);
 
@@ -924,13 +922,7 @@ function importCustomItemsFile(jsonFile: Record<string, unknown>) {
 
 /* Return all Konva nodes (across all item groups) whose data_customItemId matches customItemId */
 function getCustomItemMemberNodes(customItemId: string) {
-    const members: KonvaDrawNode[] = [];
-    allNodeShapeGroups.forEach(kg => {
-        kg.getChildren().forEach(node => {
-            if (node.data_customItemId === customItemId) members.push(node);
-        });
-    });
-    return members;
+    return getCanvasItemNodes().filter(node => node.data_customItemId === customItemId);
 }
 
 /* Recalculate CustomItem rect bounds from members (getMemberBoundingRect). */

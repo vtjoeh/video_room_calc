@@ -336,13 +336,7 @@ function getMemberBoundingRect(node: KonvaDrawNode) {
 
 /* Return all Konva nodes (across all item groups) whose data_groupId matches groupId */
 function getGroupMemberNodes(groupId: string) {
-    const members: KonvaDrawNode[] = [];
-    allNodeShapeGroups.forEach(kg => {
-        kg.getChildren().forEach(node => {
-            if (node.data_groupId === groupId) members.push(node);
-        });
-    });
-    return members;
+    return getCanvasItemNodes().filter(node => node.data_groupId === groupId);
 }
 
 /* Image items join the canvas only once their image loads, so a Group with no stored size (one made in the WD) waits

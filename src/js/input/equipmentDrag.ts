@@ -252,7 +252,7 @@ function insertItemFromMenu(data_deviceid: string, attrs: EquipmentInsertAttribu
             attrs.data_software = roomObj.software;
         }
 
-        insertShapeItem(data_deviceid, allDeviceTypes[data_deviceid].parentGroup, attrs, uuid, true);
+        insertShapeItem(data_deviceid, attrs, uuid, true);
 
         roomObj.items.push(item);
 

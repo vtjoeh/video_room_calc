@@ -156,9 +156,8 @@ are the load-bearing rules to keep in mind for future changes.
 
 #### Persistence invariants
 
-- `allNodeShapeGroups` does NOT include `groupGroupRects`. Every node
-  walk that emits items must guard with
-  `if (node.data_deviceid === 'group') return;`.
+- `getCanvasItemNodes()` walks placed items. Group rects live in
+  `groupGroupRects` and can appear in a selection.
 - `groupMembers` is **derived** from items whose `data_groupId`
   matches the groupid — never serialize as-is.
 - Group `x`/`y`/`width`/`height`/`data_zPosition`/`rotation` ARE
@@ -266,7 +265,7 @@ takes full precedence — the wall stays strictly horizontal or vertical.
 
 Candidates come from two sources:
 
-- **Interior walls**: `groupTables` children whose `data_deviceid` starts with
+- **Interior walls**: `getCanvasItemNodes('tables')` entries whose `data_deviceid` starts with
   `wall` (excluding the `wallChairs` family). Centerline endpoints are derived
   from `findFourCornersOfNode`. The most recently drawn wall
   (`lastInsertedWallId`, set in `insertWallBasedOnPixelXY`, cleared in

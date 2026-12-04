@@ -102,7 +102,7 @@ function updateDimensionLineWidget(group: KonvaDrawNode) {
     }
 }
 
-function insertShapeItem(deviceId: string, groupName: string | undefined, attrs: Record<string, unknown>, uuid = '', selectTrNode = false) {
+function insertShapeItem(deviceId: string, attrs: Record<string, unknown>, uuid = '', selectTrNode = false) {
 
 
 
@@ -120,23 +120,16 @@ function insertShapeItem(deviceId: string, groupName: string | undefined, attrs:
     }
 
 
-    const group = allNodeShapeGroups.find(shapeGroup => shapeGroup.name() === insertDevice.parentGroup);
-    if (!group) return;
-    groupName = group.name();
+    const groupName = insertDevice.parentGroup;
+    if (!groupName) return;
 
-    /* tables/stageFloors class devices (walls, columns, boxes) route to insertTable instead. */
+    if (!uuid) uuid = crypto.randomUUID();
+    reserveCanvasItemPosition(uuid);
+
     if (isTopLeftAnchoredGroup(groupName)) {
-        insertTable(insertDevice, groupName, attrs, uuid, selectTrNode)
+        insertTable(insertDevice, groupName, attrs, uuid, selectTrNode);
         return;
     }
-
-    /* each shape gets a unique uuid for tracking.  This UUID is also in the roomObj JSON and not recreated if it exists */
-    if (uuid === '') {
-        uuid = crypto.randomUUID();
-    }
-    // else {
-    //     updateNode = canvasNodesMap.get(uuid);
-    // }
 
     tr.resizeEnabled(false);
 
@@ -474,8 +467,7 @@ function insertShapeItem(deviceId: string, groupName: string | undefined, attrs:
         });
 
 
-        /* add the shape to the layer */
-        group.add(imageItem);
+        addCanvasItemNode(imageItem, insertDevice);
 
         updateShading(imageItem);
 
@@ -487,23 +479,6 @@ function insertShapeItem(deviceId: string, groupName: string | undefined, attrs:
             setTimeout(() => {
                 updateFormatDetails(uuid)
             }, 500);
-        }
-
-        /* on insert and refresh of the page, make sure person is over the chair. */
-        if (imageItem.data_deviceid.startsWith('person')) {
-            imageItem.moveToTop();
-        }
-
-        if (imageItem.data_deviceid.startsWith('chair') || imageItem.data_deviceid.startsWith('plant') || imageItem.data_deviceid.startsWith('door') || imageItem.data_deviceid.startsWith('pouf')) {
-            imageItem.zIndex(0);
-        }
-
-        if (allDeviceTypes[imageItem.data_deviceid].parentGroup === 'videoDevices') {
-            if (imageItem.data_deviceid.startsWith('ptz')) {
-                imageItem.moveToTop();
-            } else {
-                imageItem.zIndex(0);
-            }
         }
 
         /* only add labels to Video Devices and Microphones, or devices that have labels */

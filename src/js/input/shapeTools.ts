@@ -63,7 +63,7 @@ function finishPolyBuilder() {
                 if (roomObj.software && !attrs.data_software) {
                     attrs.data_software = roomObj.software;
                 }
-                insertShapeItem('polyRoom', allDeviceTypes['polyRoom'].parentGroup, attrs, attrs.id, true);
+                insertShapeItem('polyRoom', attrs, attrs.id, true);
 
                 roomObj.items.push(attrs);
                 roomObjItemsMap.set(attrs.id, attrs);

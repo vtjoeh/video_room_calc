@@ -18,12 +18,6 @@ function insertTable(insertDevice: CatalogDefinition, groupName: string, attrs: 
     let fillColor = 'white'; /* default color */
     let strokeColor = 'black'; /* default width */
 
-
-    /* each shape gets a unique uuid for tracking.  This UUID is also in the roomObj JSON and not recreated if it exists */
-    if (uuid === '') {
-        uuid = crypto.randomUUID();
-    }
-
     /* default width of columns 1 ft x 1 ft */
     if (insertDevice.id.startsWith('column')) {
         width = 0.305 * scale;
@@ -1220,26 +1214,7 @@ function insertTable(insertDevice: CatalogDefinition, groupName: string, attrs: 
         tblWallFlr.name(insertDevice.name);
     }
 
-    if (groupName === 'tables') {
-        groupTables.add(tblWallFlr);
-    }
-    else if (groupName === 'stageFloors') {
-        groupStageFloors.add(tblWallFlr);
-    }
-    else if (groupName === 'boxes') {
-        groupBoxes.add(tblWallFlr);
-    } else if (groupName === 'rooms') {
-        groupRooms.add(tblWallFlr);
-    }
-
-    if (allDeviceTypes[tblWallFlr.data_deviceid].parentGroup === 'tables') {
-        if (tblWallFlr.data_deviceid.startsWith('wallChairs') || tblWallFlr.data_deviceid.startsWith('couch')) {
-            tblWallFlr.moveToTop();
-        } else {
-            tblWallFlr.zIndex(0);
-        }
-    }
-
+    addCanvasItemNode(tblWallFlr, insertDevice);
 
     if (selectTrNode) {
         tr.nodes([tblWallFlr]);
@@ -1473,11 +1448,11 @@ function updatWallChairsOnResize() {
     let redoTrNodes = false;
     VRC.state.roomItems!.getItemsByParentGroup('tables', roomObj, allDeviceTypes).forEach((item) => {
         if (item.data_deviceid && isWallChairs(item.data_deviceid)) {
-            let node = groupTables.findOne('#' + item.id);
+            let node = stage.findOne('#' + item.id);
             redoTrNodes = true;
             if (node) {
                 node.destroy();
-                insertShapeItem(item.data_deviceid, 'tables', item, item.id, false)
+                insertShapeItem(item.data_deviceid, item, item.id, false)
             }
         }
     });

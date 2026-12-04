@@ -348,8 +348,8 @@ function copyToCanvasClipBoard(nodes: KonvaDrawNode[] = tr.nodes()): void {
             }));
         }
 
-        const parent = node.getParent();
-        if (parent) clipBoardArray.push({ deviceId, parent: parent.name(), newAttr, uuid: crypto.randomUUID() });
+        const parent = getCanvasItemCategory(node);
+        if (parent) clipBoardArray.push({ deviceId, parent, newAttr, uuid: crypto.randomUUID() });
 
     });
 
@@ -515,7 +515,7 @@ function pasteItems(duplicate = true) {
         item.newAttr.x = item.newAttr.x + xOffset;
         item.newAttr.y = item.newAttr.y + yOffset;
         itemCount++;
-        insertShapeItem(item.deviceId, item.parent, item.newAttr, uuid);
+        insertShapeItem(item.deviceId, item.newAttr, uuid);
 
         if (item.newAttr.data_groupId) {
             (newMembersByGroupId[item.newAttr.data_groupId] = newMembersByGroupId[item.newAttr.data_groupId] || []).push(uuid);

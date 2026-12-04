@@ -18,16 +18,17 @@ describes only its Equipment tile.
 
 The catalog projects the authored settings into the existing editor
 and export interfaces. The [render order registry](../../src/js/items/renderOrderGroups.ts)
-contains the named positions used in object definitions. A definition
-can also specify a finite number. The existing Konva containers and
-sibling order still drive canvas stacking.
+contains the named positions used in object definitions. For matching
+orders, later placed items normally draw on top. The `structureBack`,
+`floorObjectsBack`, and `videoEquipmentBack` bands keep the earlier
+placed item on top. Saved rooms preserve the placed item sequence.
 
 | Setting | What it controls |
 | --- | --- |
-| First argument to `registerItems` | Keeps the existing canvas and export routing via `parentGroup`. Follow a nearby item with the same behavior. |
+| First argument to `registerItems` | Chooses the editor and export behavior via `parentGroup`. Follow a nearby item with the same behavior. |
 | `type` | Identifies the kind of object and its default Equipment section. |
 | `videoRoomCalculator.geometry` | Catalog dimensions in millimeters and the anchor used by the editor. |
-| `videoRoomCalculator.render` | Canvas artwork, shape options and authored render order. |
+| `videoRoomCalculator.render` | Canvas artwork, shape options and paint order. Use a named group reference or a finite number. Higher numbers draw above lower numbers. |
 | `videoRoomCalculator.equipment` | Optional sidebar placement, visibility and order. |
 | `workspaceDesigner` | Native mapping, fixed assembly, or a description of an existing generated, metadata, fallback or omitted export. |
 

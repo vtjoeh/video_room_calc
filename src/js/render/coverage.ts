@@ -919,12 +919,8 @@ function hideAllCoverageGroups(hide = true, minimumNodeCount = 150) {
 
     /* if show coverage groups, first update the locations */
     if (!hide) {
-        [groupDisplays, groupMicrophones, groupSpeakers, groupVideoDevices].forEach(group => {
-            group.getChildren().forEach(child => {
-
-                updateShading(child);
-            });
-        });
+        const coverageCategories: CatalogCategory[] = ['displays', 'microphones', 'videoDevices'];
+        coverageCategories.forEach(category => getCanvasItemNodes(category).forEach(updateShading));
     }
 
     /* MultiRoom overview keeps coverage hidden regardless of saved settings (per-room concern); the drag/transform show-cycle must not leak it back. */

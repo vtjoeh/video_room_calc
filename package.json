@@ -3,7 +3,7 @@
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit && tsc --project tsconfig.worker.json --noEmit",
     "build": "python3 scripts/prepare-site.py && tsc --project tsconfig.json && tsc --project tsconfig.worker.json && python3 scripts/stamp-site.py",
-    "test": "npm run build && npm run items:keys:check && node scripts/check-item-measurement-units.cjs && node scripts/check-item-node-data.cjs && node scripts/check-item-kinds.cjs && node scripts/check-catalog.cjs && node scripts/check-equipment-menu.cjs && node scripts/check-shareable-url-values.cjs && node scripts/check-editor-state.cjs && node scripts/check-legacy-items-migration.cjs && node scripts/check-ceiling-mount-migration.cjs && node scripts/check-inventory-export.cjs",
+    "test": "npm run build && npm run items:keys:check && node scripts/check-item-measurement-units.cjs && node scripts/check-item-node-data.cjs && node scripts/check-item-kinds.cjs && node scripts/check-catalog.cjs && node scripts/check-canvas-item-order.cjs && node scripts/check-equipment-menu.cjs && node scripts/check-shareable-url-values.cjs && node scripts/check-editor-state.cjs && node scripts/check-legacy-items-migration.cjs && node scripts/check-ceiling-mount-migration.cjs && node scripts/check-inventory-export.cjs",
     "items:keys:check": "node scripts/check-item-keys.mts",
     "items:keys:update": "node scripts/check-item-keys.mts --update",
     "test:measurement": "npm run build && node scripts/check-item-measurement-units.cjs"

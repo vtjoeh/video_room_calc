@@ -231,7 +231,6 @@ function importWorkspaceDesignerFile(workspaceObj: unknown) {
         }
 
         VRC.state.roomItems!.dedupe(roomObj);
-        roomObj.items = reorderItemsForSharing(roomObj.items);
         drawRoom(true, false, false);
 
         setTimeout(() => {

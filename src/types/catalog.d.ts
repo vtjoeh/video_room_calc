@@ -145,6 +145,7 @@ interface CatalogDefinition {
     width?: number;
     depth?: number;
     height?: number;
+    renderOrder?: number;
     resizeable?: string[];
     topImage?: string;
     defaultVert?: number;

@@ -12,13 +12,6 @@ interface ShareableLinkSource {
     offsetY: number;
 }
 
-interface ShareableLinkSortEntry {
-    item: PlacedItemRecord;
-    keyCount: number;
-    keySig: string;
-    full: string;
-}
-
 /* Anchor text for the copied hyperlink. Inside a Room Part the link holds only that room, so
  * the floor it came from is half of what names it: "Level 2 - Huddle 4". The link's own stored
  * name is the Room Part's alone (see buildRoomModeLinkSource) — this is what a person reads in
@@ -41,7 +34,6 @@ function shareLinkDisplayName() {
 }
 
 function copyLinkToClipboard(splitViewPercent: number | null = null) {
-    roomObj.items = reorderItemsForSharing(roomObj.items);
     createShareableLink();
 
     if (isActiveRoomPart) {
@@ -107,7 +99,6 @@ function getQueryString() {
 
         migrateLegacyCeilingKitMounts(roomObj);
         VRC.state.roomItems!.dedupe(roomObj);
-        roomObj.items = reorderItemsForSharing(roomObj.items); /* pre-optimize URL order on load, same as the template-link click */
         drawRoom(true, true, false);
 
         roomLoadedFromXQuery = true;
@@ -379,34 +370,6 @@ function parseShortenedXYUrl(parameters: string) {
 
     return output;
 
-}
-
-/* Reorder roomObj.items to maximize `_` URL compression: group by type prefix (sid), order fewer-attribute items first (each becomes a superset of the prior), then cluster identical attribute-sets/values so labels and shared fragments drop out. Off-stage items (not URL-encoded) are preserved at the end. Mutated in place by copyLinkToClipboard so future shareable links stay compact. */
-function reorderItemsForSharing(items: PlacedItemRecord[]) {
-    const buckets = new Map<string, ShareableLinkSortEntry[]>();
-    const sidOrder: string[] = [];
-    const offStage: PlacedItemRecord[] = [];
-    const encoderContext = createShareableUrlEncoderContext();
-    items.forEach(item => {
-        if (itemsOffStageId?.includes(item.id)) { offStage.push(item); return; }
-        const { tokens } = VRC.io.shareableUrl!.encodeItem(item as ShareableUrlItem, null, encoderContext);
-        if (!tokens) { offStage.push(item); return; }
-        if (!buckets.has(tokens.sid)) { buckets.set(tokens.sid, []); sidOrder.push(tokens.sid); }
-        buckets.get(tokens.sid)!.push({
-            item: item,
-            keyCount: tokens.keys.length,
-            keySig: tokens.keys.slice().sort().join(','),
-            full: tokens.sid + tokens.keys.map(k => tokens.map[k]).join('')
-        });
-    });
-    const ordered: PlacedItemRecord[] = [];
-    sidOrder.forEach(sid => {
-        buckets.get(sid)!
-            .sort((a, b) => a.keyCount - b.keyCount || a.keySig.localeCompare(b.keySig) || a.full.localeCompare(b.full))
-            .forEach(e => ordered.push(e.item));
-    });
-    offStage.forEach(it => ordered.push(it));
-    return ordered;
 }
 
 /* Rotated room-mode link: materialize the part's walls as real wall items (unit space, room-relative). */

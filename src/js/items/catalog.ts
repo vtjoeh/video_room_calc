@@ -38,7 +38,7 @@
             topImage: images?.top, frontImage: images?.menu,
             strokeWidth: typeof strokeWidth === 'object' ? strokeWidth.value / scale : strokeWidth,
             resizeable: resize, default_fontSize: defaultFontSize, default_lineWidth: defaultLineWidth, default_pointerSize: defaultPointerSize,
-            ...appearance, ...options, ...coverage,
+            ...appearance, ...options, ...coverage, renderOrder: order,
         });
         return item;
     }

@@ -199,7 +199,6 @@ function importJson(jsonFile: UploadedJsonRecord): void {
                 if (ceilingCheckbox) ceilingCheckbox.checked = addCeiling;
                 migrateLegacyCeilingKitMounts(roomObj);
                 VRC.state.roomItems?.dedupe(roomObj);
-                roomObj.items = reorderItemsForSharing(roomObj.items); /* pre-optimize URL order on load, same as the template-link click */
                 drawRoom(true, false, false);
             };
 

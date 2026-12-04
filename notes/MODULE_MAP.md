@@ -70,7 +70,7 @@ shared editor state and calls feature registration functions in startup order.
 | [`src/js/items/objects/`](../src/js/items/objects/) | Strictly checked design definitions, compiled to `dist/build/js/items/objects/` in the same script order. See `js/items/README.md`. |
 | [`js/items/images/`](../js/items/images/) | Shared design object artwork. |
 | [`src/js/items/catalog.ts`](../src/js/items/catalog.ts) | Register object and picker definitions, project their settings to the current editor and Workspace Designer interfaces, and build ID and URL lookups. Compiles to `dist/build/js/items/catalog.js`. Shared catalog types live in `src/types/catalog.d.ts`. |
-| [`src/js/items/renderOrderGroups.ts`](../src/js/items/renderOrderGroups.ts) | Declare named render order values for Design objects. Canvas stacking still follows the existing Konva stack. |
+| [`src/js/items/renderOrderGroups.ts`](../src/js/items/renderOrderGroups.ts) | Declare named canvas render order values for Design objects. |
 | [`scripts/check-item-keys.mts`](../scripts/check-item-keys.mts) | Validate URL key and ID uniqueness across shipped definitions and refresh the documentation key map in update mode. |
 | [`src/js/items/equipmentMenu.ts`](../src/js/items/equipmentMenu.ts) | Map catalog types to sidebar sections, applying placement and legacy visibility. Compiles to `dist/build/js/items/equipmentMenu.js`. |
 | [`src/js/items/itemTypeChoices.ts`](../src/js/items/itemTypeChoices.ts) | Find supported replacements and variant picker options from catalog definitions. Compiles to `dist/build/js/items/itemTypeChoices.js`. |
@@ -108,6 +108,7 @@ shared editor state and calls feature registration functions in startup order.
 | [`src/js/render/itemGeometry.ts`](../src/js/render/itemGeometry.ts) | Strict coordinate transforms and measurement for placed items. |
 | [`src/js/render/itemImages.ts`](../src/js/render/itemImages.ts) | Typed image caching, preload, and small item highlights. Compiles to `dist/build/js/render/itemImages.js`. |
 | [`src/js/render/proceduralShapes.ts`](../src/js/render/proceduralShapes.ts) | Procedural item rendering and shape specific resize behavior. |
+| [`src/js/render/itemStack.ts`](../src/js/render/itemStack.ts) | Paint bands, overlay positions, and stable canvas ordering from item definitions and placed item sequence. |
 | [`src/js/render/roomCanvas.ts`](../src/js/render/roomCanvas.ts) | Room drawing, grid, title and default wall previews. |
 
 ### User interface
@@ -284,31 +285,32 @@ in sync when adding or moving an eager script. The page head loads
 78. `src/js/render/itemGeometry.ts` → `dist/build/js/render/itemGeometry.js`
 79. `src/js/render/itemImages.ts` → `dist/build/js/render/itemImages.js`
 80. `dist/build/js/render/proceduralShapes.js`
-81. `dist/build/js/render/roomCanvas.js`
-82. `src/js/state/bundles.ts` → `dist/build/js/state/bundles.js`
-83. `src/js/state/canvasSync.ts` → `dist/build/js/state/canvasSync.js`
-84. `src/js/state/clipboard.ts` → `dist/build/js/state/clipboard.js`
-85. `src/js/state/itemCommands.ts` → `dist/build/js/state/itemCommands.js`
-86. `src/js/state/roomHistory.ts` → `dist/build/js/state/roomHistory.js`
-87. `src/js/state/roomParts.ts` → `dist/build/js/state/roomParts.js`
-88. `dist/build/js/ui/customItems.js`
-89. `dist/build/js/ui/dialogs.js`
-90. `dist/build/js/ui/equipment.js`
-91. `dist/build/js/ui/itemDetails.js`
-92. `src/js/ui/layerPanel.ts` → `dist/build/js/ui/layerPanel.js`
-93. `src/js/ui/quickSetup.ts` → `dist/build/js/ui/quickSetup.js`
-94. `src/js/ui/reachDialogs.ts` → `dist/build/js/ui/reachDialogs.js`
-95. `dist/build/js/ui/roomSettings.js`
-96. `src/js/ui/shell.ts` → `dist/build/js/ui/shell.js`
-97. `src/js/ui/splitView.ts` → `dist/build/js/ui/splitView.js`
-98. `src/js/ui/storage.ts` → `dist/build/js/ui/storage.js`
-99. `src/js/ui/templates.ts` → `dist/build/js/ui/templates.js`
-100. `src/js/util/browser.ts` → `dist/build/js/util/browser.js`
-101. `src/js/util/geometry.ts` → `dist/build/js/util/geometry.js`
-102. `src/js/util/values.ts` → `dist/build/js/util/values.js`
-103. `src/js/app/runtime.ts` → `dist/build/js/app/runtime.js`
-104. `src/main.ts` → `dist/build/main.js`
-105. `dist/build/js/pocLoginCloud.js`
+81. `src/js/render/itemStack.ts` → `dist/build/js/render/itemStack.js`
+82. `dist/build/js/render/roomCanvas.js`
+83. `src/js/state/bundles.ts` → `dist/build/js/state/bundles.js`
+84. `src/js/state/canvasSync.ts` → `dist/build/js/state/canvasSync.js`
+85. `src/js/state/clipboard.ts` → `dist/build/js/state/clipboard.js`
+86. `src/js/state/itemCommands.ts` → `dist/build/js/state/itemCommands.js`
+87. `src/js/state/roomHistory.ts` → `dist/build/js/state/roomHistory.js`
+88. `src/js/state/roomParts.ts` → `dist/build/js/state/roomParts.js`
+89. `dist/build/js/ui/customItems.js`
+90. `dist/build/js/ui/dialogs.js`
+91. `dist/build/js/ui/equipment.js`
+92. `dist/build/js/ui/itemDetails.js`
+93. `src/js/ui/layerPanel.ts` → `dist/build/js/ui/layerPanel.js`
+94. `src/js/ui/quickSetup.ts` → `dist/build/js/ui/quickSetup.js`
+95. `src/js/ui/reachDialogs.ts` → `dist/build/js/ui/reachDialogs.js`
+96. `dist/build/js/ui/roomSettings.js`
+97. `src/js/ui/shell.ts` → `dist/build/js/ui/shell.js`
+98. `src/js/ui/splitView.ts` → `dist/build/js/ui/splitView.js`
+99. `src/js/ui/storage.ts` → `dist/build/js/ui/storage.js`
+100. `src/js/ui/templates.ts` → `dist/build/js/ui/templates.js`
+101. `src/js/util/browser.ts` → `dist/build/js/util/browser.js`
+102. `src/js/util/geometry.ts` → `dist/build/js/util/geometry.js`
+103. `src/js/util/values.ts` → `dist/build/js/util/values.js`
+104. `src/js/app/runtime.ts` → `dist/build/js/app/runtime.js`
+105. `src/main.ts` → `dist/build/main.js`
+106. `dist/build/js/pocLoginCloud.js`
 
 ## Updating agent context
 

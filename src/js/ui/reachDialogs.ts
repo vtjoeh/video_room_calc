@@ -100,7 +100,7 @@ function finishCertifiedDisplayInsert(attrs: Record<string, unknown>) {
     }
     const uuid = crypto.randomUUID();
     const item: PlacedItemRecord = { ...attrs, data_deviceid: 'certifiedDisplay', id: uuid };
-    insertShapeItem('certifiedDisplay', allDeviceTypes['certifiedDisplay'].parentGroup, item, uuid, true);
+    insertShapeItem('certifiedDisplay', item, uuid, true);
     roomObj.items.push(item);
     roomObjItemsMap.set(uuid, item);
     setTimeout(() => { canvasToJson() }, 100);
@@ -306,7 +306,7 @@ function finishDiscasInsert(attrs: Record<string, unknown>) {
     }
     const uuid = crypto.randomUUID();
     const item: PlacedItemRecord = { ...attrs, data_deviceid: 'displayCustom', id: uuid };
-    insertShapeItem('displayCustom', allDeviceTypes['displayCustom'].parentGroup, item, uuid, true);
+    insertShapeItem('displayCustom', item, uuid, true);
     roomObj.items.push(item);
     roomObjItemsMap.set(uuid, item);
     setTimeout(() => { canvasToJson() }, 100);

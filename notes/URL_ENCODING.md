@@ -393,72 +393,18 @@ differs (or is new); unchanged fragments are dropped.
 | Encoder loop | `createShareableLink()` — tracks `prevTokens` of the **last actually-emitted** item (off-stage items, which return `''`, do not advance the diff base) |
 | Token parser | `window.VRC.io.shareableUrl.parseTokens()` — `if (char === '_' …)` branch clones the preceding token record and continues overriding |
 
-## Item Ordering Optimization
+## Placed item order
 
-The `_` repeat compression (above) only collapses **consecutive**
-same-`sid` items, and `createShareableLink()` walks `roomObj.items` in
-insertion/z-order — so interleaved same-type items break the chain.
+`createShareableLink()` emits items in their `roomObj.items` sequence.
+The decoder appends items in token order. The canvas uses that sequence
+to resolve ties between equal render orders, so saving, copying, and
+loading a link preserve the same overlap. VRC JSON files also preserve
+the placed item sequence.
 
-`reorderItemsForSharing()` reorders `roomObj.items` **in place** to
-maximize `_` chaining. It runs at two times:
-
-1. **On every load** — right after `VRC.state.roomItems.dedupe(roomObj)` and before the
-   first draw, on all four load paths: URL page load (`getQueryString`),
-   template-string loader (`loadTemplate`), `.vrc.json` import
-   (`finishVrcImport`), and WD `.json` import
-   (`importWorkspaceDesignerFile`). So a freshly loaded room is already
-   compact without any user action. (Deliberately **not** wired into the
-   undo/redo restore or xConfig-import paths.)
-2. **On the Shareable Template Hyperlink button** (`copyLinkToClipboard()`)
-   — re-runs with warm encode maps for the optimal result.
-
-The reorder persists (mutates `roomObj.items`), so every later
-auto-synced link in the session stays compact.
-
-> **Cold maps on load:** at load time `_groupUrlEncodeMap` /
-> `_layerUrlEncodeMap` / `itemsOffStageId` aren't built yet (they're
-> populated inside `createShareableLink()`), so the load-time sort of
-> *grouped/layered* items is slightly less optimal than the button's.
-> The URL is still correct and the common case (repeated ungrouped
-> items) is fully optimized; clicking the button self-heals to optimal.
->
-> **Stored template URLs** (`src/js/templates.ts`) are intentionally left in
-> old full-form — they auto-optimize on load via path #1, so there's no
-> need to pre-compress the source strings.
-
-### Ordering rules (`reorderItemsForSharing()`)
-
-1. Group by type prefix (`sid`) in first-appearance order — makes all
-   same-type items consecutive.
-2. Within a group, sort by **fewer attributes first** (`keyCount`) so
-   each item is a superset of the prior (the `_` diff can add/override
-   but not remove keys).
-3. Then by attribute-set signature (`keySig`) to cluster identical
-   structures, then by full encoded string to cluster identical
-   labels/geometry — so `~text~` and shared value fragments drop out of
-   the diff.
-4. Off-stage items (`itemsOffStageId`, never URL-encoded) are preserved
-   at the end so no item is lost when the array is reassigned.
-
-### Safety
-
-- Reorder can only help or be neutral — the `_` diff already falls back
-  to a full `SID…` repeat when not beneficial.
-- Only **z-order (draw stacking)** is affected; group/customItem
-  membership is rebuilt post-parse from `data_groupId` /
-  `data_customItemId` (order-independent).
-- `canvasToJson()` / `updateRoomObjFromTrNode()` update items **in place
-  by id** and only append genuinely-new items, so the persisted reorder
-  survives subsequent edits (new items append at the end until the next
-  template-link click regroups them).
-
-### Implementation cross-reference
-
-| Concern | Location |
-|---------|----------|
-| Reorder helper | `reorderItemsForSharing(items)` — just above `createShareableLink()` |
-| Button trigger | `copyLinkToClipboard()` — `roomObj.items = reorderItemsForSharing(roomObj.items)` before `createShareableLink()` |
-| Load triggers | after `VRC.state.roomItems.dedupe(roomObj)` in `getQueryString` (URL), `loadTemplate` (templates/default), `finishVrcImport` (.vrc.json), and the WD-import block (`importWorkspaceDesignerFile`) |
+The `_` repeat syntax still compresses consecutive items with the same
+URL key. Interleaved keys can produce longer links. Existing links load
+in their encoded sequence, including any grouping applied when they
+were originally generated.
 
 ## ConfigurableColor URL Encoding (`u` / `v`)
 

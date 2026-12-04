@@ -938,25 +938,3 @@ function refreshRoomPartGhostState() {
         roomPartGhostedIds.push(id);
     });
 }
-
-/* The room parts swap ends of layerTransform with the zoom. On the floor plan they sit ABOVE every item
- * group, which is what makes a part readable as a room over its own contents. Zoomed into one they drop
- * to the bottom, where a neighbouring part is a backdrop instead of a pale rectangle painted over this
- * room's furniture; only the floor plan image, which lives in layerGrid, is lower.
- *
- * It has to put them BACK, not just lower them: Konva's add() leaves a child that is already in the
- * container where it is, so stageAddLayers() re-adding the groups does not restore the order and a room
- * lowered once would stay low for the rest of the session. */
-function applyRoomPartStacking() {
-    if (typeof groupRooms === 'undefined' || !groupRooms.getParent()) return;
-
-    if (isActiveRoomPart) {
-        groupRooms.zIndex(0);
-        return;
-    }
-
-    groupRooms.moveToTop();
-    groupRoomPartWallsPreview.moveToTop();
-    overlayLabels.moveToTop();
-    tr.moveToTop();
-}

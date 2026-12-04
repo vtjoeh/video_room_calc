@@ -179,7 +179,6 @@ function loadTemplate(x: string): void {
     const roomItems = VRC.state.roomItems;
     if (!roomItems) throw new Error('Room item state is unavailable');
     roomItems.dedupe(roomObj);
-    roomObj.items = reorderItemsForSharing(roomObj.items); /* pre-optimize URL order on load, same as the template-link click */
     drawRoom(true, true);
     requiredTemplateButton('defaultOpenTab').click();
     requiredTemplateButton('subTabRoomSetup').click();
