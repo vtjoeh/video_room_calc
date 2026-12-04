@@ -56,7 +56,9 @@ the eager and lazy browser scripts, and core assets. Its cache name is
 `APP_VERSION + '-' + BUILD_VERSION` (the `-` suffix omitted when
 `BUILD_VERSION` is empty), both read from `js/version.js` via
 `importScripts()` in the compiled `dist/build/sw.js`. The root `sw.js` loader
-keeps the service worker URL and scope stable.
+keeps the service worker URL and scope stable. Precache requests bypass
+the HTTP cache so a new service worker cannot copy a previous build's
+scripts into its new cache.
 
 **`js/version.js` is the single source of truth for the app version.**
 It carries TWO constants: `APP_VERSION` (the user-visible version) and

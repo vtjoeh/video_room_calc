@@ -96,8 +96,7 @@ function findFourCorners(item: PlacedItemRecord): GeometryPoint[] {
 
     } else {
         const definition = item.data_deviceid ? allDeviceTypes[item.data_deviceid] : undefined;
-        const positioned = positionedItem(item);
-        if (!definition || typeof definition.width !== 'number' || typeof definition.depth !== 'number' || !positioned) return shapeCorners;
+        if (!definition || typeof definition.width !== 'number' || typeof definition.depth !== 'number') return shapeCorners;
         width = definition.width / 1000;
         height = definition.depth / 1000;
 
@@ -105,6 +104,9 @@ function findFourCorners(item: PlacedItemRecord): GeometryPoint[] {
             width = width * 3.28084;
             height = height * 3.28084;
         }
+
+        const positioned = positionedItem({ ...item, width, height });
+        if (!positioned) return shapeCorners;
 
         shapeCorners[0] = findNewTransformationCoordinate(positioned, width / 2, height / 2);
         shapeCorners[1] = findNewTransformationCoordinate(positioned, -width / 2, height / 2);

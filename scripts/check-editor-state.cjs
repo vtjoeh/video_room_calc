@@ -38,4 +38,36 @@ state.layers.removeHiddenItemsForExport(exportRoom, layers);
 assert.deepEqual(Array.from(exportRoom.items, item => item.id), ['a']);
 assert.equal(exportRoom.customItems.length, 0);
 
-console.log('Flat item categorization, deduplication, and VRC layer behavior passed.');
+for (const file of ['util/geometry.js', 'render/itemGeometry.js', 'state/roomParts.js']) {
+    vm.runInContext(readFileSync(join(__dirname, '..', `dist/build/js/${file}`), 'utf8'), context);
+}
+
+Object.assign(context, {
+    structuredClone,
+    allDeviceTypes: {
+        ceilingFan: { width: 1000, depth: 1000 },
+        chair: { width: 640, depth: 640 },
+    },
+    isActiveRoomPart: false,
+    pxOffset: 40,
+    pyOffset: 40,
+    scale: 40,
+    ROOM_PART_EDGE_DEVICES: [],
+    itemsOffStageId: [],
+    roomPartCanvasOnlyIds: [],
+});
+
+for (const [unit, unitsPerMeter] of [['meters', 1], ['feet', 3.28084]]) {
+    const fan = { id: 'fan', data_deviceid: 'ceilingFan', x: 3, y: 3, rotation: 90 };
+    const chair = { id: 'chair', data_deviceid: 'chair', x: 7, y: 3 };
+    const outside = { ...fan, id: 'outside', x: 30 };
+    context.roomObj = { unit, room: { roomWidth: 10, roomLength: 10 }, items: [fan, chair, outside] };
+    context.listItemsOffStage();
+    assert.deepEqual(Array.from(context.itemsOffStageId), ['outside'],
+        `New equipment must be included in exports in ${unit}`);
+    const corners = context.findFourCorners(fan);
+    const span = Math.max(...corners.map(point => point.x)) - Math.min(...corners.map(point => point.x));
+    assert(Math.abs(span - unitsPerMeter) < 1e-10, `Fan footprint in ${unit}`);
+}
+
+console.log('Flat item categorization, deduplication, VRC layers, and new item export bounds passed.');
