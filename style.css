@@ -78,6 +78,14 @@ a {
   box-shadow: var(--vrc-focus-shadow);
 }
 
+/* A field's ring is drawn inside its own border. The scrolling panels clip whatever a field draws
+   outside itself, which left the outer ring showing above and below and cut off at the sides. */
+:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"]), select, textarea):focus-visible,
+#equipmentSearchBar:has(input:focus-visible) {
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
 body.room-calculator {
   padding: 0;
   padding-top: 30px;
