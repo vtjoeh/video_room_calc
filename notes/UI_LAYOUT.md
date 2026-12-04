@@ -158,6 +158,13 @@ the list for the shipped look. The Preset box names the preset the current
 colours match exactly, or reads Custom. The address name is matched in any
 case, so `?themeLab` works too. None of this applies without the lab.
 
+`theme.js` adds the lab's script only when the lab is on, so nobody else
+downloads it. The saved colours go on as soon as it runs, and the panel itself
+is built after the page's `load` event when the browser is idle. A dragged
+panel is pinned by left and top, so `keepPanelOnScreen()` pulls it back inside
+the window when the panel is built and on every resize. The saved position is
+left alone, so the panel returns to it when the window grows again.
+
 The app loads a local copy of Inter and the Momentum icon font. When updating
 the icon package, copy the glyph mappings used by the HTML and JavaScript from
 the same package version as `MomentumFontIcon.woff2`. Use `currentColor` for

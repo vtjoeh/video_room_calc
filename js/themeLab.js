@@ -582,6 +582,18 @@
 
         document.body.appendChild(panel);
         refreshPanel();
+        keepPanelOnScreen();
+        window.addEventListener('resize', keepPanelOnScreen);
+    }
+
+    /* A dragged panel is pinned by left and top, so a smaller window can leave it outside. The saved position
+       is left alone, so the panel goes back to where it was put when the window grows again. */
+    function keepPanelOnScreen() {
+        if (!panel || !state.pos) return;
+        const r = panel.getBoundingClientRect();
+        const x = Math.max(0, Math.min(window.innerWidth - r.width, parseFloat(state.pos.left) || 0));
+        const y = Math.max(0, Math.min(window.innerHeight - r.height, parseFloat(state.pos.top) || 0));
+        Object.assign(panel.style, { left: x + 'px', top: y + 'px' });
     }
 
     window.addEventListener('vrc:themechange', () => {
@@ -589,10 +601,11 @@
         refreshPanel();
     });
 
+    /* The saved colours go on at once so the page never shows the shipped ones first. The panel is built
+       once the app has finished loading and the browser is idle, so it costs the app's own start nothing. */
     apply();
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => { apply(); buildPanel(); });
-    } else {
-        buildPanel();
-    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply, { once: true });
+    const buildWhenIdle = () => (window.requestIdleCallback || setTimeout)(() => { apply(); buildPanel(); });
+    if (document.readyState === 'complete') buildWhenIdle();
+    else window.addEventListener('load', buildWhenIdle, { once: true });
 })();
