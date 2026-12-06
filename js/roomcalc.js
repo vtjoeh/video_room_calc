@@ -8449,7 +8449,7 @@ let stageFloors = [
     },
     {
         /* WD objectType stadiumSeating: one object of rising steps. See CLAUDE.md "Stadium Seating". */
-        name: 'Stadium Seating',
+        name: 'Stadium (steps)',
         id: 'stadiumSeating',
         key: 'FC',
         frontImage: 'stadiumSeating-menu.png',

@@ -1508,6 +1508,9 @@ steps, where it used to be a set of boxes. VRC's `stadiumSeating` (key `FC`, in
 the `stageFloors` array so chairs and tables draw above it, family
 `resizeItem`) is the matching item, in the Stage/Floors menu.
 
+Its menu name is `Stadium (steps)`. A tile has room for two lines of about a
+dozen characters, and `Stadium Seating (steps)` lost its last word.
+
 | WD attribute | Meaning | VRC |
 |--------------|---------|-----|
 | `position` | CENTRE of the footprint in x and z, and the BASE of the steps in y | item x/y (upper left) and `data_zPosition` |
