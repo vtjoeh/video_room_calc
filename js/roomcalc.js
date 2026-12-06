@@ -8670,6 +8670,18 @@ function addOnBlurUnitInputListener() {
 
 addOnBlurUnitInputListener();
 
+/* Number of Rows is a count, not a length, so it is outside the .unitInput blur above and needs its own. */
+(function addStadiumRowsBlurListener() {
+    const rowsInput = document.getElementById('itemStadiumRows');
+    if (!rowsInput) return;
+    rowsInput.addEventListener('input', () => {
+        rowsInput.value = rowsInput.value.replace(/[^0-9]/g, '');
+    });
+    rowsInput.addEventListener('blur', () => {
+        if (!multiUpdateMode) updateItem();
+    });
+})();
+
 /* #itemFill: debounce input (500ms) so picker scrub doesn't spam updateItem(). */
 function addOnFillInputListeners() {
     const fillEl = document.getElementById('itemFill');
