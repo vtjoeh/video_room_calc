@@ -9788,12 +9788,7 @@ function parseShortenedXYUrl(parameters) {
                     roomObj.overlaysVisible.speakerCoverage = false;
                 }
 
-                if (shadeArray[8] === '1') {
-                    /* roomObj.workspace.theme = 'christmas'; */
-                    roomObj.workspace.theme = 'regular';
-                } else {
-                    roomObj.workspace.theme = 'regular';
-                }
+                roomObj.workspace.theme = (shadeArray[8] === '1') ? 'christmas' : 'standard';
 
 
             }
@@ -24269,15 +24264,7 @@ function updateRemoveDefaultWallsCheckBox() {
 
     document.getElementById('addCeilingCheckBox').checked = roomObj.workspace.addCeiling;
 
-    /* save until next year
-
-    if (roomObj.workspace.theme === 'christmas') {
-        document.getElementById('changeThemeCheckBox').checked = true;
-    } else {
-        document.getElementById('changeThemeCheckBox').checked = false;
-    }
-
-    */
+    syncHolidayThemeToggle();
 
     if (ws.removeDefaultWalls === false) {
         document.getElementById('addCeilingCheckBox').checked = true;
@@ -24632,6 +24619,21 @@ function addCeilingChange(e) {
     saveToUndoArray();
 }
 
+/* The Workspace Designer's Christmas theme: holiday pictures on the displays and the navigator, and every
+   plant becomes a Christmas tree. The designer offers it from 1 to 31 December, so the switch is shown for the
+   same dates. A room saved with the theme keeps its switch all year, or there would be no way to turn it off. */
+function holidayThemeInSeason() {
+    return new Date().getMonth() === 11;
+}
+
+function syncHolidayThemeToggle() {
+    const themed = roomObj.workspace.theme === 'christmas';
+    const row = document.getElementById('changeThemeDiv');
+    const box = document.getElementById('changeThemeCheckBox');
+    if (row) row.style.display = (themed || holidayThemeInSeason()) ? '' : 'none';
+    if (box) box.checked = themed;
+}
+
 function changeTheme(e) {
     if (e.srcElement.checked) {
         roomObj.workspace.theme = 'christmas';
@@ -24639,6 +24641,7 @@ function changeTheme(e) {
         roomObj.workspace.theme = 'standard';
     }
     saveToUndoArray();
+    postMessageToWorkspace();
 }
 
 function snapChange(e) {
@@ -32299,11 +32302,11 @@ function importWorkspaceDesignerFile(workspaceObj) {
                 delete wdItem.model;
             }
 
+            /* A themed export turns each plant into a tree, so a tree coming back is a plant in a themed room. */
             if (wdItem.objectType === 'tree' && document.getElementById('convertDefaultWallsOffCheckBox').checked === false) {
                 wdItem.objectType = 'plant';
-
-                /* save for next year */
-                /*     roomObj2.workspace.theme = 'christmas'; */
+                wdItem.scale = [1, 1, 1];
+                roomObj2.workspace.theme = 'christmas';
             }
 
             /* export and import of the simulated display is not fully supported, therefore convert it from a wall into a column to keep the object */
@@ -32515,11 +32518,11 @@ function importWorkspaceDesignerFile(workspaceObj) {
 
     }
 
-    if (workspaceObj.data && workspaceObj.data.vrc && workspaceObj.data.vrc.workspace && workspaceObj.data.vrc.workspace.theme) {
-        roomObj2.workspace.theme = workspaceObj.data.vrc.workspace.theme;
-
-
-        console.info('roomObj.workspace.theme: ', roomObj2.workspace.theme);
+    /* The designer's own "theme" and VRC's copy under data.vrc say the same thing. Anything but christmas is standard. */
+    const importedTheme = workspaceObj.theme
+        || (workspaceObj.data && workspaceObj.data.vrc && workspaceObj.data.vrc.workspace && workspaceObj.data.vrc.workspace.theme);
+    if (importedTheme) {
+        roomObj2.workspace.theme = (importedTheme === 'christmas') ? 'christmas' : 'standard';
     }
 
     if (workspaceObj.data && workspaceObj.data.vrc && workspaceObj.data.vrc.multiRoomFloorPlanMode) {
@@ -33663,7 +33666,7 @@ function postMessageToWorkspacNow() {
     message = { roomdesigner: { plan: exportRoomObjToWorkspace(), settings: { unit: unit } } }
 
 
-    message.roomdesigner.plan.theme = roomObj.workspace.theme || 'standard';
+    message.roomdesigner.plan.theme = (roomObj.workspace.theme === 'christmas') ? 'christmas' : 'standard';
 
     // message.roomdesigner.settings.roomView = 'farEnd'; // overview | farEnd | tableEnd | above | cameraCoverage | micCoverage | displayCoverage | accessibility | cables
     // message.roomdesigner.settings.occupancy = 'medium';  // empty | medium | full
@@ -34153,7 +34156,9 @@ function exportRoomObjToWorkspace() {
     workspaceObj.data = {};
     workspaceObj.data.vrc = {};
     workspaceObj.data.vrc.workspace = {};
-    workspaceObj.data.vrc.workspace.theme = roomObj.workspace.theme || 'regular';
+    workspaceObj.data.vrc.workspace.theme = (roomObj.workspace.theme === 'christmas') ? 'christmas' : 'standard';
+    /* The designer reads "theme" at the top level, so a saved file opens there with the theme on as well. */
+    if (roomObj.workspace.theme === 'christmas') workspaceObj.theme = 'christmas';
 
     if (roomObj.multiRoomFloorPlanMode) {
         workspaceObj.data.vrc.multiRoomFloorPlanMode = true;
@@ -34817,11 +34822,9 @@ function exportRoomObjToWorkspace() {
         let item = structuredClone(newItem);
 
         /* plants will be converted to christmas trees. Note: scale is different */
-        /*
         if (item.data_deviceid === 'plant' && roomObj.workspace.theme === 'christmas') {
             item.data_deviceid = 'tree';
         }
-         */
 
         if ((item.data_deviceid in workspaceKey)) {
             attr = workspaceKey[item.data_deviceid];

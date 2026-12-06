@@ -428,6 +428,21 @@ Each grid-line box in `customObjects[]`:
 
 ---
 
+## Holiday theme (`roomObj.workspace.theme`)
+
+The Workspace Designer has a Christmas theme: holiday pictures on the displays
+and the navigator, and a Christmas tree where the plant would be. It reads a
+top level `theme` on the plan (`christmas`, or `standard` for none) and offers
+the theme itself from 1 to 31 December.
+
+| Concern | Where |
+|---------|-------|
+| The value | `roomObj.workspace.theme`, `christmas` or `standard`. Anything else read from a file or a link is treated as `standard`. Left as `regular`, as the link decoder once wrote, the designer took it for a theme that was switched on |
+| The switch | Holiday Theme in the 3D View dialog, `changeTheme()`. `syncHolidayThemeToggle()` shows it in December, the designer's own dates, and all year for a room that already has the theme, so it can always be turned off |
+| Export | `plan.theme` on every postMessage, a top level `theme` in the saved file when the theme is on, and `data.vrc.workspace.theme` either way. Each `plant` is sent as a `tree` at `workspaceKey.tree`'s scale |
+| Import | A `tree` comes back as a `plant` and turns the theme on, unless the automatic conversion setting is off. A file's own `theme` is read too |
+| Link | Position 8 of the `B` flags |
+
 ## Stadium Seating (`stadiumSeating`)
 
 The WD's `objectType: "stadiumSeating"` is one object and maps one to one onto
