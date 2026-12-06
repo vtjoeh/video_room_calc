@@ -79,6 +79,23 @@ its *active* service worker regardless of how the reload was
 triggered, and a cache-first worker answers from its own cache without
 ever asking the network.
 
+### One load, not two
+
+A cache-first worker answers the first load after a release from the old
+cache while the new worker installs behind it, so a visitor used to need a
+second refresh. The registration script at the foot of `RoomCalculator.html`
+now reloads the page once when that new worker takes over.
+
+| Concern | Where |
+|---------|-------|
+| When it reloads | `updatefound` on a page that already had a controller and has not been touched (no `pointerdown` or `keydown` yet). It shows `#swUpdateDialog`, "Updating to the latest version...", and reloads on `controllerchange` |
+| Somebody already working | Left alone. They get the new version on their next load, as before |
+| A first visit | No controller at load, so the worker claiming the page is not an update and nothing reloads |
+| Staying on top | The New Room dialog can open after the note and cover it, so a 300 ms check puts the note back on top when another dialog appears |
+| Giving up | The new worker going `redundant` (a precache file failed) or 45 seconds passing takes the note away with no reload |
+| Open tabs | Not covered. The check only runs on load, so a tab left open updates on its next refresh |
+| The release that ships this | Still takes two loads, since the page a visitor has cached is the old one with no listener. It works from the release after |
+
 **If you land a change and still see old behavior while testing**, the
 version bump normally handles it, but the reliable manual fallback is
 DevTools → Application → **Storage** → **Clear site data** (or,

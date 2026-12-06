@@ -2562,6 +2562,17 @@ dialog::backdrop {
   backdrop-filter: blur(1px);
 }
 
+#swUpdateDialog {
+  width: fit-content;
+  min-width: 0;
+  max-width: 90vw;
+  min-height: 0;
+  max-height: none;
+  border-radius: 8px;
+  padding: 20px 28px;
+  font-weight: bold;
+}
+
 
 
 dialog hr {

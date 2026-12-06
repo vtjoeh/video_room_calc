@@ -3494,8 +3494,67 @@
 
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').then((registration) => {
+      const sw = navigator.serviceWorker;
+      /* No controller means a first visit: the worker that takes over is the one that just loaded this page. */
+      const hadController = !!sw.controller;
+      let touched = false;
+      let pending = false;
+      let reloaded = false;
+      let dialog = null;
+      let keepOnTop = null;
+
+      ['pointerdown', 'keydown'].forEach((type) => {
+        window.addEventListener(type, () => { touched = true; }, { capture: true, once: true });
+      });
+
+      const stopUpdate = () => {
+        pending = false;
+        clearInterval(keepOnTop);
+        if (dialog) dialog.remove();
+        dialog = null;
+      };
+
+      /* A dialog opened after this one covers it, so it is put back on top while the update runs. */
+      const showUpdateDialog = () => {
+        dialog = document.createElement('dialog');
+        dialog.id = 'swUpdateDialog';
+        dialog.textContent = 'Updating to the latest version...';
+        dialog.addEventListener('cancel', (e) => e.preventDefault());
+        document.body.appendChild(dialog);
+        dialog.showModal();
+        const others = () => document.querySelectorAll('dialog[open]:not(#swUpdateDialog)').length;
+        let seen = others();
+        keepOnTop = setInterval(() => {
+          const now = others();
+          if (!dialog.open || now > seen) {
+            if (dialog.open) dialog.close();
+            dialog.showModal();
+          }
+          seen = now;
+        }, 300);
+      };
+
+      /* Somebody already working is left alone and gets the new version on their next load. */
+      const updateFound = (worker) => {
+        if (!worker || !hadController || touched || pending) return;
+        pending = true;
+        showUpdateDialog();
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'redundant') stopUpdate();
+        });
+        setTimeout(() => { if (!reloaded) stopUpdate(); }, 45000);
+      };
+
+      sw.addEventListener('controllerchange', () => {
+        if (!pending || reloaded) return;
+        reloaded = true;
+        window.location.reload();
+      });
+
+      sw.register('./sw.js').then((registration) => {
         console.log('Service Worker registered:', registration);
+        registration.addEventListener('updatefound', () => updateFound(registration.installing));
+        updateFound(registration.installing);
         /* Force an immediate byte-compare check against sw.js (and its
          * importScripts, i.e. js/version.js) on every load, rather than
          * waiting on the browser's internal (~24h) background check. Cheap:
