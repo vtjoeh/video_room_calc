@@ -3,6 +3,11 @@
 https://collabexperience.com
 
 
+**0.1.675**
+- Holiday Theme switch returned from last year.
+- Support for Stadium stairs object from the Workspace Designer.
+- Tweaked Light / Dark mode CSS.
+
 **0.1.674**
 - Updated Dark/Light theme colors.
 - Bug fixes.

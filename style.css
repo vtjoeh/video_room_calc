@@ -556,15 +556,15 @@ button:not(:disabled) {
   width: 100%;
 }
 
+/* The title shrinks with the window and then wraps onto a second line, never cut off with dots. The floor on
+   its width is what keeps it to two lines, which is all the 47px bar has room for. */
 #lblHeaderTitle {
-  font-size: var(--mds-font-size-heading-small);
+  font-size: clamp(0.8125rem, 1.7vw, var(--mds-font-size-heading-small));
   font-weight: var(--mds-font-weight-bold);
-  line-height: var(--mds-font-lineheight-heading-small);
+  line-height: 1.15;
   margin: 0;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 9.5em;
+  flex-shrink: 1;
 }
 
 #lblSubtitle {
@@ -4154,6 +4154,8 @@ body.svBp900 .displayWhenLessThan900 { display: contents; color: var(--mds-color
 /* Mirror @media (max-width: 783px) */
 
 body.svBp783 .ContainerHeader { gap: 2px; }
+/* In split view the pane is narrow while the window is not, so the title's own vw sizing does not see it. */
+body.svBp900 #lblHeaderTitle { font-size: 0.8125rem; }
 body.svBp783 #lblHeaderTitle { max-width: 145px; }
 
 
