@@ -71,6 +71,7 @@ const PRECACHE_ASSETS = [
   './assets/images/ceilingFan-menu.png',
   './assets/images/ceilingFan-top.png',
   './assets/images/ceilingGrid-menu.png',
+  './assets/images/stadiumSeating-menu.png',
   './assets/images/ceilingMic-front.png',
   './assets/images/ceilingMic-top.png',
   './assets/images/ceilingMicPro-front.png',

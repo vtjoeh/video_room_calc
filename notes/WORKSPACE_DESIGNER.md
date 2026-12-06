@@ -428,6 +428,16 @@ Each grid-line box in `customObjects[]`:
 
 ---
 
+## Stadium Seating (`stadiumSeating`)
+
+The WD's `objectType: "stadiumSeating"` is one object and maps one to one onto
+VRC's `stadiumSeating` item, with no `data.vrc` record needed. `position` is the
+centre of the footprint at the base of the steps, row 0 is the low row at local
+-z, each row n is `stepHeight * (n + 1)` tall, and `backExtension` deepens the
+last row. VRC stores the whole depth (`rows * rowLength + backExtension`) as the
+item length and derives `rowLength` from it. The full attribute table and the
+code cross-reference are in `CLAUDE.md` under "Stadium Seating".
+
 ## Custom Window Wall Round-Trip (`wallCustomWindow`)
 
 Same hybrid pattern as Ceiling Grid: the VRC item (including its full

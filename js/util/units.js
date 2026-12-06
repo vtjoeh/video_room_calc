@@ -177,6 +177,10 @@ window.VRC.util = window.VRC.util || {};
                 item.data_gridLength = item.data_gridLength * ratio;
             }
 
+            ['data_stepHeight', 'data_backExtension'].forEach(f => {
+                if (f in item && !isNaN(item[f])) item[f] = item[f] * ratio;
+            });
+
             if (Array.isArray(item.data_customWindows)) {
                 item.data_customWindows.forEach(w => {
                     ['distFromLeft', 'width', 'height', 'baseZ'].forEach(f => {

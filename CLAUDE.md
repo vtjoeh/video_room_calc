@@ -1501,6 +1501,45 @@ letters; `width` / `height` ride `c` / `e`.
 
 ---
 
+## Stadium Seating (`stadiumSeating`)
+
+The Workspace Designer's `objectType: "stadiumSeating"` is ONE object of rising
+steps, where it used to be a set of boxes. VRC's `stadiumSeating` (key `FC`, in
+the `stageFloors` array so chairs and tables draw above it, family
+`resizeItem`) is the matching item, in the Stage/Floors menu.
+
+| WD attribute | Meaning | VRC |
+|--------------|---------|-----|
+| `position` | CENTRE of the footprint in x and z, and the BASE of the steps in y | item x/y (upper left) and `data_zPosition` |
+| `rotation[1]` | Plain y rotation | `-rotation` in radians, no 90 degree offset |
+| `width` | Across the rows | `width` |
+| `rows` | Number of steps, 1 to 20 | `data_rows` |
+| `rowLength` | Depth of one step | derived, never stored |
+| `stepHeight` | Rise per step. Row n is a box `stepHeight * (n + 1)` tall | `data_stepHeight` |
+| `backExtension` | Extra depth on the LAST row, for a landing to the back wall | `data_backExtension`, stored only when above 0 |
+| `color` | Default `#ccc` | `data_fill` |
+
+Row 0 is the lowest and sits at local -z, which is the item's top edge on the
+canvas, and the rows rise toward +z. The whole depth is
+`rows * rowLength + backExtension`, and that one number is what VRC stores as
+the item length. **The row length is always derived**
+(`stadiumRowLength()`: length minus back extension, over rows), so dragging a
+resize handle stretches the rows and a feet to meters switch cannot lose a row
+the way the Row of Chairs count once did.
+
+| Concern | Where |
+|---------|-------|
+| Helpers | `stadiumRows()`, `stadiumRowLength()`, `stadiumBackExtension()` next to `ceilingPoleDerivedHeight()`. Canvas, Details, URL and WD export all read through them |
+| Canvas | One `Konva.Shape` in `insertTable()`: each row a shade darker than the one in front, so the rising direction reads at a glance. It paints with raw `ctx` calls, so it has its own `hitFunc` |
+| Details | Number of Rows, Row Length, Step Height, Back Extension. Each box remembers what it showed (`dataset.shown`). Typing rows, row length or back extension makes the Length follow; otherwise the Length box stands and the row length is what that leaves. The Height box is hidden: the height is rows times step height |
+| Four place rule | `data_rows`, `data_stepHeight`, `data_backExtension`: `insertTable()`, `updateNodeAttributes()`, both branches of `updateRoomObjFromTrNode()`, `copyToCanvasClipBoard()`. The two lengths are in both unit conversion loops |
+| URL | `nr` rows, `sp` step height x100, `bx` back extension x100, gated on the device id |
+| WD export | A branch in `workspaceObjWallPush()`, reached from the `stageFloors` bucket |
+| WD import | `wdItemToRoomObjItem()` folds rows, row length and back extension into `wdItem.length` up front, then the ordinary width/length and centre to corner code places it. Missing values are the WD's own defaults (4 wide, 4 rows, 0.9, 0.15) |
+| The chairs | Separate objects in the WD file, each with its own elevation, so they import and export as ordinary chairs. Row h of the WD's own auditorium sits at `h * stepHeight`, which is the top of step h - 1 |
+
+---
+
 ## Certified Display item (`certifiedDisplay`)
 
 `certifiedDisplay` is a `displays`-class device whose physical size is

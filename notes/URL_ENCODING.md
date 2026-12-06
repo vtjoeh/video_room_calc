@@ -187,6 +187,7 @@ Each device/furniture type has a 2-character uppercase key:
 | `WQ` | Cone (cylinder variant with `data_radius2`) |
 | `WR` | Workspace Designer Text (`wdText`) |
 | `WS` | Ceiling Grid (`ceilingGrid`; 2-char `gw` / `gl` tile dimensions) |
+| `FC` | Stadium Seating (`stadiumSeating`; 2-char `nr` / `sp` / `bx`) |
 | `WT` | Bar Table (`tblBar`) |
 | `WU` | Ceiling Pole (`cylinderPole`; ceiling-hung, `b` carries z, no `j`) |
 | `WV` | Door Header Wall (`wallStdHeader`; ceiling-hung like `WU`) |
@@ -247,6 +248,9 @@ After an item type prefix, lowercase letters encode attributes:
 | `ll` | layer number | Number | VRC layer reference: `ll1`=Ceiling, `ll20`+ = custom layers. Omitted for Default (0) and on items that carry `s` or `t` |
 | `gw` | ceilingGrid tile width (×100) | Number | `data_gridWidth` for `ceilingGrid` items only. 2-char code (accumulated by the tokenizer like `cd` / `ll`). `gw{N}` where N = width × 100 in current unit. Both encoder and decoder gate on `data_deviceid === 'ceilingGrid'` |
 | `gl` | ceilingGrid tile length (×100) | Number | `data_gridLength` for `ceilingGrid` items only. 2-char code. `gl{N}` where N = length × 100 in current unit. Same deviceid gate as `gw` |
+| `nr` | stadiumSeating rows | Number | `data_rows` for `stadiumSeating` items only. Whole number, always emitted |
+| `sp` | stadiumSeating step height (×100) | Number | `data_stepHeight` in current unit. Same deviceid gate as `nr` |
+| `bx` | stadiumSeating back extension (×100) | Number | `data_backExtension` in current unit, emitted only when above 0. The row length is not sent: it is (length − back extension) / rows |
 | `lt` | VRC Line Type | Number | `data_lineType` for `lineTypeOption` devices (`box`, `stageFloor`, `boxdrop`). 2-char code. `lt1` = solid outline; dotted is the default and stays implicit. Decoder gates on the device-def flag |
 | `cw` | Custom Window Wall windows/frames | Tilde-compact | `data_customWindows` for `wallCustomWindow` only. 2-char code, but unlike every other letter its value is a whole `~<compact tokens>~` blob (same free-form tilde mechanism the bare `~text~` label uses, just keyed under `cw`) rather than a single number. Omitted when the array is empty. See "Custom Window Wall (`cw`) compact encoding" below |
 | `~text~` | label | String | data_labelField (URL encoded) |

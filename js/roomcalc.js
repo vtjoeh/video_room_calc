@@ -263,6 +263,27 @@ function isCeilingHungItem(deviceId) {
 /* Derived height (current unit) for ceiling-hung items: ceiling height minus the stored
  * base elevation (data_zPosition). Never stored on the item — the Details Height input
  * shows it read-only, and the WD export recomputes it in meters. */
+/* Stadium Seating. Stored: data_rows (whole number), data_stepHeight and data_backExtension (current unit).
+ * The row length is never stored: it is (item length - back extension) / rows, so resizing stretches the rows. */
+const STADIUM_DEFAULT_ROWS = 4;
+const STADIUM_MAX_ROWS = 20;
+function stadiumRows(src) {
+    const n = Math.round(Number(src && src.data_rows));
+    return (isFinite(n) && n >= 1) ? Math.min(n, STADIUM_MAX_ROWS) : STADIUM_DEFAULT_ROWS;
+}
+function stadiumStepHeightDefault() {
+    return (roomObj.unit === 'feet') ? 0.49 : 0.15;
+}
+/* Back extension can never use up the whole length: each row keeps at least a sliver. */
+function stadiumBackExtension(src, length) {
+    const b = Number(src && src.data_backExtension);
+    if (!isFinite(b) || b <= 0) return 0;
+    return Math.max(0, Math.min(b, Number(length) - 0.01 * stadiumRows(src)));
+}
+function stadiumRowLength(src, length) {
+    return (Number(length) - stadiumBackExtension(src, length)) / stadiumRows(src);
+}
+
 function ceilingPoleDerivedHeight(baseZ) {
     const ceilH = Number(activeRoomHeight())
         || (defaultWallHeight * (roomObj.unit === 'feet' ? 3.28084 : 1));
@@ -1050,6 +1071,7 @@ function populateGroupDetails(rectNode) {
         'itemOffsetDiv', 'roleDiv', 'mountDiv', 'colorDiv', 'fillDiv', 'itemLineTypeDiv',
         'itemFontSizeDiv', 'itemLineWidthPointerSizeRow',
         'itemGridWidthDiv', 'itemGridLengthDiv', 'itemFirstGridWidthDiv', 'itemFirstGridLengthDiv',
+        'itemStadiumRowsDiv', 'itemStadiumRowLengthDiv', 'itemStadiumStepHeightDiv', 'itemStadiumBackDiv',
     ];
     hideIds.forEach(id => {
         const el = document.getElementById(id);
@@ -2994,6 +3016,7 @@ function populateCustomItemDetails(rectNode) {
         'itemOffsetDiv', 'roleDiv', 'mountDiv', 'colorDiv', 'fillDiv', 'itemLineTypeDiv',
         'itemFontSizeDiv', 'itemLineWidthPointerSizeRow',
         'itemGridWidthDiv', 'itemGridLengthDiv', 'itemFirstGridWidthDiv', 'itemFirstGridLengthDiv',
+        'itemStadiumRowsDiv', 'itemStadiumRowLengthDiv', 'itemStadiumStepHeightDiv', 'itemStadiumBackDiv',
     ];
     hideIds.forEach(id => {
         const el = document.getElementById(id);
@@ -8423,6 +8446,18 @@ let stageFloors = [
         configurableColor: true,
         wdOpacity: true,
         defaultVert: 10,
+    },
+    {
+        /* WD objectType stadiumSeating: one object of rising steps. See CLAUDE.md "Stadium Seating". */
+        name: 'Stadium Seating',
+        id: 'stadiumSeating',
+        key: 'FC',
+        frontImage: 'stadiumSeating-menu.png',
+        family: 'resizeItem',
+        stroke: 'black',
+        strokeWidth: 1,
+        resizeable: ['width', 'depth'],
+        configurableColor: true,
     }
 ]
 
@@ -9204,6 +9239,10 @@ function convertItemUnitBasedOnRatio(item, ratio) {
     if ('data_gridLength' in item && !isNaN(item.data_gridLength)) {
         item.data_gridLength = round(item.data_gridLength * ratio);
     }
+
+    ['data_stepHeight', 'data_backExtension'].forEach(f => {
+        if (f in item && !isNaN(item[f])) item[f] = round(item[f] * ratio);
+    });
 
     if (Array.isArray(item.data_customWindows)) {
         item.data_customWindows.forEach(w => {
@@ -10245,6 +10284,12 @@ function parseShortenedXYUrl(parameters) {
                 if (isFinite(fgwNum) && fgwNum > 0) {
                     newItem.data_firstGridWidth = fgwNum;
                 }
+            }
+            /* nr / sp / bx = stadiumSeating rows, step height and back extension (the last two ÷100 to current unit). */
+            if (newItem.data_deviceid === 'stadiumSeating') {
+                if ('nr' in item && Number(item.nr) >= 1) newItem.data_rows = Math.round(Number(item.nr));
+                if ('sp' in item && Number(item.sp) > 0) newItem.data_stepHeight = Number(item.sp) / 100;
+                if ('bx' in item && Number(item.bx) > 0) newItem.data_backExtension = Number(item.bx) / 100;
             }
             if ('fl' in item && newItem.data_deviceid === 'ceilingGrid') {
                 const fglNum = Number(item.fl) / 100;
@@ -14161,6 +14206,12 @@ function createShareableLinkItem(item, prevTokens) {
         }
     }
 
+    if (item.data_deviceid === 'stadiumSeating') {
+        add('nr', 'nr' + stadiumRows(item));
+        if (Number(item.data_stepHeight) > 0) add('sp', 'sp' + Math.round(round(Number(item.data_stepHeight)) * 100));
+        if (Number(item.data_backExtension) > 0) add('bx', 'bx' + Math.round(round(Number(item.data_backExtension)) * 100));
+    }
+
     /* lt = VRC Line Type (1 = solid); dotted is the default and stays implicit. */
     if (item.data_lineType === 'solid') {
         add('lt', 'lt1');
@@ -15509,6 +15560,9 @@ function copyToCanvasClipBoard(nodes) {
         if (node.data_gridLength != null) {
             newAttr.data_gridLength = Number(node.data_gridLength);
         }
+        ['data_rows', 'data_stepHeight', 'data_backExtension'].forEach(f => {
+            if (node[f] != null) newAttr[f] = Number(node[f]);
+        });
 
         if (node.data_roomSurfaces != null) {
             newAttr.data_roomSurfaces = structuredClone(node.data_roomSurfaces);
@@ -16765,6 +16819,9 @@ function updateRoomObjFromTrNode() {
         if (node.data_gridLength != null) {
             itemAttr.data_gridLength = Number(node.data_gridLength);
         }
+        ['data_rows', 'data_stepHeight', 'data_backExtension'].forEach(f => {
+            if (node[f] != null) itemAttr[f] = Number(node[f]);
+        });
 
         if (node.data_roomSurfaces != null) {
             itemAttr.data_roomSurfaces = structuredClone(node.data_roomSurfaces);
@@ -16896,6 +16953,10 @@ function updateRoomObjFromTrNode() {
             } else {
                 delete item.data_gridLength;
             }
+            ['data_rows', 'data_stepHeight', 'data_backExtension'].forEach(f => {
+                if (itemAttr[f] != null) item[f] = itemAttr[f];
+                else delete item[f];
+            });
 
             if (itemAttr.data_roomSurfaces != null) {
                 item.data_roomSurfaces = itemAttr.data_roomSurfaces;
@@ -17200,6 +17261,11 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
     else if (insertDevice.id.startsWith('boxRoomPart')) {
         width = 3 * scale;
         height = 3 * scale;
+    }
+    else if (insertDevice.id === 'stadiumSeating') {
+        /* The Workspace Designer's own default: 4 m wide, 4 rows of 0.9 m. */
+        width = 4 * scale;
+        height = 3.6 * scale;
     }
     else if (insertDevice.id.startsWith('box') || insertDevice.id.startsWith('stageFloor')) {
         width = 1 * scale;
@@ -18038,6 +18104,54 @@ function insertTable(insertDevice, groupName, attrs, uuid, selectTrNode) {
             strokeWidth: allDeviceTypes[insertDevice.id].strokeWidth,
             opacity: (attrs.data_opacity == null ? 1 : Number(attrs.data_opacity)),
         });
+    } else if (insertDevice.id === 'stadiumSeating') {
+        tblWallFlr = new Konva.Shape({
+            x: pixelX,
+            y: pixelY,
+            rotation: rotation,
+            width: width,
+            height: height,
+            fill: attrs.data_fill || '#CCCCCC',
+            stroke: allDeviceTypes[insertDevice.id].stroke,
+            strokeWidth: allDeviceTypes[insertDevice.id].strokeWidth,
+            id: uuid,
+            draggable: true,
+            sceneFunc: (ctx, shape) => {
+                /* Top view: the lowest row is at the top edge and each row behind it is drawn a shade darker,
+                 * so the direction the seating rises reads at a glance. The last row carries the back extension. */
+                const w = shape.getAttr('width');
+                const h = shape.getAttr('height');
+                const rows = stadiumRows(shape);
+                const rowPx = stadiumRowLength(shape, h / scale) * scale;
+                ctx.beginPath();
+                ctx.rect(0, 0, w, h);
+                ctx.closePath();
+                ctx.fillStrokeShape(shape);
+                for (let n = 0; n < rows; n++) {
+                    const y0 = n * rowPx;
+                    const y1 = (n === rows - 1) ? h : y0 + rowPx;
+                    ctx.fillStyle = 'rgba(0, 0, 0, ' + (0.4 * n / Math.max(rows, 4)).toFixed(3) + ')';
+                    ctx.fillRect(0, y0, w, y1 - y0);
+                }
+                ctx.beginPath();
+                for (let n = 1; n < rows; n++) {
+                    ctx.moveTo(0, n * rowPx);
+                    ctx.lineTo(w, n * rowPx);
+                }
+                ctx.strokeStyle = shape.stroke();
+                ctx.lineWidth = shape.strokeWidth();
+                ctx.stroke();
+            },
+            hitFunc: (ctx, shape) => {
+                ctx.beginPath();
+                ctx.rect(0, 0, shape.getAttr('width'), shape.getAttr('height'));
+                ctx.closePath();
+                ctx.fillStrokeShape(shape);
+            }
+        });
+        tblWallFlr.data_rows = stadiumRows(attrs);
+        tblWallFlr.data_stepHeight = (attrs.data_stepHeight == null) ? stadiumStepHeightDefault() : Number(attrs.data_stepHeight);
+        tblWallFlr.data_backExtension = (attrs.data_backExtension == null) ? null : Number(attrs.data_backExtension);
     } else if (insertDevice.id === 'stageFloor') {
         tblWallFlr = new Konva.Rect({
             x: pixelX,
@@ -19841,6 +19955,27 @@ function updateItem() {
             } else {
                 delete item.data_firstGridLength;
             }
+        }
+
+        if (data_deviceid === 'stadiumSeating') {
+            const __stIn = id => document.getElementById(id);
+            const __stNum = id => Number(__stIn(id).value);
+            const __stChanged = id => __stIn(id).value !== __stIn(id).dataset.shown;
+            const __rows = __stNum('itemStadiumRows');
+            const __step = __stNum('itemStadiumStepHeight');
+            const __back = __stNum('itemStadiumBack');
+            const __rowLen = __stNum('itemStadiumRowLength');
+            const __resize = __stChanged('itemStadiumRows') || __stChanged('itemStadiumRowLength') || __stChanged('itemStadiumBack');
+            if (isFinite(__rows) && __rows >= 1) item.data_rows = Math.min(Math.round(__rows), STADIUM_MAX_ROWS);
+            if (isFinite(__step) && __step > 0) item.data_stepHeight = __step;
+            if (isFinite(__back) && __back > 0) item.data_backExtension = __back;
+            else delete item.data_backExtension;
+            /* Rows, row length or back extension typed: the length follows. Otherwise the Length box stands
+               and the row length is whatever that leaves. */
+            if (__resize && isFinite(__rowLen) && __rowLen > 0) {
+                item.height = round(stadiumRows(item) * __rowLen + (Number(item.data_backExtension) || 0));
+            }
+            delete item.data_vHeight;
         }
 
         if (data_deviceid === 'wallCustomWindow' && data_customWindows != null) {
@@ -22461,6 +22596,10 @@ function insertShapeItem(deviceId, groupName, attrs, uuid = '', selectTrNode = f
         node.data_firstGridWidth = (attrs.data_firstGridWidth == null) ? null : Number(attrs.data_firstGridWidth);
         node.data_firstGridLength = (attrs.data_firstGridLength == null) ? null : Number(attrs.data_firstGridLength);
         node.data_gridLength = (attrs.data_gridLength == null) ? null : Number(attrs.data_gridLength);
+
+        node.data_rows = (attrs.data_rows == null) ? null : Number(attrs.data_rows);
+        node.data_stepHeight = (attrs.data_stepHeight == null) ? null : Number(attrs.data_stepHeight);
+        node.data_backExtension = (attrs.data_backExtension == null) ? null : Number(attrs.data_backExtension);
 
         /* boxRoomPart per-room default-walls config — defensive mirror. */
         node.data_roomSurfaces = attrs.data_roomSurfaces ? structuredClone(attrs.data_roomSurfaces) : null;
@@ -25281,6 +25420,28 @@ function updateFormatDetails(eventOrShapeId, updateAutoZvalue = false) {
         if (__radius2Div) __radius2Div.style.display = 'none';
     }
 
+    /* stadiumSeating: rows, row length (derived from the length), step height and back extension. Each box
+     * remembers what it showed, so updateItem() can tell a typed row length from a typed Length. */
+    const __isStadium = shape.data_deviceid === 'stadiumSeating';
+    ['itemStadiumRowsDiv', 'itemStadiumRowLengthDiv', 'itemStadiumStepHeightDiv', 'itemStadiumBackDiv'].forEach(id => {
+        const div = document.getElementById(id);
+        if (div) div.style.display = __isStadium ? '' : 'none';
+    });
+    if (__isStadium) {
+        const __stLen = shape.height() / scale;
+        const __stBack = stadiumBackExtension(shape, __stLen);
+        const __stShow = (id, value) => {
+            const input = document.getElementById(id);
+            if (!input) return;
+            input.value = value;
+            input.dataset.shown = String(value);
+        };
+        __stShow('itemStadiumRows', stadiumRows(shape));
+        __stShow('itemStadiumRowLength', round(stadiumRowLength(shape, __stLen)));
+        __stShow('itemStadiumStepHeight', round(Number(shape.data_stepHeight) || stadiumStepHeightDefault()));
+        __stShow('itemStadiumBack', (__stBack > 0) ? round(__stBack) : '');
+    }
+
     /* ceilingGrid: show Grid Width/Length tile-size inputs (Width/Length stay visible). */
     const __gridWidthDiv = document.getElementById('itemGridWidthDiv');
     const __gridLengthDiv = document.getElementById('itemGridLengthDiv');
@@ -25460,7 +25621,7 @@ function updateFormatDetails(eventOrShapeId, updateAutoZvalue = false) {
     }
 
     /* ceilingGrid excluded: Z alone is the grid plane height (a stored data_vHeight would silently raise the plane by z + vHeight on WD export). */
-    if ((shape.data_deviceid.startsWith('wall') || shape.data_deviceid.startsWith('column') || parentGroup === 'tables' || parentGroup === 'stageFloors' || parentGroup === 'boxes' || parentGroup === 'rooms') && shape.data_deviceid !== 'ceilingGrid') {
+    if ((shape.data_deviceid.startsWith('wall') || shape.data_deviceid.startsWith('column') || parentGroup === 'tables' || parentGroup === 'stageFloors' || parentGroup === 'boxes' || parentGroup === 'rooms') && shape.data_deviceid !== 'ceilingGrid' && shape.data_deviceid !== 'stadiumSeating') {
         document.getElementById('itemVheightDiv').style.display = '';
     } else {
         document.getElementById('itemVheightDiv').style.display = 'none';
@@ -26456,6 +26617,11 @@ function insertItemFromMenu(data_deviceid, attrs) {
         attrs.data_zPosition = ceilingPoleDerivedHeight(poleLen); /* ceiling - length = base z (same complement math) */
     }
 
+    if (data_deviceid === 'stadiumSeating') {
+        if (attrs.data_rows == null) attrs.data_rows = STADIUM_DEFAULT_ROWS;
+        if (attrs.data_stepHeight == null) attrs.data_stepHeight = stadiumStepHeightDefault();
+    }
+
     /* ceilingGrid tile default dimensions.  */
     if (data_deviceid === 'ceilingGrid') {
         if (attrs.data_gridWidth == null) {
@@ -26906,7 +27072,7 @@ function createEquipmentMenu() {
 
     let chairsMenu = ['chair', 'wallChairs', 'pouf', 'personStanding', 'plant', 'doorRight2', 'doorLeft2', 'doorDouble2', 'couch'];
 
-    let stageFloorMenu = ['stageFloor'];
+    let stageFloorMenu = ['stageFloor', 'stadiumSeating'];
 
     let accessibilityMenu = ['wheelchair', 'wheelchairTurnCycle', 'circulationSpace'];
 
@@ -27897,7 +28063,7 @@ function resizeTableOrWall() {
         } else if (nodes[0].data_deviceid.startsWith('tblCurved')) {
             tr.resizeEnabled(false);
         }
-        else if (nodes[0].data_deviceid.startsWith('tbl') || nodes[0].data_deviceid.startsWith('box') || nodes[0].data_deviceid.startsWith('stageFloor') || nodes[0].data_deviceid.startsWith('carpet') || nodes[0].data_deviceid.startsWith('credenza')) {
+        else if (nodes[0].data_deviceid.startsWith('tbl') || nodes[0].data_deviceid.startsWith('box') || nodes[0].data_deviceid.startsWith('stageFloor') || nodes[0].data_deviceid === 'stadiumSeating' || nodes[0].data_deviceid.startsWith('carpet') || nodes[0].data_deviceid.startsWith('credenza')) {
             tr.enabledAnchors(['top-left', 'top-center', 'top-right', 'middle-right', 'middle-left', 'bottom-left', 'bottom-center', 'bottom-right']);
             tr.resizeEnabled(true);
         } else {
@@ -32713,6 +32879,23 @@ function wdItemToRoomObjItem(wdItemIn, data_deviceid, roomObj2, workspaceObj) {
         if (!wdItem.height) wdItem.height = 1;
     }
 
+    /* stadiumSeating: fold rows x rowLength + backExtension into the one length VRC stores (missing values are
+       the WD's own defaults), then let the ordinary width/length and centre-to-corner code below place it. */
+    if (data_deviceid === 'stadiumSeating') {
+        const stRows = Math.max(1, Math.round(Number(wdItem.rows) || 4));
+        const stRowLength = Number(wdItem.rowLength) > 0 ? Number(wdItem.rowLength) : 0.9;
+        const stBack = Number(wdItem.backExtension) > 0 ? Number(wdItem.backExtension) : 0;
+        item.data_rows = Math.min(stRows, STADIUM_MAX_ROWS);
+        item.data_stepHeight = Number(wdItem.stepHeight) > 0 ? Number(wdItem.stepHeight) : 0.15;
+        if (stBack > 0) item.data_backExtension = stBack;
+        wdItem.width = Number(wdItem.width) > 0 ? Number(wdItem.width) : 4;
+        wdItem.length = item.data_rows * stRowLength + stBack;
+        delete wdItem.rows;
+        delete wdItem.rowLength;
+        delete wdItem.stepHeight;
+        delete wdItem.backExtension;
+    }
+
     /* items will need a position, add one if not found */
     if (!('position' in wdItem)) {
         wdItem.position = [0, 0, 0];
@@ -34437,7 +34620,7 @@ function exportRoomObjToWorkspace() {
 
                 workspaceObjWallPush(item);
             }
-            else if (item.data_deviceid.startsWith('carpet')) {
+            else if (item.data_deviceid.startsWith('carpet') || item.data_deviceid === 'stadiumSeating') {
                 workspaceObjWallPush(item);
             }
         }
@@ -35330,6 +35513,21 @@ function exportRoomObjToWorkspace() {
         }
 
 
+
+        if (item.data_deviceid === 'stadiumSeating') {
+            /* One WD object. Its position is the centre of the footprint at the BASE of the steps, row 0 is
+               the low row at local -z (the VRC top edge) and the last row carries the back extension. */
+            const stBack = stadiumBackExtension(item, item.height);
+            workspaceItem.position[1] = Number(item.data_zPosition) || 0;
+            workspaceItem.rotation = [0, ((item.rotation) * -(Math.PI / 180)) || 0, 0];
+            workspaceItem.width = item.width;
+            workspaceItem.rows = stadiumRows(item);
+            workspaceItem.rowLength = stadiumRowLength(item, item.height);
+            workspaceItem.stepHeight = Number(item.data_stepHeight) || 0.15;
+            if (stBack > 0) workspaceItem.backExtension = stBack;
+            delete workspaceItem.height;
+            delete workspaceItem.length;
+        }
 
         if (item.id === 'primaryCeiling') {
             workspaceItem.scale = [item.height, verticalHeight, item.width];
