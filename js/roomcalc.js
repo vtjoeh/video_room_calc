@@ -8826,6 +8826,7 @@ function addOnNumberInputListener() {
     }
 
     let txtInputs = document.querySelectorAll(".textInput");
+    let roomNameAtFocus = null;
 
     for (var i = 0; i < txtInputs.length; i++) {
         txtInputs[i].addEventListener("input", (event) => {
@@ -8845,6 +8846,10 @@ function addOnNumberInputListener() {
             }
         })
 
+        txtInputs[i].addEventListener("focus", (event) => {
+            if (event.target.id === 'roomName' && !isRoomSubMode()) roomNameAtFocus = roomObj.name || '';
+        })
+
         txtInputs[i].addEventListener("blur", (event) => {
 
             if (event.target.value == ' ' && event.target.id === 'labelField2') {
@@ -8862,7 +8867,10 @@ function addOnNumberInputListener() {
                     setActiveRoomPartLabel(cleanedName);
                 } else {
                     roomObj.name = cleanedName;
+                    /* The Workspace Designer saves a room under its roomId, so a renamed copy of a design would overwrite the original there. */
+                    if (roomNameAtFocus !== null && cleanedName !== roomNameAtFocus) roomObj.roomId = createRoomId();
                 }
+                roomNameAtFocus = null;
             }
 
             if (event.target.id === 'roomNotes') {

@@ -64,6 +64,20 @@ current default.
 
 ---
 
+## The room id (`roomObj.roomId`)
+
+The Workspace Designer saves a room under its `roomId`, so two files carrying
+the same id are the same room there: opening the second overwrites the first.
+VRC sends `roomObj.roomId` as the plan's `roomId` and reads it back on import.
+
+| When | What happens to the id |
+|------|------------------------|
+| New room, template, shareable link, Quick Setup | A fresh `crypto.randomUUID()` (`createRoomId()`). The id is not in the link, so opening a link is always a new room |
+| Opening a `.vrc.json` or a Workspace Designer file | The file's own id is kept, so reopening a design to carry on editing it still updates the same room in the designer |
+| Renaming the floor | A fresh id, taken when the Room name box loses focus with a different name from the one it gained focus with. This is how a copy of somebody's design stops overwriting theirs. Typing does not change it per keystroke, since an open 3D view is sent the plan as it changes |
+| Renaming a Room Part (zoomed in) | Nothing. The box edits the part's label there, not the floor name |
+| Undo and redo | The snapshot carries the id, so undoing a rename puts the old id back with the old name |
+
 ## VRC Group and CustomItem Round-Trip
 
 The Workspace Designer has groups of its own: an object carries a
