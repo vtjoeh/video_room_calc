@@ -165,11 +165,16 @@ const THEME_STORAGE_KEY = 'vrcTheme';
             else setActiveOption(index);
         });
         listbox.addEventListener('pointerdown', event => event.preventDefault());
+        listbox.addEventListener('mousedown', event => event.preventDefault());
         listbox.addEventListener('click', event => {
             const option = event.target.closest('[role="option"]');
             if (option) chooseOption(option);
         });
-        trigger.addEventListener('blur', closeMenu);
+        /* iOS Safari blurs the button when an option is tapped, before the click, with nowhere for focus to go.
+           Closing on that blur took the menu away before the click landed, so the theme never changed. */
+        trigger.addEventListener('focusout', event => {
+            if (event.relatedTarget && !picker.contains(event.relatedTarget)) closeMenu();
+        });
         window.addEventListener('blur', closeMenu);
         document.addEventListener('pointerdown', event => {
             if (!listbox.hidden && !picker.contains(event.target)) closeMenu();
