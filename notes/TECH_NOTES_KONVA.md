@@ -633,6 +633,35 @@ win.
 
 ---
 
+## 27. A blurred shadow on a repeated shape is paid on every redraw
+
+Item labels (`addLabel()`) each carried a `Konva.Tag` with `shadowBlur: 7`,
+a fill, a stroke and the label's 0.85 opacity. That combination costs twice
+per label, per frame: the blur itself, and the buffer canvas Konva draws
+through when a shape with a fill and a stroke also has a shadow or opacity
+and `perfectDrawEnabled` is on. The blur is in screen pixels, so zooming in
+and a high pixel ratio both make it worse.
+
+Measured with 300 labels at 225% zoom, one redraw of `layerTransform`:
+
+| Tag settings | Chrome (2x) | Safari, iPhone simulator (3x) |
+|--------------|-------------|-------------------------------|
+| As it was | 360 ms | 15,000 ms |
+| `perfectDrawEnabled: false`, shadow on the fill only | 117 ms | 323 ms |
+| The same with `shadowBlur: 0` | 8 ms | 26 ms |
+| No shadow at all | 8 ms | 26 ms |
+
+So the tag keeps a shadow, hard edged (`shadowBlur: 0`, offset 3, opacity
+0.35), with `shadowForStrokeEnabled: false` and `perfectDrawEnabled: false`.
+It costs the same as no shadow. Caching each label was just as fast but
+holds a bitmap per label and needs clearing whenever the text changes.
+
+**Timing footgun:** wrapping `layer.draw()` in `performance.now()` reads as
+fast and erratic, because the canvas is rasterized later. Measure the gap
+between animation frames while redrawing in each one.
+
+---
+
 ## Quick checklist before editing Konva code
 
 - [ ] Am I about to write a CSS-style selector? → Re-read trap #1.
@@ -644,3 +673,4 @@ win.
 - [ ] Am I caching a node? → Remember `clearCache()` after every mutation (trap #14).
 - [ ] Am I about to write `stage.toJSON()` for persistence? → Don't. Use `roomObj` (trap #23).
 - [ ] Am I bulk-mutating many selected items? → Detach with `tr.nodes([])` first, mutate, then reattach (trap #26).
+- [ ] Am I putting a blurred shadow on something drawn hundreds of times? → Don't (trap #27).

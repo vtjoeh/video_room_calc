@@ -23484,11 +23484,14 @@ function addLabel(node, attrs, alwaysLabel = false) {
             pointerWidth: 10,
             pointerHeight: 10,
             lineJoin: 'round',
+            /* A blurred shadow, or the buffer canvas perfectDraw needs, is paid per label on every redraw: seconds a frame in Safari with a few hundred labels. */
             shadowColor: 'black',
-            shadowBlur: 7,
-            shadowOffsetX: 5,
-            shadowOffsetY: 5,
-            shadowOpacity: 0.5,
+            shadowBlur: 0,
+            shadowOffsetX: 3,
+            shadowOffsetY: 3,
+            shadowOpacity: 0.35,
+            shadowForStrokeEnabled: false,
+            perfectDrawEnabled: false,
             cornerRadius: 2,
         })
     );
